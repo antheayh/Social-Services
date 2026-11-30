@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sunny Orchard Slice — Relaxing Fruit Cutting Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           ELDERLY-FRIENDLY ACCESSIBILITY & WARM GARDEN PALETTE
+           - Large, high-contrast typography (20px+ base UI, 42px+ scores/titles)
+           - Generous touch targets (min 56px height)
+           - Soft, non-glaring warm natural backgrounds
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background-color: #fef9c3;
+            color: #1c1917;
+            font-size: 20px;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; /* Smooth swiping on tablets & phones */
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           TOP HEADS-UP DISPLAY (LARGE, CLEAR, HIGH-CONTRAST CARDS)
+           ========================================================================== */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hud-card {
+            background: rgba(255, 253, 245, 0.96);
+            border: 3px solid #78350f;
+            border-radius: 20px;
+            padding: 10px 20px;
+            box-shadow: 0 6px 16px rgba(69, 26, 3, 0.18);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 140px;
+        }
+
+        .hud-label {
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #78350f;
+        }
+
+        .hud-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 34px;
+            font-weight: 700;
+            color: #1c1917;
+            line-height: 1.15;
+        }
+
+        .hud-sub {
+            font-size: 17px;
+            font-weight: 800;
+            color: #15803d;
+            margin-top: 2px;
+        }
+
+        /* Timer Card & Gentle Visual Progress Bar */
+        .timer-card {
+            min-width: 190px;
+            border-color: #15803d;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: #e7e5e4;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+            border: 1px solid #a8a29e;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+            border-radius: 999px;
+            transition: width 0.25s linear, background 0.4s ease;
+        }
+
+        .progress-fill.gentle-amber {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        /* ==========================================================================
+           LARGE ACCESSIBLE BUTTONS
+           ========================================================================== */
+        .btn {
+            pointer-events: auto;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            min-height: 58px;
+            padding: 12px 24px;
+            border-radius: 18px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 5px 0 rgba(28, 25, 23, 0.25), 0 8px 16px rgba(0, 0, 0, 0.15);
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(28, 25, 23, 0.25);
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            color: #ffffff;
+            border-color: #14532d;
+        }
+
+        .btn-amber {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            color: #ffffff;
+            border-color: #78350f;
+        }
+
+        .btn-cream {
+            background: #fffbeb;
+            color: #451a03;
+            border-color: #78350f;
+        }
+
+        /* ==========================================================================
+           FRIENDLY OVERLAY MODALS (START, PAUSE, LEVEL SUMMARY, CELEBRATION)
+           ========================================================================== */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(41, 37, 36, 0.68);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 30;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: #fffdf7;
+            border: 4px solid #78350f;
+            border-radius: 30px;
+            padding: 32px 36px;
+            max-width: 620px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(28, 25, 23, 0.35);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 44px;
+            font-weight: 700;
+            color: #9a3412;
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+        .modal-subtitle {
+            font-size: 22px;
+            font-weight: 700;
+            color: #44403c;
+            margin-bottom: 22px;
+            line-height: 1.4;
+        }
+
+        .guide-list {
+            background: #fef3c7;
+            border: 2px solid #d97706;
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 24px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .guide-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #292524;
+            line-height: 1.35;
+        }
+
+        .guide-icon {
+            font-size: 32px;
+            width: 48px;
+            height: 48px;
+            background: #ffffff;
+            border: 2px solid #f59e0b;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .summary-box {
+            background: #fef3c7;
+            border: 2px solid #b45309;
+            border-radius: 20px;
+            padding: 14px 10px;
+        }
+
+        .summary-box .s-label {
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #78350f;
+        }
+
+        .summary-box .s-val {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 34px;
+            font-weight: 700;
+            color: #15803d;
+            margin-top: 4px;
+        }
+
+        .stars-row {
+            font-size: 46px;
+            margin-bottom: 12px;
+            letter-spacing: 6px;
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Responsive adjustments for smaller tablets/phones */
+        @media (max-width: 720px) {
+            #hud { padding: 10px 12px; gap: 8px; }
+            .hud-card { padding: 8px 12px; min-width: 115px; border-radius: 16px; }
+            .hud-label { font-size: 13px; }
+            .hud-value { font-size: 26px; }
+            .hud-sub { font-size: 14px; }
+            .timer-card { min-width: 145px; }
+            .btn { font-size: 18px; min-height: 50px; padding: 10px 16px; }
+            .modal-card { padding: 22px 18px; }
+            .modal-title { font-size: 34px; }
+            .modal-subtitle { font-size: 19px; }
+            .guide-item { font-size: 18px; }
+            .summary-grid { grid-template-columns: 1fr; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Interactive Orchard Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Heads-Up Display -->
+    <div id="hud">
+        <div class="hud-group">
+            <div class="hud-card">
+                <span class="hud-label">Stage</span>
+                <span class="hud-value" id="hud-level">1 of 3</span>
+                <span class="hud-sub" id="hud-level-name">Morning Orchard</span>
+            </div>
+            <div class="hud-card">
+                <span class="hud-label">Score</span>
+                <span class="hud-value" id="hud-score">0</span>
+                <span class="hud-sub" id="hud-goal">Goal: 800</span>
+            </div>
+        </div>
+
+        <div class="hud-card timer-card">
+            <span class="hud-label">Time Remaining</span>
+            <span class="hud-value" id="hud-timer">01:00</span>
+            <div class="progress-track">
+                <div class="progress-fill" id="timer-bar"></div>
+            </div>
+        </div>
+
+        <div class="hud-group">
+            <button id="btn-sound" class="btn btn-cream" aria-label="Toggle Sound">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-label">Sound On</span>
+            </button>
+            <button id="btn-pause" class="btn btn-amber" aria-label="Pause Game">
+                <span>⏸️</span>
+                <span>Pause</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- START SCREEN MODAL -->
+    <div id="modal-start" class="overlay">
+        <div class="modal-card">
+            <div style="font-size: 56px; margin-bottom: 4px;">🍎🍊🍉</div>
+            <h1 class="modal-title">Sunny Orchard Slice</h1>
+            <p class="modal-subtitle">A relaxing, cheerful fruit-slicing game in three cozy garden stages.</p>
+
+            <div class="guide-list">
+                <div class="guide-item">
+                    <div class="guide-icon">👆</div>
+                    <div><strong>Tap or Swipe:</strong> Simply <em>click/tap</em> directly on any fruit, or <em>glide your finger/mouse</em> across it to slice!</div>
+                </div>
+                <div class="guide-item">
+                    <div class="guide-icon">⏱️</div>
+                    <div><strong>1 Minute per Stage:</strong> Enjoy three peaceful 60-second rounds from Morning Orchard to Sunset Harvest.</div>
+                </div>
+                <div class="guide-item">
+                    <div class="guide-icon">🌟</div>
+                    <div><strong>No Stress, No Bombs:</strong> Every fruit gives cheerful points—watch for Golden Pineapples & Rainbow Starfruits!</div>
+                </div>
+            </div>
+
+            <button id="btn-start" class="btn btn-green" style="width: 100%; font-size: 26px; min-height: 66px;">
+                ▶️ Start Game
+            </button>
+        </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="overlay hidden">
+        <div class="modal-card">
+            <div style="font-size: 54px; margin-bottom: 6px;">☕</div>
+            <h2 class="modal-title">Game Paused</h2>
+            <p class="modal-subtitle">Take your time! Ready whenever you are.</p>
+            <div class="btn-stack">
+                <button id="btn-resume" class="btn btn-green" style="width: 100%; font-size: 24px;">
+                    ▶️ Continue Playing
+                </button>
+                <button id="btn-restart-from-pause" class="btn btn-cream" style="width: 100%; font-size: 22px;">
+                    🔄 Restart from Stage 1
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- END-OF-LEVEL / COMPLETION MODAL -->
+    <div id="modal-summary" class="overlay hidden">
+        <div class="modal-card">
+            <div class="stars-row" id="summary-stars">⭐⭐⭐</div>
+            <h2 class="modal-title" id="summary-title">Wonderful Job!</h2>
+            <p class="modal-subtitle" id="summary-subtitle">You completed Morning Orchard!</p>
+
+            <div class="summary-grid">
+                <div class="summary-box">
+                    <div class="s-label">Fruits Sliced</div>
+                    <div class="s-val" id="stat-sliced">0</div>
+                </div>
+                <div class="summary-box">
+                    <div class="s-label">Stage Score</div>
+                    <div class="s-val" id="stat-stage-score">0</div>
+                </div>
+                <div class="summary-box">
+                    <div class="s-label">Total Score</div>
+                    <div class="s-val" id="stat-total-score">0</div>
+                </div>
+            </div>
+
+            <div class="btn-stack" id="summary-buttons">
+                <!-- Buttons dynamically populated based on level progress -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * SUNNY ORCHARD SLICE — ACCESSIBLE GAME ENGINE
+ * Designed specifically for seniors & casual players:
+ * - Warm marimba & gentle wooden chop audio synthesis (Web Audio API)
+ * - Dual input: Works both by clicking/tapping a fruit OR swiping across it
+ * - Generous hitboxes & gentle, high-hang-time parabolic trajectories
+ * - 3 distinct visual themes & 60-second rounds with positive encouragement
+ * ============================================================================
+ */
+
+/* ============================================================================
+   1. WARM MARIMBA & GENTLE CHOP SOUND ENGINE
+   ============================================================================ */
+class GentleAudio {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+    }
+
+    // Warm wooden marimba note + soft juice splash when slicing a fruit
+    playSlice(isSpecial = false) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Pentatonic warm notes (C5, D5, E5, G5, A5, C6)
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const baseFreq = scale[Math.floor(Math.random() * scale.length)];
+
+        // Primary marimba tone
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.02, now + 0.25);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+
+        // If bonus fruit (Golden Pineapple or Rainbow Starfruit), add a gentle harmonic sparkle
+        if (isSpecial) {
+            const notes = [659.25, 783.99, 1046.50, 1318.51];
+            notes.forEach((freq, idx) => {
+                const chime = this.ctx.createOscillator();
+                const cGain = this.ctx.createGain();
+                chime.type = 'triangle';
+                const start = now + idx * 0.06;
+                chime.frequency.setValueAtTime(freq, start);
+
+                cGain.gain.setValueAtTime(0.001, start);
+                cGain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+                cGain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+
+                chime.connect(cGain);
+                cGain.connect(this.ctx.destination);
+                chime.start(start);
+                chime.stop(start + 0.46);
+            });
+        }
+    }
+
+    // Cheerful, warm harp/marimba chord at the end of a round
+    playRoundComplete() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.50]; // C Major
+        chord.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.12;
+            osc.frequency.setValueAtTime(freq, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.22, t + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.66);
+        });
+    }
+}
+
+/* ============================================================================
+   2. LEVEL & FRUIT DEFINITIONS (3 COZY STAGES, 60 SECONDS EACH)
+   ============================================================================ */
+const FRUIT_CATALOG = {
+    apple: {
+        name: "Red Apple",
+        points: 100,
+        radius: 52,
+        outerColor: "#dc2626",
+        innerColor: "#fef9c3",
+        juiceColor: "#ef4444",
+        isSpecial: false
+    },
+    orange: {
+        name: "Sweet Orange",
+        points: 100,
+        radius: 50,
+        outerColor: "#f97316",
+        innerColor: "#fed7aa",
+        juiceColor: "#fb923c",
+        isSpecial: false
+    },
+    watermelon: {
+        name: "Watermelon",
+        points: 150,
+        radius: 62,
+        outerColor: "#15803d",
+        innerColor: "#f43f5e",
+        juiceColor: "#fb7185",
+        isSpecial: false
+    },
+    banana: {
+        name: "Ripe Banana",
+        points: 120,
+        radius: 50,
+        outerColor: "#facc15",
+        innerColor: "#fefce8",
+        juiceColor: "#fde047",
+        isSpecial: false
+    },
+    strawberry: {
+        name: "Strawberry",
+        points: 130,
+        radius: 46,
+        outerColor: "#e11d48",
+        innerColor: "#ffe4e6",
+        juiceColor: "#fb7185",
+        isSpecial: false
+    },
+    pineapple: {
+        name: "Golden Pineapple",
+        points: 250,
+        radius: 58,
+        outerColor: "#eab308",
+        innerColor: "#fef08a",
+        juiceColor: "#facc15",
+        isSpecial: true
+    },
+    starfruit: {
+        name: "Rainbow Starfruit",
+        points: 350,
+        radius: 56,
+        outerColor: "#fde047",
+        innerColor: "#fef9c3",
+        juiceColor: "#38bdf8",
+        isSpecial: true,
+        triggersFrenzy: true
+    }
+};
+
+const LEVELS = [
+    {
+        id: 1,
+        name: "Morning Orchard",
+        goal: 800,
+        duration: 60,
+        spawnInterval: 2.1, // Calm, unhurried pace
+        batchMin: 1,
+        batchMax: 2,
+        gravity: 340,       // Low gravity for long, graceful hang-time
+        skyTop: "#bae6fd",
+        skyBottom: "#fef9c3",
+        hillBack: "#86efac",
+        hillFront: "#4ade80",
+        fruits: ["apple", "apple", "orange", "orange", "watermelon"]
+    },
+    {
+        id: 2,
+        name: "Afternoon Berry Picnic",
+        goal: 1500,
+        duration: 60,
+        spawnInterval: 1.85,
+        batchMin: 2,
+        batchMax: 3,
+        gravity: 370,
+        skyTop: "#fde68a",
+        skyBottom: "#fed7aa",
+        hillBack: "#a3e635",
+        hillFront: "#65a30d",
+        fruits: ["apple", "orange", "watermelon", "banana", "banana", "strawberry", "strawberry", "pineapple"]
+    },
+    {
+        id: 3,
+        name: "Sunset Harvest Festival",
+        goal: 2500,
+        duration: 60,
+        spawnInterval: 1.65,
+        batchMin: 2,
+        batchMax: 3,
+        gravity: 390,
+        skyTop: "#fdba74",
+        skyBottom: "#fecdd3",
+        hillBack: "#4d7c0f",
+        hillFront: "#365314",
+        fruits: ["apple", "orange", "watermelon", "banana", "strawberry", "pineapple", "starfruit"]
+    }
+];
+
+/* ============================================================================
+   3. GAME ENTITIES (WHOLE FRUIT, SLICED HALVES, JUICE SPLASHES, POPUPS)
+   ============================================================================ */
+class WholeFruit {
+    constructor(canvasWidth, canvasHeight, typeKey, gravity, isFrenzy = false) {
+        this.typeKey = typeKey;
+        this.spec = FRUIT_CATALOG[typeKey];
+        this.radius = this.spec.radius;
+        this.gravity = isFrenzy ? gravity * 0.55 : gravity;
+        this.isFrenzy = isFrenzy;
+
+        // Launch comfortably within the central 70% of the screen width
+        const margin = Math.max(90, canvasWidth * 0.16);
+        this.x = margin + Math.random() * (canvasWidth - margin * 2);
+        this.y = canvasHeight + this.radius + 10;
+
+        // Aim gently toward the center of the screen so fruits never fly off-edge early
+        const centerTargetX = canvasWidth * (0.3 + Math.random() * 0.4);
+        const flightTimeToPeak = isFrenzy ? 1.85 : 1.55;
+        this.vx = (centerTargetX - this.x) / (flightTimeToPeak * 1.4);
+
+        // Peak height comfortably below the top HUD (around 22% to 45% from top)
+        const peakY = canvasHeight * (0.24 + Math.random() * 0.22);
+        const travelHeight = this.y - peakY;
+        this.vy = -Math.sqrt(2 * this.gravity * travelHeight);
+
+        this.rotation = (Math.random() - 0.5) * 0.6;
+        this.vRot = (Math.random() - 0.5) * 1.4; // Slow, easy-to-track rotation
+        this.sliced = false;
+        this.active = true;
+        this.hovered = false;
+        this.pulsePhase = Math.random() * Math.PI * 2;
+    }
+
+    update(dt, canvasHeight) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vy += this.gravity * dt;
+        this.rotation += this.vRot * dt;
+        this.pulsePhase += dt * 4;
+
+        // Deactivate once fruit falls softly below the bottom edge
+        if (this.vy > 0 && this.y > canvasHeight + this.radius + 60) {
+            this.active = false;
+        }
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Gentle highlight ring when hovered or special bonus fruit
+        if (this.hovered || this.spec.isSpecial) {
+            ctx.save();
+            const glowRadius = this.radius + 10 + Math.sin(this.pulsePhase) * 4;
+            ctx.strokeStyle = this.spec.isSpecial ? "rgba(250, 204, 21, 0.85)" : "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.rotate(this.rotation);
+        drawFruitArtwork(ctx, this.typeKey, this.radius);
+        ctx.restore();
+    }
+}
+
+class FruitHalf {
+    constructor(x, y, typeKey, radius, side, vx, vy, rotation) {
+        this.typeKey = typeKey;
+        this.radius = radius;
+        this.side = side; // -1 for left half, +1 for right half
+        this.x = x + side * 12;
+        this.y = y;
+        this.vx = vx + side * (75 + Math.random() * 45);
+        this.vy = vy - 40;
+        this.rotation = rotation;
+        this.vRot = side * (1.8 + Math.random() * 1.2);
+        this.alpha = 1.0;
+    }
+
+    update(dt, canvasHeight) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vy += 460 * dt;
+        this.rotation += this.vRot * dt;
+        if (this.y > canvasHeight + this.radius) {
+            this.alpha -= dt * 3;
+        }
+    }
+
+    draw(ctx) {
+        if (this.alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+
+        // Clip to left or right half
+        ctx.beginPath();
+        if (this.side === -1) {
+            ctx.rect(-this.radius * 1.5, -this.radius * 1.5, this.radius * 1.5, this.radius * 3);
+        } else {
+            ctx.rect(0, -this.radius * 1.5, this.radius * 1.5, this.radius * 3);
+        }
+        ctx.clip();
+
+        drawFruitArtwork(ctx, this.typeKey, this.radius);
+
+        // Draw crisp cut cross-section edge
+        ctx.strokeStyle = "#fffbeb";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, -this.radius * 0.9);
+        ctx.lineTo(0, this.radius * 0.9);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+}
+
+class JuiceDroplet {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 160;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed - 40;
+        this.size = 7 + Math.random() * 8;
+        this.life = 1.0;
+    }
+
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vy += 280 * dt;
+        this.life -= 1.25 * dt;
+    }
+
+    draw(ctx) {
+        if (this.life <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class ScorePopup {
+    constructor(x, y, text, color = "#15803d") {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.color = color;
+        this.life = 1.0;
+        this.vy = -65;
+    }
+
+    update(dt) {
+        this.y += this.vy * dt;
+        this.vy *= 0.96;
+        this.life -= 0.9 * dt;
+    }
+
+    draw(ctx) {
+        if (this.life <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.font = "700 34px 'Fredoka', sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#ffffff";
+        ctx.strokeText(this.text, this.x, this.y);
+        ctx.fillStyle = this.color;
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+    }
+}
+
+/* ============================================================================
+   4. CLEAR, HIGH-CONTRAST 2D VECTOR FRUIT ARTWORK
+   ============================================================================ */
+function drawFruitArtwork(ctx, typeKey, r) {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    if (typeKey === "apple") {
+        // Plump Red Apple with stem & green leaf
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(-r * 0.22, 0, r * 0.76, 0, Math.PI * 2);
+        ctx.arc(r * 0.22, 0, r * 0.76, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Stem
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.65);
+        ctx.quadraticCurveTo(4, -r * 1.05, 10, -r * 1.1);
+        ctx.stroke();
+
+        // Leaf
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.28, -r * 0.88, r * 0.28, r * 0.14, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glossy highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.35, -r * 0.25, r * 0.16, r * 0.28, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    else if (typeKey === "orange") {
+        // Bright Citrus Orange with textured dimples & leaf
+        ctx.fillStyle = "#f97316";
+        ctx.strokeStyle = "#9a3412";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Leaf
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.18, -r * 0.9, r * 0.28, r * 0.13, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+        ctx.beginPath();
+        ctx.arc(-r * 0.32, -r * 0.32, r * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    else if (typeKey === "watermelon") {
+        // Juicy Watermelon Wedge
+        ctx.fillStyle = "#15803d";
+        ctx.strokeStyle = "#14532d";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.2, r * 0.98, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pale rind
+        ctx.fillStyle = "#dcfce7";
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.2, r * 0.84, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sweet red flesh
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.2, r * 0.74, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark seeds
+        ctx.fillStyle = "#1c1917";
+        const seeds = [[-0.35, 0.08], [0, 0.18], [0.35, 0.08], [-0.18, 0.34], [0.18, 0.34]];
+        for (const [sx, sy] of seeds) {
+            ctx.beginPath();
+            ctx.ellipse(sx * r, sy * r, 3.5, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    else if (typeKey === "banana") {
+        // Curved Golden Banana
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#a16207";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, -r * 0.55);
+        ctx.quadraticCurveTo(0, r * 0.95, r * 0.85, -r * 0.45);
+        ctx.quadraticCurveTo(r * 0.1, r * 0.25, -r * 0.75, -r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Brown tips
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.arc(-r * 0.75, -r * 0.55, 6, 0, Math.PI * 2);
+        ctx.arc(r * 0.85, -r * 0.45, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    else if (typeKey === "strawberry") {
+        // Plump Garden Strawberry
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.72, -r * 0.35);
+        ctx.quadraticCurveTo(-r * 0.8, r * 0.35, 0, r * 0.92);
+        ctx.quadraticCurveTo(r * 0.8, r * 0.35, r * 0.72, -r * 0.35);
+        ctx.quadraticCurveTo(0, -r * 0.65, -r * 0.72, -r * 0.35);
+        ctx.fill();
+        ctx.stroke();
+
+        // Green leafy crown
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, -r * 0.42);
+        ctx.lineTo(0, -r * 0.82);
+        ctx.lineTo(r * 0.55, -r * 0.42);
+        ctx.lineTo(0, -r * 0.25);
+        ctx.closePath();
+        ctx.fill();
+
+        // Yellow seeds
+        ctx.fillStyle = "#fef08a";
+        const dots = [[-0.3, -0.05], [0, 0.05], [0.3, -0.05], [-0.2, 0.32], [0.2, 0.32], [0, 0.55]];
+        for (const [dx, dy] of dots) {
+            ctx.beginPath();
+            ctx.arc(dx * r, dy * r, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    else if (typeKey === "pineapple") {
+        // Golden Bonus Pineapple
+        // Crown leaves
+        ctx.fillStyle = "#15803d";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.4, -r * 0.55);
+        ctx.lineTo(-r * 0.25, -r * 1.15);
+        ctx.lineTo(0, -r * 0.75);
+        ctx.lineTo(0, -r * 1.25);
+        ctx.lineTo(r * 0.25, -r * 0.75);
+        ctx.lineTo(r * 0.35, -r * 1.1);
+        ctx.lineTo(r * 0.4, -r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pineapple body
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#a16207";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.12, r * 0.68, r * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crosshatch pattern
+        ctx.strokeStyle = "#ca8a04";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.45, -r * 0.25);
+        ctx.lineTo(r * 0.45, r * 0.5);
+        ctx.moveTo(r * 0.45, -r * 0.25);
+        ctx.lineTo(-r * 0.45, r * 0.5);
+        ctx.stroke();
+    }
+    else if (typeKey === "starfruit") {
+        // Sparkling 5-Pointed Rainbow Starfruit
+        ctx.fillStyle = "#fde047";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        const spikes = 5;
+        for (let i = 0; i < spikes * 2; i++) {
+            const rad = i % 2 === 0 ? r * 0.98 : r * 0.48;
+            const ang = (i * Math.PI) / spikes - Math.PI / 2;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner star detail
+        ctx.fillStyle = "#fef9c3";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+/* ============================================================================
+   5. MAIN ORCHARD GAME CONTROLLER
+   ============================================================================ */
+class SunnyOrchardGame {
+    constructor() {
+        this.canvas = document.getElementById("game-canvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.audio = new GentleAudio();
+
+        // State: START, PLAYING, PAUSED, SUMMARY
+        this.state = "START";
+        this.levelIndex = 0;
+        this.timeLeft = 60;
+        this.totalScore = 0;
+        this.stageScore = 0;
+        this.stageSliced = 0;
+        this.totalSliced = 0;
+
+        // Entities
+        this.fruits = [];
+        this.halves = [];
+        this.droplets = [];
+        this.popups = [];
+        this.bladeTrail = [];
+        this.clouds = [];
+
+        this.spawnTimer = 0;
+        this.frenzyTimer = 0;
+        this.isPointerDown = false;
+        this.pointerPos = { x: -100, y: -100 };
+
+        // UI References
+        this.ui = {
+            hudLevel: document.getElementById("hud-level"),
+            hudLevelName: document.getElementById("hud-level-name"),
+            hudScore: document.getElementById("hud-score"),
+            hudGoal: document.getElementById("hud-goal"),
+            hudTimer: document.getElementById("hud-timer"),
+            timerBar: document.getElementById("timer-bar"),
+            modalStart: document.getElementById("modal-start"),
+            modalPause: document.getElementById("modal-pause"),
+            modalSummary: document.getElementById("modal-summary")
+        };
+
+        this.initClouds();
+        this.bindEvents();
+        this.resize();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    initClouds() {
+        this.clouds = [];
+        for (let i = 0; i < 6; i++) {
+            this.clouds.push({
+                x: Math.random() * window.innerWidth,
+                y: 80 + Math.random() * (window.innerHeight * 0.32),
+                scale: 0.8 + Math.random() * 0.7,
+                speed: 10 + Math.random() * 14
+            });
+        }
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+
+    bindEvents() {
+        window.addEventListener("resize", () => this.resize());
+
+        // Dual Accessibility Input:
+        // 1) Clicking or tapping directly on a fruit slices it immediately
+        // 2) Moving/gliding with mouse or finger slices any fruit touched along the path
+        const onPointerStart = (x, y) => {
+            this.isPointerDown = true;
+            this.pointerPos = { x, y };
+            this.bladeTrail.push({ x, y, life: 1.0 });
+            if (this.state === "PLAYING") {
+                this.checkSliceAt(x, y);
+            }
+        };
+
+        const onPointerMove = (x, y) => {
+            this.pointerPos = { x, y };
+            if (this.state !== "PLAYING") return;
+
+            // Update hover highlights for visual clarity
+            for (const f of this.fruits) {
+                if (!f.sliced) {
+                    const dist = Math.hypot(x - f.x, y - f.y);
+                    f.hovered = dist <= f.radius * 1.25;
+                }
+            }
+
+            // Add gentle glowing ribbon trail & slice fruits if dragging OR hovering smoothly
+            if (this.isPointerDown) {
+                this.bladeTrail.push({ x, y, life: 1.0 });
+                this.checkSliceAt(x, y);
+            }
+        };
+
+        const onPointerEnd = () => {
+            this.isPointerDown = false;
+        };
+
+        // Mouse Events
+        this.canvas.addEventListener("mousedown", (e) => {
+            onPointerStart(e.clientX, e.clientY);
+        });
+        window.addEventListener("mousemove", (e) => {
+            onPointerMove(e.clientX, e.clientY);
+        });
+        window.addEventListener("mouseup", onPointerEnd);
+
+        // Touch Events
+        this.canvas.addEventListener("touchstart", (e) => {
+            if (e.touches.length > 0) {
+                const t = e.touches[0];
+                onPointerStart(t.clientX, t.clientY);
+            }
+        }, { passive: true });
+
+        this.canvas.addEventListener("touchmove", (e) => {
+            if (e.touches.length > 0) {
+                const t = e.touches[0];
+                onPointerMove(t.clientX, t.clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener("touchend", onPointerEnd);
+
+        // Accessible Button Listeners
+        document.getElementById("btn-start").addEventListener("click", () => {
+            this.audio.init();
+            this.startFullGame();
+        });
+
+        document.getElementById("btn-pause").addEventListener("click", () => {
+            if (this.state === "PLAYING") {
+                this.state = "PAUSED";
+                this.ui.modalPause.classList.remove("hidden");
+            }
+        });
+
+        document.getElementById("btn-resume").addEventListener("click", () => {
+            if (this.state === "PAUSED") {
+                this.ui.modalPause.classList.add("hidden");
+                this.state = "PLAYING";
+                this.lastTime = performance.now();
+            }
+        });
+
+        document.getElementById("btn-restart-from-pause").addEventListener("click", () => {
+            this.ui.modalPause.classList.add("hidden");
+            this.startFullGame();
+        });
+
+        document.getElementById("btn-sound").addEventListener("click", () => {
+            this.audio.init();
+            const isOn = this.audio.toggle();
+            document.getElementById("sound-icon").textContent = isOn ? "🔊" : "🔇";
+            document.getElementById("sound-label").textContent = isOn ? "Sound On" : "Sound Off";
+        });
+    }
+
+    startFullGame() {
+        this.totalScore = 0;
+        this.totalSliced = 0;
+        this.startStage(0);
+    }
+
+    startStage(idx) {
+        this.levelIndex = idx;
+        const lvl = LEVELS[this.levelIndex];
+
+        this.timeLeft = lvl.duration;
+        this.stageScore = 0;
+        this.stageSliced = 0;
+        this.frenzyTimer = 0;
+
+        this.fruits = [];
+        this.halves = [];
+        this.droplets = [];
+        this.popups = [];
+        this.bladeTrail = [];
+        this.spawnTimer = 0.4;
+
+        this.ui.modalStart.classList.add("hidden");
+        this.ui.modalPause.classList.add("hidden");
+        this.ui.modalSummary.classList.add("hidden");
+
+        this.state = "PLAYING";
+        this.updateHUD();
+        this.spawnWave();
+    }
+
+    checkSliceAt(x, y) {
+        for (const f of this.fruits) {
+            if (f.sliced || !f.active) continue;
+
+            // Forgiving hitbox (1.32x visual radius) so seniors never feel cheated by near-misses
+            const hitRadius = f.radius * 1.32;
+            const dx = x - f.x;
+            const dy = y - f.y;
+
+            if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+                this.sliceFruit(f);
+            }
+        }
+    }
+
+    sliceFruit(fruit) {
+        fruit.sliced = true;
+        fruit.active = false;
+
+        const pts = fruit.spec.points;
+        this.stageScore += pts;
+        this.totalScore += pts;
+        this.stageSliced++;
+        this.totalSliced++;
+
+        this.audio.playSlice(fruit.spec.isSpecial);
+
+        // Create two drifting halves
+        this.halves.push(new FruitHalf(fruit.x, fruit.y, fruit.typeKey, fruit.radius, -1, fruit.vx, fruit.vy, fruit.rotation));
+        this.halves.push(new FruitHalf(fruit.x, fruit.y, fruit.typeKey, fruit.radius, 1, fruit.vx, fruit.vy, fruit.rotation));
+
+        // Gentle juice splash droplets
+        const dropCount = fruit.spec.isSpecial ? 18 : 10;
+        for (let i = 0; i < dropCount; i++) {
+            this.droplets.push(new JuiceDroplet(fruit.x, fruit.y, fruit.spec.juiceColor));
+        }
+
+        // Cheerful floating score label
+        const popupColor = fruit.spec.isSpecial ? "#b45309" : "#15803d";
+        const label = fruit.spec.isSpecial ? `✨ +${pts}!` : `+${pts}`;
+        this.popups.push(new ScorePopup(fruit.x, fruit.y - 16, label, popupColor));
+
+        // Rainbow Starfruit triggers a gentle 6-second Fruit Frenzy bonus wave!
+        if (fruit.spec.triggersFrenzy) {
+            this.frenzyTimer = 6.0;
+            this.popups.push(new ScorePopup(this.canvas.width / 2, this.canvas.height * 0.35, "🌟 Gentle Fruit Frenzy! 🌟", "#9a3412"));
+            this.spawnFrenzyWave();
+        }
+
+        this.updateHUD();
+    }
+
+    spawnWave() {
+        const lvl = LEVELS[this.levelIndex];
+        const count = lvl.batchMin + Math.floor(Math.random() * (lvl.batchMax - lvl.batchMin + 1));
+
+        for (let i = 0; i < count; i++) {
+            const pick = lvl.fruits[Math.floor(Math.random() * lvl.fruits.length)];
+            // Slight stagger so multiple fruits don't overlap directly on top of each other
+            setTimeout(() => {
+                if (this.state === "PLAYING") {
+                    this.fruits.push(new WholeFruit(this.canvas.width, this.canvas.height, pick, lvl.gravity, false));
+                }
+            }, i * 240);
+        }
+    }
+
+    spawnFrenzyWave() {
+        const lvl = LEVELS[this.levelIndex];
+        const bonusChoices = ["apple", "orange", "watermelon", "strawberry", "pineapple"];
+        for (let i = 0; i < 5; i++) {
+            const pick = bonusChoices[i % bonusChoices.length];
+            setTimeout(() => {
+                if (this.state === "PLAYING") {
+                    this.fruits.push(new WholeFruit(this.canvas.width, this.canvas.height, pick, lvl.gravity, true));
+                }
+            }, i * 320);
+        }
+    }
+
+    updateHUD() {
+        const lvl = LEVELS[this.levelIndex];
+        this.ui.hudLevel.textContent = `${lvl.id} of ${LEVELS.length}`;
+        this.ui.hudLevelName.textContent = lvl.name;
+        this.ui.hudScore.textContent = this.totalScore.toLocaleString();
+
+        const goalMet = this.stageScore >= lvl.goal;
+        this.ui.hudGoal.textContent = goalMet
+            ? `Goal Met! (${lvl.goal.toLocaleString()})`
+            : `Stage Goal: ${this.stageScore.toLocaleString()} / ${lvl.goal.toLocaleString()}`;
+        this.ui.hudGoal.style.color = goalMet ? "#15803d" : "#9a3412";
+
+        const secs = Math.max(0, Math.ceil(this.timeLeft));
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        this.ui.hudTimer.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+        const pct = Math.max(0, (this.timeLeft / lvl.duration) * 100);
+        this.ui.timerBar.style.width = `${pct}%`;
+        if (secs <= 12) {
+            this.ui.timerBar.classList.add("gentle-amber");
+        } else {
+            this.ui.timerBar.classList.remove("gentle-amber");
+        }
+    }
+
+    finishStage() {
+        this.state = "SUMMARY";
+        this.audio.playRoundComplete();
+
+        const lvl = LEVELS[this.levelIndex];
+        const goalReached = this.stageScore >= lvl.goal;
+        const isFinalStage = this.levelIndex === LEVELS.length - 1;
+
+        // Populate stats
+        document.getElementById("stat-sliced").textContent = this.stageSliced;
+        document.getElementById("stat-stage-score").textContent = this.stageScore.toLocaleString();
+        document.getElementById("stat-total-score").textContent = this.totalScore.toLocaleString();
+
+        const starsEl = document.getElementById("summary-stars");
+        const titleEl = document.getElementById("summary-title");
+        const subEl = document.getElementById("summary-subtitle");
+        const btnContainer = document.getElementById("summary-buttons");
+        btnContainer.innerHTML = "";
+
+        if (isFinalStage) {
+            starsEl.textContent = "👑⭐⭐⭐👑";
+            titleEl.textContent = "Harvest Champion!";
+            subEl.textContent = `You completed all 3 orchard stages with ${this.totalSliced} fruits sliced!`;
+
+            const playAgainBtn = document.createElement("button");
+            playAgainBtn.className = "btn btn-green";
+            playAgainBtn.style.width = "100%";
+            playAgainBtn.style.fontSize = "24px";
+            playAgainBtn.innerHTML = "🔄 Play Again from Stage 1";
+            playAgainBtn.onclick = () => this.startFullGame();
+            btnContainer.appendChild(playAgainBtn);
+        } else if (goalReached) {
+            starsEl.textContent = "⭐⭐⭐";
+            titleEl.textContent = "Wonderful Job!";
+            subEl.textContent = `You cleared ${lvl.name}! Next up: ${LEVELS[this.levelIndex + 1].name}.`;
+
+            const nextBtn = document.createElement("button");
+            nextBtn.className = "btn btn-green";
+            nextBtn.style.width = "100%";
+            nextBtn.style.fontSize = "24px";
+            nextBtn.innerHTML = `▶️ Continue to Stage ${lvl.id + 1}`;
+            nextBtn.onclick = () => this.startStage(this.levelIndex + 1);
+            btnContainer.appendChild(nextBtn);
+        } else {
+            // Supportive, stress-free options if goal wasn't reached
+            starsEl.textContent = "⭐⭐";
+            titleEl.textContent = "Great Effort!";
+            subEl.textContent = `You scored ${this.stageScore.toLocaleString()} points (Goal was ${lvl.goal.toLocaleString()}). Would you like to try again or continue onward?`;
+
+            const retryBtn = document.createElement("button");
+            retryBtn.className = "btn btn-green";
+            retryBtn.style.width = "100%";
+            retryBtn.style.fontSize = "23px";
+            retryBtn.innerHTML = "🔄 Try This Stage Again";
+            retryBtn.onclick = () => {
+                // Refund stage score before retrying cleanly
+                this.totalScore -= this.stageScore;
+                this.totalSliced -= this.stageSliced;
+                this.startStage(this.levelIndex);
+            };
+            btnContainer.appendChild(retryBtn);
+
+            const continueBtn = document.createElement("button");
+            continueBtn.className = "btn btn-cream";
+            continueBtn.style.width = "100%";
+            continueBtn.style.fontSize = "21px";
+            continueBtn.innerHTML = `➡️ Advance to Stage ${lvl.id + 1} Anyway`;
+            continueBtn.onclick = () => this.startStage(this.levelIndex + 1);
+            btnContainer.appendChild(continueBtn);
+        }
+
+        this.ui.modalSummary.classList.remove("hidden");
+    }
+
+    /* ========================================================================
+       UPDATE & RENDER LOOP
+       ======================================================================== */
+    update(dt) {
+        // Gentle drifting clouds always move calmly
+        for (const c of this.clouds) {
+            c.x += c.speed * dt;
+            if (c.x > this.canvas.width + 180) c.x = -180;
+        }
+
+        // Fade blade ribbon trail smoothly
+        for (const pt of this.bladeTrail) {
+            pt.life -= dt * 4.5;
+        }
+        this.bladeTrail = this.bladeTrail.filter((pt) => pt.life > 0);
+
+        if (this.state !== "PLAYING") return;
+
+        // Countdown 60-second timer
+        this.timeLeft -= dt;
+        if (this.timeLeft <= 0) {
+            this.timeLeft = 0;
+            this.updateHUD();
+            this.finishStage();
+            return;
+        }
+
+        // Fruit Frenzy timer
+        if (this.frenzyTimer > 0) {
+            this.frenzyTimer -= dt;
+        }
+
+        // Spawn next fruit wave
+        const lvl = LEVELS[this.levelIndex];
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+            this.spawnWave();
+            this.spawnTimer = this.frenzyTimer > 0 ? lvl.spawnInterval * 0.65 : lvl.spawnInterval;
+        }
+
+        // Update fruits, halves, droplets, and floating score popups
+        for (const f of this.fruits) f.update(dt, this.canvas.height);
+        this.fruits = this.fruits.filter((f) => f.active);
+
+        for (const h of this.halves) h.update(dt, this.canvas.height);
+        this.halves = this.halves.filter((h) => h.alpha > 0);
+
+        for (const d of this.droplets) d.update(dt);
+        this.droplets = this.droplets.filter((d) => d.life > 0);
+
+        for (const p of this.popups) p.update(dt);
+        this.popups = this.popups.filter((p) => p.life > 0);
+
+        this.updateHUD();
+    }
+
+    draw() {
+        const ctx = this.ctx;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const lvl = LEVELS[this.levelIndex];
+
+        // 1. Warm Sky Gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, lvl.skyTop);
+        grad.addColorStop(1, lvl.skyBottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Warm Sun
+        ctx.save();
+        ctx.fillStyle = lvl.id === 3 ? "rgba(251, 146, 60, 0.55)" : "rgba(254, 240, 138, 0.85)";
+        ctx.beginPath();
+        ctx.arc(w * 0.82, h * 0.24, Math.min(w, h) * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Soft Drifting Clouds
+        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+        for (const c of this.clouds) {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.scale(c.scale, c.scale);
+            ctx.beginPath();
+            ctx.arc(0, 0, 36, 0, Math.PI * 2);
+            ctx.arc(32, -10, 42, 0, Math.PI * 2);
+            ctx.arc(68, 0, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 4. Rolling Orchard Hills
+        ctx.fillStyle = lvl.hillBack;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.78);
+        ctx.quadraticCurveTo(w * 0.3, h * 0.68, w * 0.6, h * 0.78);
+        ctx.quadraticCurveTo(w * 0.85, h * 0.85, w, h * 0.74);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = lvl.hillFront;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.86);
+        ctx.quadraticCurveTo(w * 0.4, h * 0.94, w * 0.75, h * 0.84);
+        ctx.quadraticCurveTo(w * 0.9, h * 0.8, w, h * 0.87);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Stage 3 Cozy Festival String Lights
+        if (lvl.id === 3) {
+            this.drawFestivalLights(ctx, w, h);
+        }
+
+        // 5. Juice Droplets & Sliced Fruit Halves
+        for (const d of this.droplets) d.draw(ctx);
+        for (const hObj of this.halves) hObj.draw(ctx);
+
+        // 6. Active Whole Fruits
+        for (const f of this.fruits) f.draw(ctx);
+
+        // 7. Gentle Glowing Swipe Ribbon Trail
+        if (this.bladeTrail.length > 1) {
+            for (let i = 1; i < this.bladeTrail.length; i++) {
+                const p1 = this.bladeTrail[i - 1];
+                const p2 = this.bladeTrail[i];
+                ctx.save();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${p2.life * 0.85})`;
+                ctx.lineWidth = 12 * p2.life;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 8. Floating Score Popups
+        for (const pop of this.popups) pop.draw(ctx);
+    }
+
+    drawFestivalLights(ctx, w, h) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(120, 53, 15, 0.45)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.16);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.24, w, h * 0.16);
+        ctx.stroke();
+
+        const bulbColors = ["#fef08a", "#fdba74", "#fecdd3", "#bae6fd"];
+        const count = 12;
+        for (let i = 1; i < count; i++) {
+            const t = i / count;
+            const bx = w * t;
+            const by = h * 0.16 + Math.sin(t * Math.PI) * (h * 0.04);
+            ctx.fillStyle = bulbColors[i % bulbColors.length];
+            ctx.beginPath();
+            ctx.arc(bx, by + 6, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    loop(now) {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.update(dt);
+        this.draw();
+
+        requestAnimationFrame((t) => this.loop(t));
+    }
+}
+
+window.onload = () => {
+    new SunnyOrchardGame();
+};
+</script>
+</body>
+</html>
