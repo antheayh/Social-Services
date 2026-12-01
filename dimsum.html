@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港點心記憶配對遊戲</title>
+  <!-- Clean, highly legible Traditional Chinese Google Font with system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE STYLES (Warm Hong Kong Tea House Aesthetic)
+       ========================================================================== */
+    :root {
+      --bg-cream: #FDF6E7;
+      --bg-warm-card: #FFFDF8;
+      --dimsum-red: #C62828;
+      --dimsum-red-dark: #9B1C1C;
+      --dimsum-red-light: #FCEAEA;
+      --bamboo-light: #EBD1A0;
+      --bamboo-mid: #D4A359;
+      --bamboo-dark: #9C6B27;
+      --jade-green: #237A57;
+      --jade-green-dark: #185A3F;
+      --jade-light: #E4F5ED;
+      --gold-accent: #F4B41A;
+      --gold-light: #FFF5D6;
+      --text-dark: #2B1B12;
+      --text-muted: #5C4435;
+      --border-soft: #E5CFA8;
+      --shadow-soft: 0 6px 16px rgba(92, 68, 53, 0.12);
+      --shadow-card: 0 5px 12px rgba(92, 68, 53, 0.18);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      /* Subtle warm tea-house lattice background pattern */
+      background-image:
+        radial-gradient(circle at 20px 20px, rgba(212, 163, 89, 0.12) 2px, transparent 0),
+        radial-gradient(circle at 60px 60px, rgba(198, 40, 40, 0.06) 2px, transparent 0);
+      background-size: 80px 80px;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    /* Accessible focus outlines for keyboard/switch users */
+    button:focus-visible,
+    .card:focus-visible {
+      outline: 4px solid var(--gold-accent);
+      outline-offset: 3px;
+    }
+
+    /* ==========================================================================
+       2. BUTTONS (Large, High-Contrast, Tactile)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: inherit;
+      font-weight: 800;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #D93838 0%, var(--dimsum-red) 100%);
+      color: #FFFFFF;
+      font-size: 1.45rem;
+      padding: 18px 42px;
+      box-shadow: 0 6px 0 var(--dimsum-red-dark), 0 10px 20px rgba(198, 40, 40, 0.28);
+      border: 3px solid #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #E24444 0%, #D32F2F 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 var(--dimsum-red-dark), 0 12px 24px rgba(198, 40, 40, 0.34);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 var(--dimsum-red-dark);
+    }
+
+    .btn-jade {
+      background: linear-gradient(180deg, #2D936A 0%, var(--jade-green) 100%);
+      color: #FFFFFF;
+      font-size: 1.35rem;
+      padding: 16px 36px;
+      box-shadow: 0 6px 0 var(--jade-green-dark), 0 10px 18px rgba(35, 122, 87, 0.25);
+      border: 3px solid #FFFFFF;
+    }
+
+    .btn-jade:hover {
+      background: linear-gradient(180deg, #34A578 0%, #26845F 100%);
+      transform: translateY(-2px);
+    }
+
+    .btn-jade:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 var(--jade-green-dark);
+    }
+
+    /* HUD Control Buttons */
+    .btn-hud {
+      font-size: 1.05rem;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      background: #FFFFFF;
+      color: var(--text-dark);
+      border: 3px solid var(--bamboo-mid);
+      box-shadow: 0 4px 0 var(--bamboo-mid);
+    }
+
+    .btn-hud:hover {
+      background: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-hud:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--bamboo-mid);
+    }
+
+    .btn-hud.btn-hint {
+      background: var(--gold-light);
+      border-color: #D49400;
+      box-shadow: 0 4px 0 #D49400;
+      color: #5A3B00;
+    }
+
+    .btn-hud.btn-hint:hover {
+      background: #FFE9A8;
+    }
+
+    .btn-hud.btn-sound-off {
+      background: #F3EFEA;
+      color: #6B5B51;
+      border-color: #B8A99A;
+      box-shadow: 0 4px 0 #B8A99A;
+    }
+
+    /* ==========================================================================
+       3. START SCREEN
+       ========================================================================== */
+    .screen {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .start-card {
+      background: var(--bg-warm-card);
+      border: 5px solid var(--bamboo-mid);
+      border-radius: 28px;
+      padding: 32px 28px;
+      box-shadow: var(--shadow-soft), 0 12px 0 var(--bamboo-light);
+      text-align: center;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .teahouse-badge {
+      display: inline-block;
+      background: var(--dimsum-red);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 6px 20px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      border: 2px solid var(--gold-accent);
+    }
+
+    .start-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 900;
+      color: var(--dimsum-red);
+      line-height: 1.15;
+      margin-bottom: 8px;
+      text-shadow: 2px 2px 0px rgba(244, 180, 26, 0.25);
+    }
+
+    .start-subtitle {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .hero-illustration {
+      width: 180px;
+      height: 130px;
+      margin: 0 auto 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+      text-align: left;
+    }
+
+    .step-box {
+      background: #FFF9EC;
+      border: 3px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--jade-green);
+      color: #FFFFFF;
+      font-size: 1.35rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .relax-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--jade-light);
+      color: var(--jade-green-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      padding: 10px 22px;
+      border-radius: var(--radius-pill);
+      border: 2px solid #A8DEC5;
+      margin-bottom: 26px;
+    }
+
+    /* ==========================================================================
+       4. GAMEPLAY HUD & HELPER BANNER
+       ========================================================================== */
+    .hud-bar {
+      background: var(--bg-warm-card);
+      border: 4px solid var(--bamboo-mid);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-pill {
+      background: #FFF8E7;
+      border: 3px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 112px;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--dimsum-red);
+    }
+
+    .stat-pill.jade .stat-value {
+      color: var(--jade-green);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Friendly Helper Prompt Banner */
+    .prompt-banner {
+      background: linear-gradient(90deg, #FFF5D6 0%, #FFEBB3 50%, #FFF5D6 100%);
+      border: 3px solid var(--gold-accent);
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #4A2E00;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 10px rgba(244, 180, 26, 0.15);
+      transition: background 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .prompt-banner.celebrate {
+      background: var(--jade-light);
+      border-color: var(--jade-green);
+      color: var(--jade-green-dark);
+      transform: scale(1.015);
+    }
+
+    /* ==========================================================================
+       5. CARD GRID & 3D FLIP CARDS
+       ========================================================================== */
+    .board-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .card-grid {
+      display: grid;
+      gap: 16px;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Level-specific grid layouts */
+    .card-grid.level-1 {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 780px;
+    }
+
+    .card-grid.level-2 {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 780px;
+    }
+
+    .card-grid.level-3 {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 760px;
+    }
+
+    /* Card Wrapper for 3D perspective */
+    .card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 4.4;
+      perspective: 1000px;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.34, 1.35, 0.64, 1);
+      transform-style: preserve-3d;
+      border-radius: var(--radius-lg);
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* CARD BACK: Woven Bamboo Steamer Lid */
+    .card-back {
+      background-color: #DFB16B;
+      /* Woven bamboo texture using layered CSS gradients */
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(156, 107, 39, 0.18) 0px,
+          rgba(156, 107, 39, 0.18) 8px,
+          transparent 8px,
+          transparent 16px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 244, 214, 0.25) 0px,
+          rgba(255, 244, 214, 0.25) 8px,
+          transparent 8px,
+          transparent 16px
+        );
+      border: 6px solid var(--bamboo-dark);
+      box-shadow:
+        inset 0 0 0 4px var(--bamboo-light),
+        var(--shadow-card);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:not(.flipped):not(.matched):hover .card-back {
+      transform: translateY(-4px);
+      box-shadow:
+        inset 0 0 0 4px #FFF4D4,
+        0 10px 18px rgba(92, 68, 53, 0.25);
+    }
+
+    /* Inner circular bamboo steamer rim on card back */
+    .steamer-seal {
+      width: 68%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, #F5DFAF 0%, #DFB16B 100%);
+      border: 4px solid var(--bamboo-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 6px rgba(156, 107, 39, 0.35);
+    }
+
+    .red-stamp {
+      width: 58%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      background: var(--dimsum-red);
+      border: 3px solid #FFF8E7;
+      color: #FFF8E7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.1rem, 2.4vw, 1.55rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 3px 6px rgba(155, 28, 28, 0.35);
+    }
+
+    /* Hint highlight pulse on card back */
+    .card.hint-glow .card-back {
+      animation: hintPulse 0.9s ease-in-out infinite;
+      border-color: var(--gold-accent);
+    }
+
+    @keyframes hintPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 4px var(--gold-accent), 0 0 20px rgba(244, 180, 26, 0.8);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 8px var(--gold-accent), 0 0 30px rgba(244, 180, 26, 1);
+        transform: scale(1.04);
+      }
+    }
+
+    /* CARD FRONT: Bright Dish Illustration + Clear Labels */
+    .card-front {
+      background: #FFFFFF;
+      border: 5px solid var(--bamboo-mid);
+      transform: rotateY(180deg);
+      padding: 8px 6px 10px;
+      justify-content: space-between;
+    }
+
+    .dish-svg-wrap {
+      width: 82%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .dish-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      max-height: 110px;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.1));
+    }
+
+    .dish-label-wrap {
+      width: 100%;
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    .dish-name-zh {
+      font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+      font-weight: 900;
+      color: var(--text-dark);
+      line-height: 1.2;
+      letter-spacing: 1px;
+    }
+
+    /* MATCHED STATE: Golden Glow & Checkmark Badge */
+    .card.matched {
+      cursor: default;
+    }
+
+    .card.matched .card-front {
+      background: #FFFDF2;
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 0 4px rgba(244, 180, 26, 0.35), 0 6px 16px rgba(244, 180, 26, 0.3);
+      animation: matchPop 0.45s ease;
+    }
+
+    .match-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--jade-green);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 900;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: scale(0);
+      transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card.matched .match-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @keyframes matchPop {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.06); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    /* ==========================================================================
+       6. MODALS / OVERLAYS (Level Complete & Victory)
+       ========================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 27, 18, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: var(--bg-warm-card);
+      border: 6px solid var(--gold-accent);
+      border-radius: 28px;
+      padding: 36px 28px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+      animation: modalBounce 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    @keyframes modalBounce {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-icon {
+      font-size: 4rem;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--dimsum-red);
+      margin-bottom: 10px;
+    }
+
+    .modal-message {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .modal-stats {
+      background: #FFF8E7;
+      border: 3px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 26px;
+      display: flex;
+      justify-content: space-around;
+      gap: 12px;
+    }
+
+    .modal-stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .modal-stat-label {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .modal-stat-val {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--jade-green);
+    }
+
+    /* ==========================================================================
+       7. RESPONSIVE ADJUSTMENTS (Tablet & Mobile)
+       ========================================================================== */
+    @media (max-width: 720px) {
+      body {
+        padding: 10px;
+      }
+
+      .start-card {
+        padding: 24px 18px;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .step-box {
+        flex-direction: row;
+        text-align: left;
+        padding: 12px 14px;
+      }
+
+      .hud-bar {
+        padding: 12px;
+        justify-content: center;
+      }
+
+      .hud-stats {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .stat-pill {
+        min-width: 92px;
+        padding: 6px 10px;
+      }
+
+      .stat-value {
+        font-size: 1.15rem;
+      }
+
+      .hud-controls {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .btn-hud {
+        font-size: 0.95rem;
+        padding: 10px 14px;
+      }
+
+      .prompt-banner {
+        font-size: 1.08rem;
+        padding: 10px 14px;
+      }
+
+      .card-grid {
+        gap: 10px;
+      }
+
+      .card-grid.level-1 {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 380px;
+      }
+
+      .card-grid.level-2 {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 480px;
+      }
+
+      .card-grid.level-3 {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .card-front {
+        padding: 5px 4px 6px;
+        border-width: 4px;
+      }
+
+      .card-back {
+        border-width: 4px;
+      }
+
+      .match-badge {
+        width: 24px;
+        height: 24px;
+        font-size: 0.85rem;
+        top: 5px;
+        right: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       START SCREEN
+       ======================================================================== -->
+  <main id="startScreen" class="screen" aria-label="歡迎畫面">
+    <div class="start-card">
+      <div class="teahouse-badge">☕ 香港茶樓</div>
+      <h1 class="start-title">香港點心記憶配對遊戲</h1>
+      <p class="start-subtitle">輕鬆翻牌配對經典點心，動動腦筋，樂享飲茶時光</p>
+
+      <!-- Custom 2D Cartoon Hero SVG: Bamboo Steamer with Dim Sum -->
+      <div class="hero-illustration" aria-hidden="true">
+        <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
+          <!-- Soft warm glow behind steamer -->
+          <ellipse cx="110" cy="118" rx="88" ry="20" fill="#F2DEC0" />
+          <!-- Steam wisps -->
+          <path d="M72 42 Q64 26 74 12" stroke="#E5CFA8" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M110 34 Q102 18 112 6" stroke="#E5CFA8" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M148 42 Q140 26 150 12" stroke="#E5CFA8" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <!-- Bamboo steamer base -->
+          <path d="M35 84 L35 112 C35 128 185 128 185 112 L185 84 Z" fill="#D4A359" stroke="#8C5D1F" stroke-width="4"/>
+          <path d="M35 98 C35 114 185 114 185 98" fill="none" stroke="#9C6B27" stroke-width="3"/>
+          <!-- Steamer rim & interior -->
+          <ellipse cx="110" cy="84" rx="75" ry="24" fill="#F5DFAF" stroke="#8C5D1F" stroke-width="4"/>
+          <ellipse cx="110" cy="84" rx="64" ry="18" fill="#8CC67A" />
+          <!-- Har Gow (Left) -->
+          <g transform="translate(56, 54)">
+            <path d="M6 26 C4 10 20 2 34 6 C46 10 50 22 44 30 C34 36 12 36 6 26 Z" fill="#FFF7F2" stroke="#D99B8C" stroke-width="3"/>
+            <path d="M14 20 C20 14 32 14 38 22" fill="none" stroke="#F48B7B" stroke-width="5" stroke-linecap="round"/>
+            <path d="M14 10 L18 16 M24 7 L26 14 M34 9 L34 16" stroke="#D99B8C" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- Siu Mai (Right) -->
+          <g transform="translate(116, 52)">
+            <path d="M6 12 L12 34 C18 38 34 38 40 34 L46 12 Z" fill="#F7C948" stroke="#B8830B" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse cx="26" cy="12" rx="20" ry="8" fill="#F4A261" stroke="#B8830B" stroke-width="2.5"/>
+            <circle cx="26" cy="11" r="6" fill="#E76F51"/>
+            <circle cx="34" cy="14" r="3.5" fill="#4CAF50"/>
+          </g>
+          <!-- Char Siu Bao (Center Front) -->
+          <g transform="translate(84, 62)">
+            <ellipse cx="26" cy="24" rx="24" ry="18" fill="#FFFFFF" stroke="#C9B8A3" stroke-width="3"/>
+            <path d="M14 13 Q26 22 38 13" fill="#B5382A" stroke="#8C2318" stroke-width="2"/>
+            <path d="M12 14 Q18 6 26 11 Q34 6 40 14" fill="none" stroke="#C9B8A3" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 3 Simple Numbered Instructions -->
+      <div class="steps-grid">
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <div class="step-text">點按任何兩個竹蒸籠，翻開看看裡面的點心。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <div class="step-text">找出兩款相同的點心，即可配對成功並得分。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <div class="step-text">共有三個輕鬆關卡，按自己節奏慢慢玩！</div>
+        </div>
+      </div>
+
+      <div class="relax-note">
+        🍵 不設限時 &bull; 輕鬆遊玩 &bull; 三個關卡
+      </div>
+
+      <div>
+        <button id="startBtn" class="btn btn-primary" type="button">
+          ▶ 開始遊戲
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       GAMEPLAY SCREEN
+       ======================================================================== -->
+  <section id="gameScreen" class="screen hidden" aria-label="遊戲畫面">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">關卡</span>
+          <span id="hudLevel" class="stat-value">第 1 關 / 共 3 關</span>
+        </div>
+        <div class="stat-pill jade">
+          <span class="stat-label">已配對</span>
+          <span id="hudPairs" class="stat-value">0 / 4</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">分數</span>
+          <span id="hudScore" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="hintBtn" class="btn btn-hud btn-hint" type="button" aria-label="顯示小提示">
+          💡 提示
+        </button>
+        <button id="soundBtn" class="btn btn-hud" type="button" aria-label="開關音效">
+          🔊 聲音：開
+        </button>
+        <button id="restartBtn" class="btn btn-hud" type="button" aria-label="重新開始遊戲">
+          🔄 再玩一次
+        </button>
+      </div>
+    </header>
+
+    <!-- Gentle Helper Prompt Banner -->
+    <div id="promptBanner" class="prompt-banner" role="status" aria-live="polite">
+      請點按一張牌翻開，找出相同的點心！
+    </div>
+
+    <!-- Card Grid -->
+    <div class="board-container">
+      <div id="cardGrid" class="card-grid level-1"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       LEVEL COMPLETE OVERLAY
+       ======================================================================== -->
+  <div id="levelModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelModalTitle">
+    <div class="modal-card">
+      <div class="modal-icon" aria-hidden="true">🥟✨</div>
+      <h2 id="levelModalTitle" class="modal-title">過關成功！做得很好！</h2>
+      <p id="levelModalMsg" class="modal-message">太厲害了！下一關有更多美味點心等著您。</p>
+      <div class="modal-stats">
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">過關獎分</span>
+          <span class="modal-stat-val">+200</span>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">目前總分</span>
+          <span id="levelModalScore" class="modal-stat-val">600</span>
+        </div>
+      </div>
+      <button id="nextLevelBtn" class="btn btn-jade" type="button">
+        進入下一關 ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VICTORY OVERLAY (END OF LEVEL 3)
+       ======================================================================== -->
+  <div id="victoryModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card">
+      <div class="modal-icon" aria-hidden="true">🏆🍵</div>
+      <h2 id="victoryTitle" class="modal-title">飲茶大贏家！</h2>
+      <p class="modal-message">恭喜完成全部關卡！您的記憶力真棒，每一款點心都配對成功！</p>
+      <div class="modal-stats">
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">總配對數</span>
+          <span id="victoryPairs" class="modal-stat-val">18</span>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">最終分數</span>
+          <span id="victoryScore" class="modal-stat-val">2400</span>
+        </div>
+      </div>
+      <button id="playAgainBtn" class="btn btn-primary" type="button">
+        🔄 再玩一次
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       HONG KONG DIM SUM MEMORY MATCHING GAME - JAVASCRIPT
+       ========================================================================== */
+
+    // --------------------------------------------------------------------------
+    // 1. CUSTOM 2D CARTOON SVG DIM SUM DISHES (8 Distinct, High-Contrast Dishes)
+    // --------------------------------------------------------------------------
+    const DIM_SUM_DISHES = [
+      {
+        id: 'har-gow',
+        nameEn: 'Har Gow',
+        nameZh: '蝦餃',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Fresh green lettuce leaf base -->
+            <ellipse cx="60" cy="76" rx="46" ry="15" fill="#7BC96F" stroke="#3D8B40" stroke-width="3"/>
+            <!-- Translucent pleated shrimp dumpling body -->
+            <path d="M22 66 C18 34 40 16 64 20 C88 24 102 44 96 66 C86 80 34 80 22 66 Z" fill="#FFF5EE" stroke="#D99B8C" stroke-width="3.5"/>
+            <!-- Pink shrimp peeking inside -->
+            <path d="M36 58 C44 40 72 38 82 56" fill="none" stroke="#FF7E6B" stroke-width="11" stroke-linecap="round"/>
+            <path d="M40 56 C48 44 68 42 76 54" fill="none" stroke="#FFA596" stroke-width="4" stroke-linecap="round"/>
+            <!-- Delicate pleats along top edge -->
+            <path d="M36 28 L42 40 M50 22 L53 35 M64 21 L64 34 M78 26 L75 38 M88 35 L82 45" stroke="#D99B8C" stroke-width="3" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: 'siu-mai',
+        nameEn: 'Siu Mai',
+        nameZh: '燒賣',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Shadow -->
+            <ellipse cx="60" cy="84" rx="34" ry="8" fill="#E8D5B7"/>
+            <!-- Bright golden-yellow wonton wrapper cup -->
+            <path d="M26 32 L34 78 C42 86 78 86 86 78 L94 32 Z" fill="#FFD13B" stroke="#B88200" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Vertical wrapper folds -->
+            <path d="M44 42 L46 76 M60 44 L60 78 M76 42 L74 76" stroke="#D99B00" stroke-width="3" stroke-linecap="round"/>
+            <!-- Pork & shrimp filling top -->
+            <ellipse cx="60" cy="32" rx="34" ry="13" fill="#F29E6B" stroke="#B88200" stroke-width="3"/>
+            <!-- Bright orange crab roe garnish -->
+            <circle cx="60" cy="30" r="10" fill="#E84A27" stroke="#A62B12" stroke-width="2.5"/>
+            <circle cx="57" cy="27" r="2.5" fill="#FF9E80"/>
+            <!-- Little green pea accent -->
+            <circle cx="76" cy="34" r="5" fill="#4CAF50" stroke="#2E7D32" stroke-width="2"/>
+          </svg>`
+      },
+      {
+        id: 'char-siu-bao',
+        nameEn: 'Char Siu Bao',
+        nameZh: '叉燒包',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Paper liner underneath -->
+            <ellipse cx="60" cy="80" rx="44" ry="12" fill="#F0E4D4" stroke="#C9B8A3" stroke-width="2.5"/>
+            <!-- Fluffy white steamed bun -->
+            <path d="M20 72 C16 42 36 22 60 22 C84 22 104 42 100 72 C96 84 24 84 20 72 Z" fill="#FFFFFF" stroke="#BDB0A0" stroke-width="3.5"/>
+            <!-- Rich BBQ pork filling peeking through split top -->
+            <path d="M40 34 C48 22 72 22 80 34 C72 48 48 48 40 34 Z" fill="#A6261E" stroke="#6E140E" stroke-width="2.5"/>
+            <circle cx="55" cy="34" r="4" fill="#D94E3B"/>
+            <circle cx="66" cy="36" r="3.5" fill="#D94E3B"/>
+            <!-- Three fluffy split petals -->
+            <path d="M36 38 Q48 26 56 40" fill="none" stroke="#BDB0A0" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M64 40 Q72 26 84 38" fill="none" stroke="#BDB0A0" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M52 24 Q60 16 68 24" fill="none" stroke="#BDB0A0" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: 'dan-tat',
+        nameEn: 'Dan Tat',
+        nameZh: '蛋撻',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Shadow -->
+            <ellipse cx="60" cy="82" rx="44" ry="10" fill="#E8D5B7"/>
+            <!-- Flaky golden-brown pastry cup -->
+            <path d="M18 46 L28 76 C36 84 84 84 92 76 L102 46 Z" fill="#D68C38" stroke="#8C5214" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Scalloped crust rim -->
+            <ellipse cx="60" cy="46" rx="44" ry="20" fill="#E6A149" stroke="#8C5214" stroke-width="3.5"/>
+            <!-- Glossy sunny-yellow egg custard center -->
+            <ellipse cx="60" cy="46" rx="33" ry="14" fill="#FFD93D" stroke="#D99B00" stroke-width="2.5"/>
+            <!-- Cute glossy shine on custard -->
+            <path d="M42 42 Q52 36 66 38" fill="none" stroke="#FFF9D6" stroke-width="4" stroke-linecap="round"/>
+            <!-- Crust ridges -->
+            <path d="M34 62 L38 74 M50 66 L52 78 M70 66 L68 78 M86 62 L82 74" stroke="#8C5214" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        id: 'cheung-fun',
+        nameEn: 'Cheung Fun',
+        nameZh: '腸粉',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Classic white & blue rimmed plate -->
+            <ellipse cx="60" cy="60" rx="52" ry="30" fill="#F2F7FA" stroke="#5B8FB9" stroke-width="3.5"/>
+            <!-- Silky white rolled rice noodles (3 rolls) -->
+            <rect x="24" y="38" width="72" height="16" rx="8" fill="#FFFFFF" stroke="#C5D1DB" stroke-width="3"/>
+            <rect x="22" y="52" width="76" height="16" rx="8" fill="#FFFFFF" stroke="#C5D1DB" stroke-width="3"/>
+            <rect x="28" y="66" width="64" height="14" rx="7" fill="#FFFFFF" stroke="#C5D1DB" stroke-width="3"/>
+            <!-- Savory sweet soy sauce drizzle -->
+            <path d="M34 44 Q46 58 60 46 T86 64" fill="none" stroke="#6E3B1E" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+            <!-- Chopped green scallions -->
+            <circle cx="44" cy="48" r="3.5" fill="#2E9E4F"/>
+            <circle cx="62" cy="56" r="3.5" fill="#2E9E4F"/>
+            <circle cx="76" cy="48" r="3.5" fill="#2E9E4F"/>
+            <circle cx="52" cy="68" r="3.5" fill="#2E9E4F"/>
+          </svg>`
+      },
+      {
+        id: 'chun-guen',
+        nameEn: 'Chun Guen',
+        nameZh: '春卷',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Shadow -->
+            <ellipse cx="58" cy="82" rx="44" ry="10" fill="#E8D5B7"/>
+            <!-- Back crispy golden spring roll -->
+            <g transform="rotate(-14 60 50)">
+              <rect x="18" y="34" width="80" height="24" rx="10" fill="#E69A2E" stroke="#8C4F08" stroke-width="3.5"/>
+              <path d="M32 38 L42 54 M54 38 L64 54 M76 38 L86 54" stroke="#B86B11" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <!-- Front crispy golden spring roll -->
+            <g transform="rotate(8 58 64)">
+              <rect x="16" y="52" width="80" height="24" rx="10" fill="#F4B23E" stroke="#8C4F08" stroke-width="3.5"/>
+              <path d="M34 56 L44 72 M56 56 L66 72 M78 56 L88 72" stroke="#B86B11" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <!-- Little red dipping sauce dish -->
+            <circle cx="94" cy="76" r="14" fill="#FFFFFF" stroke="#BDB0A0" stroke-width="2.5"/>
+            <circle cx="94" cy="76" r="9.5" fill="#D93829"/>
+          </svg>`
+      },
+      {
+        id: 'lo-bak-go',
+        nameEn: 'Lo Bak Go',
+        nameZh: '蘿蔔糕',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Shadow -->
+            <ellipse cx="60" cy="84" rx="46" ry="9" fill="#E8D5B7"/>
+            <!-- Back pan-fried turnip cake slice -->
+            <rect x="20" y="24" width="54" height="44" rx="8" fill="#FAF0DC" stroke="#A6763E" stroke-width="3.5"/>
+            <rect x="26" y="30" width="42" height="32" rx="5" fill="#E3B26B" opacity="0.65"/>
+            <!-- Front pan-fried turnip cake slice -->
+            <rect x="46" y="38" width="54" height="44" rx="8" fill="#FFF7E8" stroke="#A6763E" stroke-width="3.5"/>
+            <!-- Golden crispy sear patch -->
+            <rect x="52" y="44" width="42" height="32" rx="5" fill="#D99B43" opacity="0.7"/>
+            <!-- Red sausage & green onion flecks -->
+            <circle cx="62" cy="54" r="3.5" fill="#C62828"/>
+            <circle cx="80" cy="64" r="3.5" fill="#C62828"/>
+            <circle cx="72" cy="52" r="3.5" fill="#2E9E4F"/>
+            <circle cx="64" cy="68" r="3.5" fill="#2E9E4F"/>
+            <circle cx="38" cy="40" r="3" fill="#2E9E4F"/>
+          </svg>`
+      },
+      {
+        id: 'nai-wong-bao',
+        nameEn: 'Nai Wong Bao',
+        nameZh: '奶皇包',
+        svg: `
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Paper liner -->
+            <ellipse cx="60" cy="80" rx="42" ry="11" fill="#F0E4D4" stroke="#C9B8A3" stroke-width="2.5"/>
+            <!-- Plump, smooth warm-yellow custard bun -->
+            <path d="M20 72 C16 38 36 18 60 18 C84 18 104 38 100 72 C96 84 24 84 20 72 Z" fill="#FFE699" stroke="#C99326" stroke-width="3.5"/>
+            <!-- Soft warm highlight -->
+            <path d="M34 40 C38 28 50 24 62 24" fill="none" stroke="#FFF9E0" stroke-width="5" stroke-linecap="round"/>
+            <!-- Traditional red tea-house dot stamp on top -->
+            <circle cx="60" cy="36" r="5.5" fill="#D93829"/>
+            <!-- Creamy golden custard peek at bottom center -->
+            <path d="M46 66 Q60 56 74 66 Q60 76 46 66 Z" fill="#F4A81D" stroke="#B87300" stroke-width="2"/>
+          </svg>`
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 2. LEVEL CONFIGURATION (3 Gently Increasing Levels)
+    // --------------------------------------------------------------------------
+    const LEVELS = [
+      { level: 1, pairs: 4, gridClass: 'level-1', bonus: 200 },
+      { level: 2, pairs: 6, gridClass: 'level-2', bonus: 200 },
+      { level: 3, pairs: 8, gridClass: 'level-3', bonus: 300 }
+    ];
+
+    const POINTS_PER_MATCH = 100;
+    const FLIP_BACK_DELAY_MS = 1400; // Generous 1.4s delay for seniors to remember
+
+    // --------------------------------------------------------------------------
+    // 3. GAME STATE
+    // --------------------------------------------------------------------------
+    let currentLevelIndex = 0;
+    let score = 0;
+    let totalPairsMatchedAllLevels = 0;
+    let matchedPairsInLevel = 0;
+    let flippedCards = [];
+    let isBoardLocked = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // --------------------------------------------------------------------------
+    // 4. DOM ELEMENTS
+    // --------------------------------------------------------------------------
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const cardGrid = document.getElementById('cardGrid');
+    const hudLevel = document.getElementById('hudLevel');
+    const hudPairs = document.getElementById('hudPairs');
+    const hudScore = document.getElementById('hudScore');
+    const promptBanner = document.getElementById('promptBanner');
+
+    const startBtn = document.getElementById('startBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const levelModal = document.getElementById('levelModal');
+    const levelModalTitle = document.getElementById('levelModalTitle');
+    const levelModalMsg = document.getElementById('levelModalMsg');
+    const levelModalScore = document.getElementById('levelModalScore');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+    const victoryModal = document.getElementById('victoryModal');
+    const victoryPairs = document.getElementById('victoryPairs');
+    const victoryScore = document.getElementById('victoryScore');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    // --------------------------------------------------------------------------
+    // 5. GENTLE WEB AUDIO API CHIMES (No external audio files needed)
+    // --------------------------------------------------------------------------
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, startTimeOffset = 0, volume = 0.14, type = 'sine') {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + startTimeOffset);
+
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + startTimeOffset);
+        gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + startTimeOffset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTimeOffset + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime + startTimeOffset);
+        osc.stop(ctx.currentTime + startTimeOffset + duration);
+      } catch (err) {
+        // Gracefully ignore audio errors on restricted devices
+      }
+    }
+
+    function soundFlip() {
+      playTone(440, 0.12, 0, 0.10, 'sine');
+    }
+
+    function soundMatch() {
+      // Warm pentatonic chime (C5 -> E5 -> G5)
+      playTone(523.25, 0.22, 0, 0.14, 'triangle');
+      playTone(659.25, 0.25, 0.10, 0.14, 'triangle');
+      playTone(783.99, 0.35, 0.20, 0.15, 'triangle');
+    }
+
+    function soundLevelComplete() {
+      const notes = [523.25, 587.33, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        playTone(n, 0.3, idx * 0.11, 0.14, 'triangle');
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. HELPER FUNCTIONS
+    // --------------------------------------------------------------------------
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function setPrompt(message, isCelebration = false) {
+      promptBanner.textContent = message;
+      if (isCelebration) {
+        promptBanner.classList.add('celebrate');
+      } else {
+        promptBanner.classList.remove('celebrate');
+      }
+    }
+
+    function updateHUD() {
+      const cfg = LEVELS[currentLevelIndex];
+      hudLevel.textContent = `第 ${cfg.level} 關 / 共 ${LEVELS.length} 關`;
+      hudPairs.textContent = `${matchedPairsInLevel} / ${cfg.pairs}`;
+      hudScore.textContent = score;
+    }
+
+    function clearHints() {
+      document.querySelectorAll('.card.hint-glow').forEach(el => {
+        el.classList.remove('hint-glow');
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. CORE GAME FLOW
+    // --------------------------------------------------------------------------
+    function startNewGame() {
+      currentLevelIndex = 0;
+      score = 0;
+      totalPairsMatchedAllLevels = 0;
+      startScreen.classList.add('hidden');
+      levelModal.classList.add('hidden');
+      victoryModal.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      loadLevel(currentLevelIndex);
+    }
+
+    function loadLevel(index) {
+      const cfg = LEVELS[index];
+      matchedPairsInLevel = 0;
+      flippedCards = [];
+      isBoardLocked = false;
+
+      // Pick the required number of dishes (shuffled so each game feels fresh)
+      const selectedDishes = shuffleArray(DIM_SUM_DISHES).slice(0, cfg.pairs);
+      // Create pairs and shuffle
+      const deck = shuffleArray([...selectedDishes, ...selectedDishes]);
+
+      // Set grid layout class
+      cardGrid.className = `card-grid ${cfg.gridClass}`;
+      cardGrid.innerHTML = '';
+
+      deck.forEach((dish, idx) => {
+        const cardEl = document.createElement('button');
+        cardEl.type = 'button';
+        cardEl.className = 'card';
+        cardEl.dataset.dishId = dish.id;
+        cardEl.dataset.dishName = dish.nameZh;
+        cardEl.setAttribute('aria-label', `竹蒸籠 ${idx + 1}`);
+
+        cardEl.innerHTML = `
+          <div class="card-inner">
+            <!-- Card Back: Woven Bamboo Steamer Lid -->
+            <div class="card-face card-back">
+              <div class="steamer-seal">
+                <div class="red-stamp">點心</div>
+              </div>
+            </div>
+            <!-- Card Front: Custom 2D Cartoon Dim Sum Dish -->
+            <div class="card-face card-front">
+              <span class="match-badge" aria-hidden="true">✓</span>
+              <div class="dish-svg-wrap">${dish.svg}</div>
+              <div class="dish-label-wrap">
+                <div class="dish-name-zh">${dish.nameZh}</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        cardEl.addEventListener('click', () => handleCardClick(cardEl));
+        cardGrid.appendChild(cardEl);
+      });
+
+      updateHUD();
+      setPrompt('請點按一張牌翻開，找出相同的點心！');
+    }
+
+    function handleCardClick(cardEl) {
+      // Ignore clicks if board is paused, or card is already flipped/matched
+      if (isBoardLocked) return;
+      if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+      clearHints();
+      soundFlip();
+
+      cardEl.classList.add('flipped');
+      cardEl.setAttribute('aria-label', `${cardEl.dataset.dishName}（已翻開）`);
+      flippedCards.push(cardEl);
+
+      if (flippedCards.length === 1) {
+        setPrompt(`您翻開了「${cardEl.dataset.dishName}」！再翻開一張，找出相同的點心！`);
+        return;
+      }
+
+      if (flippedCards.length === 2) {
+        checkForMatch();
+      }
+    }
+
+    function checkForMatch() {
+      isBoardLocked = true;
+      const [firstCard, secondCard] = flippedCards;
+      const isMatch = firstCard.dataset.dishId === secondCard.dataset.dishId;
+
+      if (isMatch) {
+        // Match found!
+        firstCard.classList.add('matched');
+        secondCard.classList.add('matched');
+        firstCard.setAttribute('aria-label', `${firstCard.dataset.dishName}（已配對）`);
+        secondCard.setAttribute('aria-label', `${secondCard.dataset.dishName}（已配對）`);
+
+        score += POINTS_PER_MATCH;
+        matchedPairsInLevel += 1;
+        totalPairsMatchedAllLevels += 1;
+        updateHUD();
+        soundMatch();
+
+        const dishName = firstCard.dataset.dishName;
+        setPrompt(`太棒了！配對成功！「${dishName}」（+${POINTS_PER_MATCH} 分）`, true);
+
+        flippedCards = [];
+        isBoardLocked = false;
+
+        // Check if level is complete
+        const cfg = LEVELS[currentLevelIndex];
+        if (matchedPairsInLevel === cfg.pairs) {
+          setTimeout(handleLevelComplete, 700);
+        }
+      } else {
+        // Not a match: keep visible for 1.4 seconds so player can easily remember
+        setPrompt('沒關係，再試一次！先記住位置吧。');
+        setTimeout(() => {
+          firstCard.classList.remove('flipped');
+          secondCard.classList.remove('flipped');
+          firstCard.setAttribute('aria-label', '竹蒸籠');
+          secondCard.setAttribute('aria-label', '竹蒸籠');
+          flippedCards = [];
+          isBoardLocked = false;
+          setPrompt('請點按一張牌翻開，找出相同的點心！');
+        }, FLIP_BACK_DELAY_MS);
+      }
+    }
+
+    function handleLevelComplete() {
+      const cfg = LEVELS[currentLevelIndex];
+      score += cfg.bonus;
+      updateHUD();
+      soundLevelComplete();
+
+      if (currentLevelIndex < LEVELS.length - 1) {
+        // Show Level Complete modal
+        levelModalTitle.textContent = `第 ${cfg.level} 關過關成功！做得很好！`;
+        const nextPairs = LEVELS[currentLevelIndex + 1].pairs;
+        levelModalMsg.textContent = `太厲害了！第 ${cfg.level + 1} 關有 ${nextPairs} 對美味點心等著您。`;
+        levelModalScore.textContent = score;
+        levelModal.classList.remove('hidden');
+      } else {
+        // All 3 levels complete! Show Victory modal
+        victoryPairs.textContent = totalPairsMatchedAllLevels;
+        victoryScore.textContent = score;
+        victoryModal.classList.remove('hidden');
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. GENTLE HINT FEATURE (Highlights one unmatched pair)
+    // --------------------------------------------------------------------------
+    function showGentleHint() {
+      if (isBoardLocked) return;
+      clearHints();
+
+      const unmatchedCards = Array.from(document.querySelectorAll('.card:not(.matched)'));
+      if (unmatchedCards.length < 2) return;
+
+      // If one card is already flipped, highlight its matching partner
+      if (flippedCards.length === 1) {
+        const targetId = flippedCards[0].dataset.dishId;
+        const partner = unmatchedCards.find(
+          c => c !== flippedCards[0] && c.dataset.dishId === targetId
+        );
+        if (partner) {
+          partner.classList.add('hint-glow');
+          setPrompt('小提示：請點按發光的竹蒸籠！');
+          return;
+        }
+      }
+
+      // Otherwise pick the first unmatched pair and glow both baskets
+      const firstId = unmatchedCards[0].dataset.dishId;
+      const pair = unmatchedCards.filter(c => c.dataset.dishId === firstId);
+      pair.forEach(c => c.classList.add('hint-glow'));
+      setPrompt('小提示：試試點按這兩個發光的竹蒸籠！');
+    }
+
+    function handleCardClick(cardEl) {
+      // Ignore clicks if board is paused, or card is already flipped/matched
+      if (isBoardLocked) return;
+      if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+      clearHints();
+      soundFlip();
+
+      cardEl.classList.add('flipped');
+      cardEl.setAttribute('aria-label', `${cardEl.dataset.dishName} (flipped)`);
+      flippedCards.push(cardEl);
+
+      if (flippedCards.length === 1) {
+        setPrompt(`You found ${cardEl.dataset.dishName}! Now tap another basket to find its match.`);
+        return;
+      }
+
+      if (flippedCards.length === 2) {
+        checkForMatch();
+      }
+    }
+
+    function checkForMatch() {
+      isBoardLocked = true;
+      const [firstCard, secondCard] = flippedCards;
+      const isMatch = firstCard.dataset.dishId === secondCard.dataset.dishId;
+
+      if (isMatch) {
+        // Match found!
+        firstCard.classList.add('matched');
+        secondCard.classList.add('matched');
+        firstCard.setAttribute('aria-label', `${firstCard.dataset.dishName} (matched)`);
+        secondCard.setAttribute('aria-label', `${secondCard.dataset.dishName} (matched)`);
+
+        score += POINTS_PER_MATCH;
+        matchedPairsInLevel += 1;
+        totalPairsMatchedAllLevels += 1;
+        updateHUD();
+        soundMatch();
+
+        const dishName = firstCard.dataset.dishName;
+        setPrompt(`Delicious! You matched ${dishName}! (+${POINTS_PER_MATCH} pts)`, true);
+
+        flippedCards = [];
+        isBoardLocked = false;
+
+        // Check if level is complete
+        const cfg = LEVELS[currentLevelIndex];
+        if (matchedPairsInLevel === cfg.pairs) {
+          setTimeout(handleLevelComplete, 700);
+        }
+      } else {
+        // Not a match: keep visible for 1.4 seconds so player can easily remember
+        setPrompt('Almost! Take a good look and try another pair.');
+        setTimeout(() => {
+          firstCard.classList.remove('flipped');
+          secondCard.classList.remove('flipped');
+          firstCard.setAttribute('aria-label', 'Steamer basket');
+          secondCard.setAttribute('aria-label', 'Steamer basket');
+          flippedCards = [];
+          isBoardLocked = false;
+          setPrompt('Tap any two steamer baskets to find matching dim sum!');
+        }, FLIP_BACK_DELAY_MS);
+      }
+    }
+
+    function handleLevelComplete() {
+      const cfg = LEVELS[currentLevelIndex];
+      score += cfg.bonus;
+      updateHUD();
+      soundLevelComplete();
+
+      if (currentLevelIndex < LEVELS.length - 1) {
+        // Show Level Complete modal
+        levelModalTitle.textContent = `Level ${cfg.level} Complete!`;
+        const nextPairs = LEVELS[currentLevelIndex + 1].pairs;
+        levelModalMsg.textContent = `Wonderful job! Level ${cfg.level + 1} has ${nextPairs} delicious pairs waiting for you.`;
+        levelModalScore.textContent = score;
+        levelModal.classList.remove('hidden');
+      } else {
+        // All 3 levels complete! Show Victory modal
+        victoryPairs.textContent = totalPairsMatchedAllLevels;
+        victoryScore.textContent = score;
+        victoryModal.classList.remove('hidden');
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. GENTLE HINT FEATURE (Highlights one unmatched pair)
+    // --------------------------------------------------------------------------
+    function showGentleHint() {
+      if (isBoardLocked) return;
+      clearHints();
+
+      const unmatchedCards = Array.from(document.querySelectorAll('.card:not(.matched)'));
+      if (unmatchedCards.length < 2) return;
+
+      // If one card is already flipped, highlight its matching partner
+      if (flippedCards.length === 1) {
+        const targetId = flippedCards[0].dataset.dishId;
+        const partner = unmatchedCards.find(
+          c => c !== flippedCards[0] && c.dataset.dishId === targetId
+        );
+        if (partner) {
+          partner.classList.add('hint-glow');
+          setPrompt('Here is a gentle hint! Tap the glowing steamer basket.');
+          return;
+        }
+      }
+
+      // Otherwise pick the first unmatched pair and glow both baskets
+      const firstId = unmatchedCards[0].dataset.dishId;
+      const pair = unmatchedCards.filter(c => c.dataset.dishId === firstId);
+      pair.forEach(c => c.classList.add('hint-glow'));
+      setPrompt('Here is a gentle hint! Try tapping the two glowing steamer baskets.');
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. EVENT LISTENERS
+    // --------------------------------------------------------------------------
+    startBtn.addEventListener('click', () => {
+      getAudioContext();
+      soundFlip();
+      startNewGame();
+    });
+
+    nextLevelBtn.addEventListener('click', () => {
+      soundFlip();
+      levelModal.classList.add('hidden');
+      currentLevelIndex += 1;
+      loadLevel(currentLevelIndex);
+    });
+
+    playAgainBtn.addEventListener('click', () => {
+      soundFlip();
+      startNewGame();
+    });
+
+    restartBtn.addEventListener('click', () => {
+      soundFlip();
+      startNewGame();
+    });
+
+    hintBtn.addEventListener('click', () => {
+      soundFlip();
+      showGentleHint();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        soundBtn.textContent = '🔊 聲音：開';
+        soundBtn.classList.remove('btn-sound-off');
+        soundFlip();
+      } else {
+        soundBtn.textContent = '🔇 聲音：關';
+        soundBtn.classList.add('btn-sound-off');
+      }
+    });
+  </script>
+</body>
+</html>
