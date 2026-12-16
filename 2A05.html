@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港地道美食大搜查 - 長者益智遊戲</title>
+    <!-- 載入 Tailwind CSS 與 Three.js r128 3D 引擎 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* 設定適合長者閱讀的無襯線繁體中文字體 */
+        body {
+            font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            background-color: #FEF3C7;
+        }
+
+        /* 3D 遊戲畫布自適應容器 */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* 大型高對比度立體按鈕樣式，方便長者點擊 */
+        .elderly-btn {
+            touch-action: manipulation;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+        }
+        .elderly-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22);
+        }
+        .elderly-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+        }
+
+        /* 彈出視窗柔和動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .modal-card {
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col bg-amber-50 text-slate-900">
+
+    <!-- 頂部狀態與清晰指示欄 (HUD) -->
+    <header id="hudBar" class="w-full bg-amber-900 text-white px-3 py-2 sm:px-6 sm:py-3 shadow-lg z-20 flex flex-wrap items-center justify-between gap-2">
+        <!-- 左側：關卡與目標進度 -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <span id="levelBadge" class="bg-amber-400 text-amber-950 font-extrabold text-lg sm:text-2xl px-3 py-1.5 rounded-xl shadow">
+                第 1 / 5 關
+            </span>
+            <div class="bg-amber-800 border-2 border-amber-400 px-3 py-1 rounded-xl">
+                <span class="text-amber-200 text-sm sm:text-lg font-bold">本關目標：</span>
+                <span id="progressText" class="text-white text-lg sm:text-2xl font-extrabold">0 / 5</span>
+            </div>
+        </div>
+
+        <!-- 中間：常駐簡明玩法提示 -->
+        <!-- 右側：時間、總分、重設視角與音效開關 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-amber-800 px-3 py-1 rounded-xl border border-amber-500">
+                <span class="text-amber-200 text-sm sm:text-lg font-bold">時間：</span>
+                <span id="timerText" class="text-yellow-300 text-lg sm:text-2xl font-extrabold">35秒</span>
+            </div>
+            <div class="bg-amber-800 px-3 py-1 rounded-xl border border-amber-500">
+                <span class="text-amber-200 text-sm sm:text-lg font-bold">總分：</span>
+                <span id="scoreText" class="text-emerald-300 text-lg sm:text-2xl font-extrabold">0</span>
+            </div>
+            <button id="resetCamBtn" type="button" aria-label="重設3D視角"
+                class="elderly-btn bg-amber-600 hover:bg-amber-500 text-white font-bold text-base sm:text-lg px-3 py-1.5 rounded-xl border-2 border-amber-300">
+                🎥 正面視角
+            </button>
+            <button id="soundToggleBtn" type="button" aria-label="切換音效"
+                class="elderly-btn bg-sky-600 hover:bg-sky-500 text-white font-bold text-base sm:text-lg px-3 py-1.5 rounded-xl border-2 border-sky-300">
+                🔊 音效：開
+            </button>
+        </div>
+    </header>
+
+    <!-- 手機/平板端常駐簡明提示條 -->
+    <div class="lg:hidden w-full bg-emerald-700 text-white text-center py-1.5 px-2 text-base sm:text-xl font-bold shadow z-10">
+        🎯 點擊射擊「香港地道美食」！可按住拖動旋轉 3D 視角
+    </div>
+
+    <!-- 主遊戲畫布區域 -->
+    <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 1. 開始畫面 (Start Screen - 精簡清晰版) -->
+        <div id="startModal" class="absolute inset-0 bg-amber-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="modal-card bg-white border-4 border-amber-500 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl text-center">
+                <div class="inline-block bg-amber-100 text-amber-900 font-extrabold text-base sm:text-lg px-4 py-1 rounded-full mb-2 border-2 border-amber-400">
+                    懷舊冰室挑戰 • 全 5 關
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black text-amber-900 mb-3 tracking-wide">
+                    🍽️ 香港地道美食大搜查
+                </h1>
+                <p class="text-xl sm:text-2xl text-slate-700 font-bold mb-5">
+                    點擊選出<span class="text-emerald-700 underline decoration-4">香港地道美食</span>，避開外國食物！
+                </p>
+
+                <!-- 精簡圖文對照卡 -->
+                <div class="grid grid-cols-2 gap-3 mb-5 text-left">
+                    <div class="bg-emerald-50 border-3 border-emerald-500 rounded-2xl p-3.5">
+                        <div class="text-lg sm:text-2xl font-black text-emerald-800 mb-1">✅ 香港美食 (+100)</div>
+                        <p class="text-base sm:text-lg font-bold text-emerald-900">
+                            蛋撻、菠蘿油、魚蛋、奶茶等
+                        </p>
+                    </div>
+                    <div class="bg-rose-50 border-3 border-rose-500 rounded-2xl p-3.5">
+                        <div class="text-lg sm:text-2xl font-black text-rose-800 mb-1">❌ 外國美食 (-50)</div>
+                        <p class="text-base sm:text-lg font-bold text-rose-900">
+                            壽司、漢堡、薄餅、牛角包等
+                        </p>
+                    </div>
+                </div>
+
+                <p class="text-base sm:text-lg font-bold text-amber-900 mb-6">
+                    👆 輕按食物即可射擊，拖動畫面可轉動視角
+                </p>
+
+                <button id="startBtn" type="button"
+                    class="elderly-btn w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-black text-2xl sm:text-3xl px-12 py-4 rounded-2xl border-4 border-emerald-300">
+                    ▶ 開始遊戲
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. 過關與關卡提示畫面 (Level Transition Modal) -->
+        <div id="levelModal" class="hidden absolute inset-0 bg-amber-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="modal-card bg-white border-4 border-emerald-500 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl text-center">
+                <div id="levelModalBadge" class="inline-block bg-emerald-100 text-emerald-900 font-extrabold text-xl px-4 py-1.5 rounded-full mb-3 border-2 border-emerald-400">
+                    🎉 恭喜過關！
+                </div>
+                <h2 id="levelModalTitle" class="text-3xl sm:text-4xl font-black text-slate-900 mb-3">
+                    準備進入第 2 關
+                </h2>
+                <p id="levelModalDesc" class="text-xl sm:text-2xl text-slate-700 font-bold mb-6 leading-relaxed">
+                    下一關食物移動會稍微加快一點點，外國美食也會增加哦！
+                </p>
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-6">
+                    <span class="text-lg sm:text-xl font-bold text-amber-900">目前累積總分：</span>
+                    <span id="levelModalScore" class="text-2xl sm:text-3xl font-black text-emerald-700">0</span>
+                </div>
+                <button id="nextLevelBtn" type="button"
+                    class="elderly-btn w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-black text-2xl sm:text-3xl px-10 py-4 rounded-2xl border-4 border-emerald-300">
+                    繼續下一關 ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 遊戲結束 / 全部通關畫面 (End / Play Again Modal) -->
+        <div id="endModal" class="hidden absolute inset-0 bg-amber-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="modal-card bg-white border-4 border-amber-500 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl text-center">
+                <div id="endEmoji" class="text-6xl mb-3">🏆</div>
+                <h2 id="endTitle" class="text-3xl sm:text-4xl font-black text-amber-900 mb-3">
+                    太厲害了！全 5 關挑戰成功！
+                </h2>
+                <p id="endSubtitle" class="text-xl sm:text-2xl text-slate-700 font-bold mb-6 leading-relaxed">
+                    您真是正宗的「香港地道美食達人」！
+                </p>
+                <div class="bg-amber-100 border-3 border-amber-400 rounded-2xl p-5 mb-6">
+                    <div class="text-lg sm:text-xl font-bold text-amber-900 mb-1">最終總得分</div>
+                    <div id="finalScoreText" class="text-4xl sm:text-5xl font-black text-emerald-700">0 分</div>
+                    <div id="finalHitsText" class="text-base sm:text-lg font-bold text-amber-800 mt-2">
+                        成功射中香港美食：0 個
+                    </div>
+                </div>
+                <button id="playAgainBtn" type="button"
+                    class="elderly-btn w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-2xl sm:text-3xl px-10 py-4 rounded-2xl border-4 border-amber-200">
+                    🔄 再玩一次
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * 香港美食水槍大作戰 3D (Hong Kong Food Water Gun 3D)
+         * 使用 Three.js 建立精美立體美食模型、茶餐廳場景與 3D 水槍射擊互動
+         * ============================================================================
+         */
+
+        // --- 1. 音效合成器 (Web Audio API 柔和悅耳音效) ---
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            playShoot() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(540, now);
+                osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+
+            playCorrect() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+                    gain.gain.setValueAtTime(0.22, now + idx * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.06 + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.25);
+                });
+            }
+
+            playWrong() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.linearRampToValueAtTime(190, now + 0.25);
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            playLevelUp() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const melody = [523.25, 659.25, 783.99, 1046.50];
+                melody.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+                    gain.gain.setValueAtTime(0.24, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.32);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.32);
+                });
+            }
+        }
+
+        // --- 2. 美食資料庫（10款香港地道美食 + 8款各國著名美食） ---
+        const FOOD_ITEMS = [
+            // 香港地道美食 (isHK: true)
+            { id: 'eggtart', name: '酥皮蛋撻', isHK: true },
+            { id: 'pineapplebun', name: '厚切菠蘿油', isHK: true },
+            { id: 'fishball', name: '咖喱魚蛋', isHK: true },
+            { id: 'eggwaffle', name: '黃金雞蛋仔', isHK: true },
+            { id: 'milktea', name: '絲襪奶茶', isHK: true },
+            { id: 'siumai', name: '魚肉燒賣', isHK: true },
+            { id: 'cheungfun', name: '混醬腸粉', isHK: true },
+            { id: 'frenchtoast', name: '花生醬西多士', isHK: true },
+            { id: 'wonton', name: '鮮蝦雲吞麵', isHK: true },
+            { id: 'charsiu', name: '叉燒煎蛋飯', isHK: true },
+
+            // 各國著名美食 (isHK: false)
+            { id: 'sushi', name: '三文魚壽司', isHK: false },
+            { id: 'burger', name: '芝士漢堡包', isHK: false },
+            { id: 'pizza', name: '意式薄餅', isHK: false },
+            { id: 'croissant', name: '法式牛角包', isHK: false },
+            { id: 'friedchicken', name: '香脆炸雞腿', isHK: false },
+            { id: 'ramen', name: '日式豚骨拉麵', isHK: false },
+            { id: 'taco', name: '墨西哥夾餅', isHK: false },
+            { id: 'sausage', name: '德國香腸', isHK: false }
+        ];
+
+        // --- 3. 5個循序漸進關卡設定（專為長者設計的溫和節奏） ---
+        const LEVELS = [
+            {
+                level: 1,
+                title: '第 1 關：初試身手',
+                desc: '速度輕鬆慢活，認出並點擊 5 款香港地道美食即可過關！',
+                targetHits: 5,
+                timeLimit: 45,
+                maxOnScreen: 3,
+                hkRatio: 0.78,
+                speedMultiplier: 0.72,
+                spawnInterval: 1850
+            },
+            {
+                level: 2,
+                title: '第 2 關：茶記早茶',
+                desc: '食物稍微多了一點，請選出 7 款香港地道美食！',
+                targetHits: 7,
+                timeLimit: 45,
+                maxOnScreen: 4,
+                hkRatio: 0.70,
+                speedMultiplier: 0.85,
+                spawnInterval: 1650
+            },
+            {
+                level: 3,
+                title: '第 3 關：下午茶時段',
+                desc: '美食會輕輕上下擺動，外國美食也會增加，目標 9 款！',
+                targetHits: 9,
+                timeLimit: 45,
+                maxOnScreen: 4,
+                hkRatio: 0.62,
+                speedMultiplier: 0.98,
+                spawnInterval: 1500
+            },
+            {
+                level: 4,
+                title: '第 4 關：晚市小菜',
+                desc: '考驗眼力的時刻到了！請細心找出 11 款香港地道美食！',
+                targetHits: 11,
+                timeLimit: 50,
+                maxOnScreen: 5,
+                hkRatio: 0.55,
+                speedMultiplier: 1.12,
+                spawnInterval: 1350
+            },
+            {
+                level: 5,
+                title: '第 5 關：終極美食達人',
+                desc: '最後一關！找出 13 款香港地道美食，贏取美食達人獎盃！',
+                targetHits: 13,
+                timeLimit: 50,
+                maxOnScreen: 5,
+                hkRatio: 0.50,
+                speedMultiplier: 1.25,
+                spawnInterval: 1200
+            }
+        ];
+
+        // --- 4. 2D 畫布紋理與高對比度字牌產生器 ---
+        class TextureFactory {
+            static createPineappleCrustTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#F59E0B';
+                ctx.fillRect(0, 0, 256, 256);
+
+                // 菠蘿包金黃格紋
+                ctx.strokeStyle = '#92400E';
+                ctx.lineWidth = 8;
+                for (let i = -256; i < 512; i += 44) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i + 256, 256);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(i + 256, 0);
+                    ctx.lineTo(i, 256);
+                    ctx.stroke();
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            static createMilkTeaCupTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, 512, 256);
+
+                // 經典紅藍雙色杯緣線條與「港式奶茶」字樣
+                ctx.fillStyle = '#DC2626';
+                ctx.fillRect(0, 22, 512, 16);
+                ctx.fillStyle = '#1D4ED8';
+                ctx.fillRect(0, 210, 512, 16);
+
+                ctx.fillStyle = '#DC2626';
+                ctx.font = '900 44px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('港式奶茶', 128, 126);
+                ctx.fillText('香濃滑溜', 384, 126);
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            static createFoodLabelSprite(foodName) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 420;
+                canvas.height = 104;
+                const ctx = canvas.getContext('2d');
+
+                // 高對比度米白底與深啡粗框，方便長者遠距離清晰辨認字體
+                ctx.fillStyle = '#FFFBEB';
+                ctx.beginPath();
+                ctx.roundRect(6, 6, 408, 92, 24);
+                ctx.fill();
+
+                ctx.strokeStyle = '#78350F';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+
+                ctx.fillStyle = '#1E293B';
+                ctx.font = '900 42px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(foodName, 210, 54);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+                const sprite = new THREE.Sprite(mat);
+                sprite.scale.set(2.55, 0.63, 1);
+                return sprite;
+            }
+
+            static createTileWallTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                // 懷舊冰室上半米白牆 + 下半湖水綠磁磚
+                ctx.fillStyle = '#FEF9C3';
+                ctx.fillRect(0, 0, 512, 256);
+                ctx.fillStyle = '#A7F3D0';
+                ctx.fillRect(0, 256, 512, 256);
+
+                ctx.strokeStyle = '#6EE7B7';
+                ctx.lineWidth = 4;
+                for (let x = 0; x <= 512; x += 64) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 256);
+                    ctx.lineTo(x, 512);
+                    ctx.stroke();
+                }
+                for (let y = 256; y <= 512; y += 64) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(512, y);
+                    ctx.stroke();
+                }
+
+                // 腰線裝飾邊
+                ctx.fillStyle = '#047857';
+                ctx.fillRect(0, 248, 512, 16);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.ClampToEdgeWrapping;
+                tex.repeat.set(4, 1);
+                return tex;
+            }
+
+            static createSignboardTexture(title, bgColor, borderColor, textColor) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 760;
+                canvas.height = 200;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, 760, 200);
+
+                ctx.strokeStyle = borderColor;
+                ctx.lineWidth = 14;
+                ctx.strokeRect(12, 12, 736, 176);
+
+                ctx.fillStyle = textColor;
+                ctx.font = '900 66px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(title, 380, 102);
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            static createNeonSignTexture(mainText, glowColor, subText) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 440;
+                canvas.height = 220;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#1E1B4B';
+                ctx.fillRect(0, 0, 440, 220);
+
+                ctx.strokeStyle = glowColor;
+                ctx.lineWidth = 10;
+                ctx.strokeRect(12, 12, 416, 196);
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.shadowColor = glowColor;
+                ctx.shadowBlur = 18;
+                ctx.font = '900 68px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(mainText, 220, 92);
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#FDE047';
+                ctx.font = 'bold 26px sans-serif';
+                ctx.fillText(subText, 220, 166);
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            static createMenuPlaqueTexture(dishName, priceText) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 240;
+                canvas.height = 330;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#FFFBEB';
+                ctx.fillRect(0, 0, 240, 330);
+
+                ctx.strokeStyle = '#DC2626';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(10, 10, 220, 310);
+
+                ctx.fillStyle = '#DC2626';
+                ctx.fillRect(10, 10, 220, 56);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('冰室精選', 120, 38);
+
+                ctx.fillStyle = '#1E293B';
+                ctx.font = '900 36px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.fillText(dishName, 120, 155);
+
+                ctx.fillStyle = '#B45309';
+                ctx.font = '900 44px sans-serif';
+                ctx.fillText(priceText, 120, 250);
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            static createClockFaceTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#FFFBEB';
+                ctx.beginPath();
+                ctx.arc(128, 128, 120, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#78350F';
+                ctx.lineWidth = 14;
+                ctx.stroke();
+
+                ctx.fillStyle = '#1E293B';
+                for (let i = 0; i < 12; i++) {
+                    const ang = (i / 12) * Math.PI * 2;
+                    const x = 128 + Math.sin(ang) * 92;
+                    const y = 128 - Math.cos(ang) * 92;
+                    ctx.beginPath();
+                    ctx.arc(x, y, i % 3 === 0 ? 7 : 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                return new THREE.CanvasTexture(canvas);
+            }
+        }
+
+        // --- 5. 精美 3D 美食雕塑工廠 (Three.js 高精細立體光影建模) ---
+        class Food3DBuilder {
+            constructor() {
+                this.pineappleTex = TextureFactory.createPineappleCrustTexture();
+                this.milkTeaTex = TextureFactory.createMilkTeaCupTexture();
+            }
+
+            createPlateBase() {
+                const plateGroup = new THREE.Group();
+
+                // 亮白陶瓷餐盤主體
+                const plateGeo = new THREE.CylinderGeometry(1.24, 0.92, 0.16, 36);
+                const plateMat = new THREE.MeshStandardMaterial({
+                    color: 0xFFFFFF,
+                    roughness: 0.16,
+                    metalness: 0.05
+                });
+                const plate = new THREE.Mesh(plateGeo, plateMat);
+                plate.receiveShadow = true;
+                plate.castShadow = true;
+                plateGroup.add(plate);
+
+                // 內凹盤底紋理圈
+                const innerRim = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.86, 0.02, 12, 36),
+                    new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.25 })
+                );
+                innerRim.rotation.x = Math.PI / 2;
+                innerRim.position.y = 0.08;
+                plateGroup.add(innerRim);
+
+                // 暖金色餐盤裝飾邊圈
+                const rimGeo = new THREE.TorusGeometry(1.2, 0.045, 16, 48);
+                const rimMat = new THREE.MeshStandardMaterial({
+                    color: 0xF59E0B,
+                    roughness: 0.22,
+                    metalness: 0.4
+                });
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = 0.075;
+                plateGroup.add(rim);
+
+                return plateGroup;
+            }
+
+            buildFoodModel(food) {
+                const root = new THREE.Group();
+                const plate = this.createPlateBase();
+                root.add(plate);
+
+                const meshGroup = new THREE.Group();
+                meshGroup.position.y = 0.12;
+
+                switch (food.id) {
+                    case 'eggtart': {
+                        // 多層摺邊酥皮撻底
+                        const crustGeo = new THREE.CylinderGeometry(0.84, 0.58, 0.44, 28);
+                        const crustMat = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.6 });
+                        const crust = new THREE.Mesh(crustGeo, crustMat);
+                        crust.position.y = 0.22;
+                        crust.castShadow = true;
+                        meshGroup.add(crust);
+
+                        // 24道立體花邊酥皮摺紋
+                        const pleatGeo = new THREE.BoxGeometry(0.08, 0.44, 0.09);
+                        const pleatMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.55 });
+                        for (let i = 0; i < 24; i++) {
+                            const angle = (i / 24) * Math.PI * 2;
+                            const pleat = new THREE.Mesh(pleatGeo, pleatMat);
+                            pleat.position.set(Math.cos(angle) * 0.72, 0.22, Math.sin(angle) * 0.72);
+                            pleat.rotation.y = -angle;
+                            pleat.rotation.z = 0.26;
+                            meshGroup.add(pleat);
+                        }
+
+                        // 頂部香脆酥皮邊圈
+                        const topRim = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.8, 0.065, 14, 32),
+                            new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.45 })
+                        );
+                        topRim.rotation.x = Math.PI / 2;
+                        topRim.position.y = 0.43;
+                        meshGroup.add(topRim);
+
+                        // 滑嫩鏡面光澤蛋漿
+                        const custardGeo = new THREE.SphereGeometry(0.75, 32, 20);
+                        const custardMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xFACC15,
+                            roughness: 0.12,
+                            clearcoat: 0.95,
+                            clearcoatRoughness: 0.08
+                        });
+                        const custard = new THREE.Mesh(custardGeo, custardMat);
+                        custard.scale.set(1, 0.26, 1);
+                        custard.position.y = 0.38;
+                        meshGroup.add(custard);
+
+                        // 多點微焦焦糖烤斑
+                        const caramelMat = new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.25 });
+                        [[0.16, 0.08, 0.22], [-0.22, -0.14, 0.15], [0.04, -0.26, 0.12]].forEach(([cx, cz, cr]) => {
+                            const spot = new THREE.Mesh(new THREE.SphereGeometry(cr, 14, 10), caramelMat);
+                            spot.scale.set(1.25, 0.12, 0.9);
+                            spot.position.set(cx, 0.56, cz);
+                            meshGroup.add(spot);
+                        });
+                        break;
+                    }
+                    case 'pineapplebun': {
+                        // 鬆軟金黃麵包下半部
+                        const bottomGeo = new THREE.CylinderGeometry(0.8, 0.72, 0.26, 28);
+                        const breadMat = new THREE.MeshStandardMaterial({ color: 0xFBBF24, roughness: 0.55 });
+                        const bottom = new THREE.Mesh(bottomGeo, breadMat);
+                        bottom.position.y = 0.13;
+                        bottom.castShadow = true;
+                        meshGroup.add(bottom);
+
+                        // 冰涼厚切牛油塊（帶微融光澤）
+                        const butterGeo = new THREE.BoxGeometry(1.16, 0.18, 0.92);
+                        const butterMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xFEF08A,
+                            roughness: 0.15,
+                            clearcoat: 0.75
+                        });
+                        const butter = new THREE.Mesh(butterGeo, butterMat);
+                        butter.position.y = 0.34;
+                        butter.rotation.y = 0.22;
+                        meshGroup.add(butter);
+
+                        // 黃金格紋菠蘿脆皮頂蓋
+                        const topGeo = new THREE.SphereGeometry(0.84, 32, 22, 0, Math.PI * 2, 0, Math.PI * 0.52);
+                        const topMat = new THREE.MeshStandardMaterial({
+                            map: this.pineappleTex,
+                            roughness: 0.4
+                        });
+                        const top = new THREE.Mesh(topGeo, topMat);
+                        top.scale.set(1, 0.76, 1);
+                        top.position.y = 0.38;
+                        top.castShadow = true;
+                        meshGroup.add(top);
+
+                        // 立體酥皮糖霜凸粒細節
+                        const sugarBumpMat = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.45 });
+                        for (let r = 0; r < 10; r++) {
+                            const ang = (r / 10) * Math.PI * 2;
+                            const bump = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), sugarBumpMat);
+                            bump.scale.set(1.2, 0.45, 1.2);
+                            bump.position.set(Math.cos(ang) * 0.52, 0.76, Math.sin(ang) * 0.52);
+                            meshGroup.add(bump);
+                        }
+                        break;
+                    }
+                    case 'fishball': {
+                        // 經典街頭扁柄竹籤
+                        const stickGeo = new THREE.CylinderGeometry(0.035, 0.035, 2.2, 12);
+                        const stickMat = new THREE.MeshStandardMaterial({ color: 0xFDE68A, roughness: 0.5 });
+                        const stick = new THREE.Mesh(stickGeo, stickMat);
+                        stick.rotation.z = Math.PI / 3.1;
+                        stick.position.y = 0.54;
+                        meshGroup.add(stick);
+
+                        const handlePaddle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.14), stickMat);
+                        handlePaddle.rotation.z = Math.PI / 3.1;
+                        handlePaddle.position.set(0.95, 0.06, 0);
+                        meshGroup.add(handlePaddle);
+
+                        // 三粒彈牙光澤咖喱魚蛋 + 濃郁咖喱汁環 + 蔥花點綴
+                        const ballGeo = new THREE.SphereGeometry(0.33, 26, 26);
+                        const ballMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xEA580C,
+                            roughness: 0.14,
+                            clearcoat: 0.95
+                        });
+                        const sauceMat = new THREE.MeshPhysicalMaterial({
+                            color: 0x9A3412,
+                            roughness: 0.12,
+                            clearcoat: 1.0
+                        });
+                        const scallionMat = new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.4 });
+
+                        [-0.5, 0, 0.5].forEach(offset => {
+                            const bx = offset * 0.86;
+                            const by = 0.54 - offset * 0.48;
+                            const ball = new THREE.Mesh(ballGeo, ballMat);
+                            ball.position.set(bx, by, 0);
+                            ball.castShadow = true;
+                            meshGroup.add(ball);
+
+                            // 咖喱醬汁光環
+                            const glaze = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.04, 10, 20), sauceMat);
+                            glaze.rotation.x = Math.PI / 2;
+                            glaze.position.set(bx, by + 0.12, 0);
+                            meshGroup.add(glaze);
+
+                            // 翠綠蔥花碎
+                            const herb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.08), scallionMat);
+                            herb.position.set(bx + 0.08, by + 0.31, 0.06);
+                            meshGroup.add(herb);
+                        });
+                        break;
+                    }
+                    case 'eggwaffle': {
+                        // 懷舊牛皮紙袋托底
+                        const paperHolder = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.66, 0.44, 0.55, 20, 1, true),
+                            new THREE.MeshStandardMaterial({ color: 0xD6B483, side: THREE.DoubleSide, roughness: 0.7 })
+                        );
+                        paperHolder.position.set(0, 0.28, 0);
+                        meshGroup.add(paperHolder);
+
+                        // 雞蛋仔蜂巢底片
+                        const baseGeo = new THREE.CylinderGeometry(0.86, 0.86, 0.07, 28);
+                        const waffleMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.45 });
+                        const base = new THREE.Mesh(baseGeo, waffleMat);
+                        base.position.set(0, 0.68, 0);
+                        base.rotation.x = Math.PI / 2.35;
+                        meshGroup.add(base);
+
+                        // 25粒金黃飽滿蛋仔球
+                        const puffGeo = new THREE.SphereGeometry(0.175, 18, 18);
+                        const puffMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xFBBF24,
+                            roughness: 0.3,
+                            clearcoat: 0.45
+                        });
+                        const coords = [
+                            [0, 0], [-0.34, 0], [0.34, 0], [-0.68, 0], [0.68, 0],
+                            [-0.17, 0.3], [0.17, 0.3], [-0.51, 0.3], [0.51, 0.3],
+                            [-0.17, -0.3], [0.17, -0.3], [-0.51, -0.3], [0.51, -0.3],
+                            [0, 0.6], [-0.34, 0.6], [0.34, 0.6],
+                            [0, -0.6], [-0.34, -0.6], [0.34, -0.6]
+                        ];
+                        coords.forEach(([px, py]) => {
+                            const puff = new THREE.Mesh(puffGeo, puffMat);
+                            puff.position.set(px, py, 0);
+                            base.add(puff);
+                        });
+                        break;
+                    }
+                    case 'milktea': {
+                        // 經典黑白淡奶厚瓷杯
+                        const cupGeo = new THREE.CylinderGeometry(0.56, 0.45, 0.96, 32);
+                        const cupMat = new THREE.MeshStandardMaterial({
+                            map: this.milkTeaTex,
+                            roughness: 0.18
+                        });
+                        const cup = new THREE.Mesh(cupGeo, cupMat);
+                        cup.position.set(-0.1, 0.48, 0);
+                        cup.castShadow = true;
+                        meshGroup.add(cup);
+
+                        // 厚瓷杯耳
+                        const handleGeo = new THREE.TorusGeometry(0.26, 0.068, 14, 24, Math.PI);
+                        const handleMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.18 });
+                        const handle = new THREE.Mesh(handleGeo, handleMat);
+                        handle.position.set(0.42, 0.5, 0);
+                        handle.rotation.z = -Math.PI / 2;
+                        meshGroup.add(handle);
+
+                        // 絲滑香濃奶茶液面 + 奶泡白圈
+                        const teaGeo = new THREE.CylinderGeometry(0.51, 0.51, 0.05, 28);
+                        const teaMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xB45309,
+                            roughness: 0.08,
+                            clearcoat: 1.0
+                        });
+                        const tea = new THREE.Mesh(teaGeo, teaMat);
+                        tea.position.set(-0.1, 0.94, 0);
+                        meshGroup.add(tea);
+
+                        const foamRing = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.45, 0.035, 10, 28),
+                            new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.35 })
+                        );
+                        foamRing.rotation.x = Math.PI / 2;
+                        foamRing.position.set(-0.1, 0.96, 0);
+                        meshGroup.add(foamRing);
+
+                        // 餐盤旁的銀色不鏽鋼茶匙
+                        const spoonStem = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.025, 0.02, 0.95, 10),
+                            new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.85, roughness: 0.15 })
+                        );
+                        spoonStem.rotation.z = Math.PI / 2;
+                        spoonStem.rotation.y = 0.45;
+                        spoonStem.position.set(0.15, 0.05, 0.72);
+                        meshGroup.add(spoonStem);
+                        break;
+                    }
+                    case 'siumai': {
+                        // 迷你竹蒸籠底座
+                        const steamerWall = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.95, 0.92, 0.34, 28, 1, true),
+                            new THREE.MeshStandardMaterial({ color: 0xD97706, side: THREE.DoubleSide, roughness: 0.65 })
+                        );
+                        steamerWall.position.y = 0.17;
+                        meshGroup.add(steamerWall);
+
+                        const steamerRim = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.94, 0.045, 12, 32),
+                            new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.55 })
+                        );
+                        steamerRim.rotation.x = Math.PI / 2;
+                        steamerRim.position.y = 0.34;
+                        meshGroup.add(steamerRim);
+
+                        // 三粒金黃魚肉燒賣配紅蟹籽與皺褶外皮
+                        const bodyGeo = new THREE.CylinderGeometry(0.3, 0.26, 0.52, 22);
+                        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.38 });
+                        const roeGeo = new THREE.SphereGeometry(0.075, 12, 12);
+                        const roeMat = new THREE.MeshPhysicalMaterial({ color: 0xEF4444, roughness: 0.12, clearcoat: 0.95 });
+
+                        const positions = [[-0.38, 0.22], [0.38, 0.22], [0, -0.34]];
+                        positions.forEach(([px, pz]) => {
+                            const sm = new THREE.Mesh(bodyGeo, bodyMat);
+                            sm.position.set(px, 0.28, pz);
+                            sm.castShadow = true;
+                            meshGroup.add(sm);
+
+                            // 燒賣外皮花邊
+                            const frill = new THREE.Mesh(
+                                new THREE.TorusGeometry(0.28, 0.04, 10, 18),
+                                new THREE.MeshStandardMaterial({ color: 0xFDE047, roughness: 0.4 })
+                            );
+                            frill.rotation.x = Math.PI / 2;
+                            frill.position.set(px, 0.52, pz);
+                            meshGroup.add(frill);
+
+                            // 多顆晶瑩蟹籽
+                            [[0, 0], [0.08, 0.06], [-0.08, 0.05], [0, -0.08]].forEach(([rx, rz]) => {
+                                const roe = new THREE.Mesh(roeGeo, roeMat);
+                                roe.position.set(px + rx, 0.55, pz + rz);
+                                meshGroup.add(roe);
+                            });
+                        });
+                        break;
+                    }
+                    case 'cheungfun': {
+                        // 三條晶瑩白滑腸粉捲
+                        const rollGeo = new THREE.CylinderGeometry(0.19, 0.19, 1.38, 24);
+                        const rollMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xFFFFFF,
+                            roughness: 0.12,
+                            clearcoat: 0.95
+                        });
+                        [-0.4, 0, 0.4].forEach(pz => {
+                            const roll = new THREE.Mesh(rollGeo, rollMat);
+                            roll.rotation.z = Math.PI / 2;
+                            roll.position.set(0, 0.19, pz);
+                            roll.castShadow = true;
+                            meshGroup.add(roll);
+                        });
+
+                        // 混醬雙色淋面（甜醬 + 花生醬）
+                        const hoisinMat = new THREE.MeshPhysicalMaterial({ color: 0x7C2D12, roughness: 0.12, clearcoat: 0.95 });
+                        const peanutMat = new THREE.MeshPhysicalMaterial({ color: 0xD97706, roughness: 0.18, clearcoat: 0.85 });
+
+                        [-0.25, 0.25].forEach(sx => {
+                            const hLine = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 1.15), hoisinMat);
+                            hLine.position.set(sx, 0.38, 0);
+                            hLine.rotation.y = 0.25;
+                            meshGroup.add(hLine);
+                        });
+                        const pLine = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.048, 1.15), peanutMat);
+                        pLine.position.set(0, 0.39, 0);
+                        pLine.rotation.y = -0.35;
+                        meshGroup.add(pLine);
+
+                        // 灑滿香烤白芝麻粒
+                        const sesameMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, roughness: 0.3 });
+                        for (let s = 0; s < 14; s++) {
+                            const seed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), sesameMat);
+                            seed.scale.set(1.5, 0.6, 0.8);
+                            seed.position.set((Math.random() - 0.5) * 0.95, 0.41, (Math.random() - 0.5) * 0.85);
+                            meshGroup.add(seed);
+                        }
+                        break;
+                    }
+                    case 'frenchtoast': {
+                        // 雙層厚切金黃西多士 + 焦香吐司邊
+                        const toastGeo = new THREE.BoxGeometry(1.18, 0.5, 1.18);
+                        const toastMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.42 });
+                        const toast = new THREE.Mesh(toastGeo, toastMat);
+                        toast.position.y = 0.25;
+                        toast.castShadow = true;
+                        meshGroup.add(toast);
+
+                        // 晶瑩金黃糖漿淋面
+                        const syrup = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.65, 0.72, 0.06, 20),
+                            new THREE.MeshPhysicalMaterial({ color: 0xB45309, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.88 })
+                        );
+                        syrup.position.y = 0.51;
+                        meshGroup.add(syrup);
+
+                        // 頂部厚切半融牛油塊
+                        const butterGeo = new THREE.BoxGeometry(0.44, 0.13, 0.44);
+                        const butterMat = new THREE.MeshPhysicalMaterial({ color: 0xFEF08A, roughness: 0.15, clearcoat: 0.85 });
+                        const butter = new THREE.Mesh(butterGeo, butterMat);
+                        butter.position.y = 0.58;
+                        butter.rotation.y = 0.42;
+                        meshGroup.add(butter);
+                        break;
+                    }
+                    case 'wonton':
+                    case 'charsiu': {
+                        // 傳統青花瓷大碗 + 碗腳底座
+                        const foot = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.42, 0.45, 0.14, 24),
+                            new THREE.MeshStandardMaterial({ color: 0x0369A1, roughness: 0.2 })
+                        );
+                        foot.position.y = 0.07;
+                        meshGroup.add(foot);
+
+                        const bowlGeo = new THREE.SphereGeometry(0.86, 30, 20, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5);
+                        const bowlMat = new THREE.MeshStandardMaterial({
+                            color: 0x0284C7,
+                            roughness: 0.18,
+                            side: THREE.DoubleSide
+                        });
+                        const bowl = new THREE.Mesh(bowlGeo, bowlMat);
+                        bowl.position.y = 0.84;
+                        bowl.castShadow = true;
+                        meshGroup.add(bowl);
+
+                        // 湯底/白飯層
+                        const fillGeo = new THREE.CylinderGeometry(0.82, 0.82, 0.08, 28);
+                        const fillMat = new THREE.MeshPhysicalMaterial({
+                            color: food.id === 'wonton' ? 0xFDE047 : 0xFFFFFF,
+                            roughness: 0.2,
+                            clearcoat: food.id === 'wonton' ? 0.9 : 0.1
+                        });
+                        const fill = new THREE.Mesh(fillGeo, fillMat);
+                        fill.position.y = 0.72;
+                        meshGroup.add(fill);
+
+                        if (food.id === 'wonton') {
+                            // 銀絲細麵條紋理
+                            const noodleMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.35 });
+                            for (let n = 0; n < 4; n++) {
+                                const noodle = new THREE.Mesh(new THREE.TorusGeometry(0.32 + n * 0.08, 0.035, 8, 22), noodleMat);
+                                noodle.rotation.x = Math.PI / 2;
+                                noodle.position.y = 0.75;
+                                meshGroup.add(noodle);
+                            }
+
+                            // 飽滿鮮蝦雲吞 + 散尾裙邊
+                            const wGeo = new THREE.SphereGeometry(0.24, 18, 18);
+                            const wMat = new THREE.MeshPhysicalMaterial({ color: 0xFB923C, roughness: 0.15, clearcoat: 0.9 });
+                            [[-0.28, 0.12], [0.28, -0.12], [0, 0.3]].forEach(([wx, wz]) => {
+                                const w = new THREE.Mesh(wGeo, wMat);
+                                w.position.set(wx, 0.82, wz);
+                                meshGroup.add(w);
+                            });
+
+                            // 翠綠菜心
+                            const veg = new THREE.Mesh(
+                                new THREE.BoxGeometry(0.45, 0.08, 0.16),
+                                new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.35 })
+                            );
+                            veg.position.set(-0.08, 0.84, -0.25);
+                            veg.rotation.y = 0.4;
+                            meshGroup.add(veg);
+                        } else {
+                            // 蜜汁紅潤叉燒片
+                            const sliceGeo = new THREE.BoxGeometry(0.72, 0.15, 0.24);
+                            const sliceMat = new THREE.MeshPhysicalMaterial({ color: 0xDC2626, roughness: 0.15, clearcoat: 0.95 });
+                            [-0.28, -0.02, 0.24].forEach(sz => {
+                                const slice = new THREE.Mesh(sliceGeo, sliceMat);
+                                slice.position.set(-0.12, 0.82, sz);
+                                slice.rotation.x = 0.25;
+                                meshGroup.add(slice);
+                            });
+
+                            // 太陽煎蛋（蛋白 + 亮黃蛋黃）
+                            const eggWhite = new THREE.Mesh(
+                                new THREE.CylinderGeometry(0.28, 0.3, 0.05, 18),
+                                new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 })
+                            );
+                            eggWhite.position.set(0.36, 0.8, 0.12);
+                            meshGroup.add(eggWhite);
+
+                            const eggYolk = new THREE.Mesh(
+                                new THREE.SphereGeometry(0.13, 14, 14),
+                                new THREE.MeshPhysicalMaterial({ color: 0xF59E0B, roughness: 0.1, clearcoat: 0.95 })
+                            );
+                            eggYolk.scale.set(1, 0.55, 1);
+                            eggYolk.position.set(0.36, 0.83, 0.12);
+                            meshGroup.add(eggYolk);
+                        }
+                        break;
+                    }
+                    case 'sushi': {
+                        // 日式木製壽司板
+                        const board = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.55, 0.12, 0.95),
+                            new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.5 })
+                        );
+                        board.position.y = 0.06;
+                        meshGroup.add(board);
+
+                        // 三文魚壽司 + 玉子燒壽司雙拼
+                        const riceGeo = new THREE.BoxGeometry(0.88, 0.28, 0.42);
+                        const riceMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.5 });
+
+                        // 1. 三文魚握壽司
+                        const rice1 = new THREE.Mesh(riceGeo, riceMat);
+                        rice1.position.set(0, 0.26, -0.22);
+                        meshGroup.add(rice1);
+
+                        const salmon = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.98, 0.14, 0.46),
+                            new THREE.MeshPhysicalMaterial({ color: 0xF97316, roughness: 0.15, clearcoat: 0.9 })
+                        );
+                        salmon.position.set(0, 0.46, -0.22);
+                        meshGroup.add(salmon);
+
+                        // 2. 玉子燒壽司 + 紫菜腰帶
+                        const rice2 = new THREE.Mesh(riceGeo, riceMat);
+                        rice2.position.set(0, 0.26, 0.24);
+                        meshGroup.add(rice2);
+
+                        const tamago = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.94, 0.16, 0.44),
+                            new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.35 })
+                        );
+                        tamago.position.set(0, 0.46, 0.24);
+                        meshGroup.add(tamago);
+
+                        const nori = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.2, 0.44, 0.48),
+                            new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.7 })
+                        );
+                        nori.position.set(0, 0.34, 0.24);
+                        meshGroup.add(nori);
+                        break;
+                    }
+                    case 'burger': {
+                        // 下層麵包
+                        const bBun = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.76, 0.72, 0.18, 24),
+                            new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.5 })
+                        );
+                        bBun.position.y = 0.09;
+                        meshGroup.add(bBun);
+
+                        // 厚切漢堡扒
+                        const patty = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.8, 0.8, 0.22, 24),
+                            new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.6 })
+                        );
+                        patty.position.y = 0.28;
+                        meshGroup.add(patty);
+
+                        // 半融車打芝士片
+                        const cheese = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.22, 0.06, 1.22),
+                            new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.25 })
+                        );
+                        cheese.position.y = 0.41;
+                        cheese.rotation.y = 0.42;
+                        meshGroup.add(cheese);
+
+                        // 鮮紅番茄片 + 翠綠生菜
+                        const tomato = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.72, 0.72, 0.07, 22),
+                            new THREE.MeshPhysicalMaterial({ color: 0xEF4444, roughness: 0.2, clearcoat: 0.8 })
+                        );
+                        tomato.position.y = 0.47;
+                        meshGroup.add(tomato);
+
+                        const lettuce = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.86, 0.86, 0.07, 20),
+                            new THREE.MeshStandardMaterial({ color: 0x22C55E, roughness: 0.4 })
+                        );
+                        lettuce.position.y = 0.53;
+                        meshGroup.add(lettuce);
+
+                        // 上層圓麵包 + 白芝麻粒
+                        const tBun = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.78, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                            new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.42 })
+                        );
+                        tBun.scale.set(1, 0.68, 1);
+                        tBun.position.y = 0.56;
+                        tBun.castShadow = true;
+                        meshGroup.add(tBun);
+
+                        const sesameMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, roughness: 0.3 });
+                        for (let s = 0; s < 10; s++) {
+                            const ang = (s / 10) * Math.PI * 2;
+                            const seed = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), sesameMat);
+                            seed.scale.set(1.5, 0.5, 0.9);
+                            seed.position.set(Math.cos(ang) * 0.42, 0.98, Math.sin(ang) * 0.42);
+                            meshGroup.add(seed);
+                        }
+                        break;
+                    }
+                    case 'pizza': {
+                        // 三角形薄餅塊 + 金黃厚批邊
+                        const wedgeGeo = new THREE.CylinderGeometry(0.98, 0.98, 0.14, 3);
+                        const wedgeMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.38 });
+                        const wedge = new THREE.Mesh(wedgeGeo, wedgeMat);
+                        wedge.position.y = 0.12;
+                        wedge.castShadow = true;
+                        meshGroup.add(wedge);
+
+                        const crustEdge = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.11, 0.11, 1.68, 14),
+                            new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.5 })
+                        );
+                        crustEdge.rotation.z = Math.PI / 2;
+                        crustEdge.position.set(0, 0.15, -0.48);
+                        meshGroup.add(crustEdge);
+
+                        // 辣肉腸片 + 青椒圈
+                        const pepGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.05, 16);
+                        const pepMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.28 });
+                        [[0, 0.22], [-0.26, -0.2], [0.26, -0.2]].forEach(([px, pz]) => {
+                            const pep = new THREE.Mesh(pepGeo, pepMat);
+                            pep.position.set(px, 0.21, pz);
+                            meshGroup.add(pep);
+                        });
+
+                        const pepperRing = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.14, 0.035, 10, 18),
+                            new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.3 })
+                        );
+                        pepperRing.rotation.x = Math.PI / 2;
+                        pepperRing.position.set(0, 0.21, -0.15);
+                        meshGroup.add(pepperRing);
+                        break;
+                    }
+                    case 'croissant': {
+                        // 多層酥脆牛角包月牙
+                        const cMat = new THREE.MeshPhysicalMaterial({
+                            color: 0xD97706,
+                            roughness: 0.3,
+                            clearcoat: 0.45
+                        });
+                        for (let i = -4; i <= 4; i++) {
+                            const t = i / 4;
+                            const radius = 0.35 * (1 - Math.abs(t) * 0.52);
+                            const seg = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 18), cMat);
+                            seg.scale.set(1.25, 0.85, 1);
+                            const angle = t * 1.05;
+                            seg.position.set(Math.sin(angle) * 0.72, 0.25, -Math.cos(angle) * 0.48 + 0.38);
+                            seg.castShadow = true;
+                            meshGroup.add(seg);
+                        }
+                        break;
+                    }
+                    case 'friedchicken': {
+                        // 韓式香脆炸雞腿（外皮酥粒 + 雞腿骨 + 紙套）
+                        const meat = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.46, 22, 22),
+                            new THREE.MeshPhysicalMaterial({ color: 0xB45309, roughness: 0.32, clearcoat: 0.75 })
+                        );
+                        meat.scale.set(1.42, 0.86, 0.92);
+                        meat.position.set(-0.2, 0.38, 0);
+                        meat.castShadow = true;
+                        meshGroup.add(meat);
+
+                        // 酥脆麵衣小凸粒
+                        const crunchMat = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.5 });
+                        [[-0.35, 0.58, 0.18], [-0.1, 0.62, -0.15], [-0.45, 0.35, -0.25]].forEach(([cx, cy, cz]) => {
+                            const bump = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), crunchMat);
+                            bump.position.set(cx, cy, cz);
+                            meshGroup.add(bump);
+                        });
+
+                        const bone = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.09, 0.11, 0.68, 14),
+                            new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 })
+                        );
+                        bone.rotation.z = Math.PI / 2;
+                        bone.position.set(0.56, 0.38, 0);
+                        meshGroup.add(bone);
+                        break;
+                    }
+                    case 'ramen': {
+                        // 日式黑漆拉麵碗 + 叉燒 + 溏心蛋 + 紫菜
+                        const bowl = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.84, 26, 18, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+                            new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.25, side: THREE.DoubleSide })
+                        );
+                        bowl.position.y = 0.8;
+                        meshGroup.add(bowl);
+
+                        const broth = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.8, 0.8, 0.08, 26),
+                            new THREE.MeshPhysicalMaterial({ color: 0xFDE68A, roughness: 0.15, clearcoat: 0.9 })
+                        );
+                        broth.position.y = 0.72;
+                        meshGroup.add(broth);
+
+                        // 半熟溏心蛋
+                        const egg = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.22, 16, 16),
+                            new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 })
+                        );
+                        egg.scale.set(1.2, 0.45, 0.9);
+                        egg.position.set(0.28, 0.78, 0.18);
+                        meshGroup.add(egg);
+
+                        const yolk = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.11, 14, 14),
+                            new THREE.MeshPhysicalMaterial({ color: 0xF97316, roughness: 0.1, clearcoat: 0.95 })
+                        );
+                        yolk.scale.set(1, 0.5, 1);
+                        yolk.position.set(0.28, 0.83, 0.18);
+                        meshGroup.add(yolk);
+
+                        // 紫菜片
+                        const noriSheet = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.45, 0.55, 0.04),
+                            new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.75 })
+                        );
+                        noriSheet.position.set(-0.35, 0.95, -0.35);
+                        noriSheet.rotation.y = 0.5;
+                        meshGroup.add(noriSheet);
+                        break;
+                    }
+                    case 'taco': {
+                        // U形金黃脆玉米夾餅 + 豐富生菜番茄芝士餡料
+                        const shell = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.68, 0.68, 1.25, 22, 1, true, Math.PI * 0.15, Math.PI * 0.7),
+                            new THREE.MeshStandardMaterial({ color: 0xFBBF24, side: THREE.DoubleSide, roughness: 0.5 })
+                        );
+                        shell.rotation.z = Math.PI / 2;
+                        shell.rotation.x = Math.PI;
+                        shell.position.y = 0.68;
+                        meshGroup.add(shell);
+
+                        const filling = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.1, 0.25, 0.42),
+                            new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.6 })
+                        );
+                        filling.position.y = 0.35;
+                        meshGroup.add(filling);
+
+                        const greens = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.15, 0.16, 0.46),
+                            new THREE.MeshStandardMaterial({ color: 0x22C55E, roughness: 0.4 })
+                        );
+                        greens.position.y = 0.52;
+                        meshGroup.add(greens);
+                        break;
+                    }
+                    default: {
+                        // 德國香腸配黃芥末醬 + 迷你蝴蝶餅
+                        const sausage = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.22, 0.22, 1.35, 20),
+                            new THREE.MeshPhysicalMaterial({ color: 0xB91C1C, roughness: 0.25, clearcoat: 0.7 })
+                        );
+                        sausage.rotation.z = Math.PI / 2;
+                        sausage.position.set(0, 0.24, -0.15);
+                        sausage.castShadow = true;
+                        meshGroup.add(sausage);
+
+                        const mustard = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.1, 0.05, 0.08),
+                            new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.3 })
+                        );
+                        mustard.position.set(0, 0.46, -0.15);
+                        meshGroup.add(mustard);
+
+                        const pretzel = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.26, 0.075, 12, 24),
+                            new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.4 })
+                        );
+                        pretzel.rotation.x = Math.PI / 2;
+                        pretzel.position.set(0, 0.16, 0.38);
+                        meshGroup.add(pretzel);
+                        break;
+                    }
+                }
+
+                root.add(meshGroup);
+
+                // 加入大型高對比度浮動食物名稱牌
+                const labelSprite = TextureFactory.createFoodLabelSprite(food.name);
+                labelSprite.position.set(0, -0.58, 0.45);
+                root.add(labelSprite);
+
+                // 加入放大隱形點擊感應球體（方便長者輕鬆射中）
+                const hitSphereGeo = new THREE.SphereGeometry(1.52, 12, 12);
+                const hitSphereMat = new THREE.MeshBasicMaterial({ visible: false });
+                const hitSphere = new THREE.Mesh(hitSphereGeo, hitSphereMat);
+                hitSphere.position.y = 0.35;
+                root.add(hitSphere);
+
+                return { root, meshGroup, hitSphere };
+            }
+        }
+
+        // --- 6. 主 3D 遊戲控制器 ---
+        class WaterGun3DGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.container = document.getElementById('canvasContainer');
+                this.sound = new SoundManager();
+                this.foodBuilder = new Food3DBuilder();
+
+                // 遊戲狀態
+                this.state = 'START';
+                this.currentLevelIndex = 0;
+                this.score = 0;
+                this.totalHKHits = 0;
+                this.levelHits = 0;
+                this.timeLeft = 35;
+
+                // 3D 動態物件陣列
+                this.targets = [];
+                this.waterJets = [];
+                this.splashParticles = [];
+                this.floatingPopups = [];
+                this.bgAnimated = {
+                    fans: [],
+                    neonMaterials: [],
+                    clockSecondHand: null,
+                    clockMinuteHand: null,
+                    steamParticles: []
+                };
+
+                // 攝影機軌道角度控制（預設正面溫暖視角）
+                this.defaultCamYaw = 0;
+                this.defaultCamPitch = 0.24;
+                this.camYaw = this.defaultCamYaw;
+                this.camPitch = this.defaultCamPitch;
+                this.isDragging = false;
+                this.pointerDownPos = { x: 0, y: 0 };
+                this.lastPointerPos = { x: 0, y: 0 };
+
+                // 水槍後座力狀態
+                this.gunRecoil = 0;
+                this.targetAimPoint = new THREE.Vector3(0, 1.5, -2);
+
+                // 計時器
+                this.lastTimestamp = 0;
+                this.spawnTimer = 0;
+                this.secondAccumulator = 0;
+
+                this.initThreeScene();
+                this.buildEnvironment();
+                this.build3DWaterGun();
+                this.bindEvents();
+                this.onResize();
+            }
+
+            initThreeScene() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0xFEF3C7);
+                this.scene.fog = new THREE.Fog(0xFEF3C7, 16, 34);
+
+                this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+                this.updateCameraTransform();
+
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: this.canvas,
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.outputEncoding = THREE.sRGBEncoding;
+
+                // 柔和三點光影照明，讓每道 3D 美食色彩鮮明誘人
+                const hemiLight = new THREE.HemisphereLight(0xFFFBEB, 0xF59E0B, 0.85);
+                this.scene.add(hemiLight);
+
+                const dirLight = new THREE.DirectionalLight(0xFFFFFF, 0.95);
+                dirLight.position.set(5, 11, 8);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                this.scene.add(dirLight);
+
+                const warmRimLight = new THREE.PointLight(0xFBBF24, 0.55, 25);
+                warmRimLight.position.set(-6, 5, 4);
+                this.scene.add(warmRimLight);
+
+                this.raycaster = new THREE.Raycaster();
+                this.pointerNDC = new THREE.Vector2();
+            }
+
+            buildEnvironment() {
+                // 懷舊茶餐廳綠白磁磚背景牆
+                const wallTex = TextureFactory.createTileWallTexture();
+                const wallGeo = new THREE.PlaneGeometry(36, 15);
+                const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.35 });
+                const wall = new THREE.Mesh(wallGeo, wallMat);
+                wall.position.set(0, 3.2, -7.5);
+                wall.receiveShadow = true;
+                this.scene.add(wall);
+
+                // 冰室溫馨木地板
+                const floorMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(38, 22),
+                    new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.65 })
+                );
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.position.set(0, -2.5, 0);
+                floorMesh.receiveShadow = true;
+                this.scene.add(floorMesh);
+
+                // 懷舊冰室木紋主招牌
+                const signTex = TextureFactory.createSignboardTexture(
+                    '香港地道美食大搜查',
+                    '#78350F',
+                    '#FBBF24',
+                    '#FEF08A'
+                );
+                const signMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(7.6, 2.0, 0.28),
+                    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.3 })
+                );
+                signMesh.position.set(0, 5.45, -7.2);
+                this.scene.add(signMesh);
+
+                // 左右兩側港式霓虹燈牌（「冰室」與「地道美食」）
+                const neonConfigs = [
+                    { text: '港式冰室', sub: 'HONG KONG CAFE', color: '#F43F5E', x: -6.4, y: 5.1, rotY: 0.14 },
+                    { text: '地道美食', sub: 'LOCAL DELIGHTS', color: '#10B981', x: 6.4, y: 5.1, rotY: -0.14 }
+                ];
+                neonConfigs.forEach(cfg => {
+                    const nTex = TextureFactory.createNeonSignTexture(cfg.text, cfg.color, cfg.sub);
+                    const nMat = new THREE.MeshStandardMaterial({
+                        map: nTex,
+                        emissive: new THREE.Color(cfg.color),
+                        emissiveMap: nTex,
+                        emissiveIntensity: 0.65,
+                        roughness: 0.25
+                    });
+                    this.bgAnimated.neonMaterials.push(nMat);
+
+                    const nSign = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.65, 0.22), nMat);
+                    nSign.position.set(cfg.x, cfg.y, -6.9);
+                    nSign.rotation.y = cfg.rotY;
+                    this.scene.add(nSign);
+                });
+
+                // 牆上經典紅白餐牌（蛋撻、菠蘿油、奶茶、魚蛋）
+                const menuList = [
+                    { dish: '酥皮蛋撻', price: '$10', x: -7.6 },
+                    { dish: '厚切菠蘿油', price: '$12', x: -5.3 },
+                    { dish: '絲襪奶茶', price: '$18', x: 5.3 },
+                    { dish: '咖喱魚蛋', price: '$15', x: 7.6 }
+                ];
+                menuList.forEach(m => {
+                    const mTex = TextureFactory.createMenuPlaqueTexture(m.dish, m.price);
+                    const plaque = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.35, 1.85, 0.08),
+                        new THREE.MeshStandardMaterial({ map: mTex, roughness: 0.3 })
+                    );
+                    plaque.position.set(m.x, 3.25, -7.35);
+                    this.scene.add(plaque);
+                });
+
+                // 懷舊掛牆圓形大時鐘
+                const clockGroup = new THREE.Group();
+                clockGroup.position.set(-4.35, 5.45, -7.28);
+                const clockFace = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.78, 0.78, 0.14, 32),
+                    new THREE.MeshStandardMaterial({ map: TextureFactory.createClockFaceTexture(), roughness: 0.3 })
+                );
+                clockFace.rotation.x = Math.PI / 2;
+                clockGroup.add(clockFace);
+
+                const minHand = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.05, 0.48, 0.04),
+                    new THREE.MeshStandardMaterial({ color: 0x1E293B })
+                );
+                minHand.position.set(0, 0.16, 0.09);
+                clockGroup.add(minHand);
+                this.bgAnimated.clockMinuteHand = minHand;
+
+                const secHand = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.025, 0.56, 0.04),
+                    new THREE.MeshStandardMaterial({ color: 0xDC2626 })
+                );
+                secHand.position.set(0, 0.2, 0.11);
+                clockGroup.add(secHand);
+                this.bgAnimated.clockSecondHand = secHand;
+                this.scene.add(clockGroup);
+
+                // 兩盞復古暖黃吊燈與旋轉吊扇
+                [-3.4, 3.4].forEach(lx => {
+                    const cord = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.03, 0.03, 2.2, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x1E293B })
+                    );
+                    cord.position.set(lx, 6.4, -2.5);
+                    this.scene.add(cord);
+
+                    const shade = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.75, 0.45, 24, 1, true),
+                        new THREE.MeshStandardMaterial({ color: 0x047857, side: THREE.DoubleSide, roughness: 0.3 })
+                    );
+                    shade.position.set(lx, 5.2, -2.5);
+                    this.scene.add(shade);
+
+                    const bulb = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.22, 16, 16),
+                        new THREE.MeshBasicMaterial({ color: 0xFEF08A })
+                    );
+                    bulb.position.set(lx, 5.02, -2.5);
+                    this.scene.add(bulb);
+                });
+
+                [-5.8, 5.8].forEach(fx => {
+                    const fanGroup = new THREE.Group();
+                    fanGroup.position.set(fx, 6.2, -4.6);
+                    const hub = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.25, 0.25, 0.25, 16),
+                        new THREE.MeshStandardMaterial({ color: 0x78350F })
+                    );
+                    fanGroup.add(hub);
+
+                    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.4 });
+                    for (let b = 0; b < 4; b++) {
+                        const blade = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.26), bladeMat);
+                        blade.rotation.y = (b * Math.PI) / 2;
+                        fanGroup.add(blade);
+                    }
+                    this.scene.add(fanGroup);
+                    this.bgAnimated.fans.push(fanGroup);
+                });
+
+                // 兩側茶餐廳卡位雅座與經典調味壺小桌（增添親切冰室氛圍）
+                [-7.8, 7.8].forEach(sx => {
+                    const sideTable = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.2, 0.22, 2.4),
+                        new THREE.MeshStandardMaterial({ color: 0xFDE68A, roughness: 0.35 })
+                    );
+                    sideTable.position.set(sx, -1.2, 1.2);
+                    this.scene.add(sideTable);
+
+                    const boothBack = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.45, 2.2, 2.4),
+                        new THREE.MeshStandardMaterial({ color: 0x065F46, roughness: 0.45 })
+                    );
+                    boothBack.position.set(sx + (sx < 0 ? -0.95 : 0.95), -0.6, 1.2);
+                    this.scene.add(boothBack);
+
+                    // 不鏽鋼茶壺與紅色砂糖罐
+                    const teapot = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.2, 0.24, 0.42, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xCBD5E1, metalness: 0.75, roughness: 0.2 })
+                    );
+                    teapot.position.set(sx, -0.88, 1.0);
+                    this.scene.add(teapot);
+
+                    const sugarJar = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.14, 0.14, 0.28, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.25 })
+                    );
+                    sugarJar.position.set(sx + (sx < 0 ? 0.35 : -0.35), -0.95, 1.45);
+                    this.scene.add(sugarJar);
+                });
+
+                // 熱騰騰美食蒸氣粒子（緩緩上升）
+                const steamGeo = new THREE.SphereGeometry(0.28, 12, 12);
+                for (let i = 0; i < 14; i++) {
+                    const sMat = new THREE.MeshBasicMaterial({
+                        color: 0xFFFFFF,
+                        transparent: true,
+                        opacity: 0.28
+                    });
+                    const puff = new THREE.Mesh(steamGeo, sMat);
+                    puff.position.set(
+                        (Math.random() - 0.5) * 12,
+                        0.4 + Math.random() * 3.5,
+                        -1.5 - Math.random() * 2.5
+                    );
+                    this.scene.add(puff);
+                    this.bgAnimated.steamParticles.push({
+                        mesh: puff,
+                        speed: 0.35 + Math.random() * 0.35,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                // 兩層立體木紋美食輸送吧檯（上下兩條跑道，清晰分層不重疊）
+                const woodMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.45 });
+                const trimMat = new THREE.MeshStandardMaterial({ color: 0x065F46, roughness: 0.3 });
+
+                // 下層吧檯 (z = -1.2)
+                const lowerCounter = new THREE.Mesh(new THREE.BoxGeometry(28, 0.4, 2.6), woodMat);
+                lowerCounter.position.set(0, -0.35, -1.2);
+                lowerCounter.receiveShadow = true;
+                this.scene.add(lowerCounter);
+
+                const lowerTrim = new THREE.Mesh(new THREE.BoxGeometry(28, 0.16, 2.7), trimMat);
+                lowerTrim.position.set(0, -0.12, -1.2);
+                this.scene.add(lowerTrim);
+
+                // 上層吧檯 (z = -3.8)
+                const upperCounter = new THREE.Mesh(new THREE.BoxGeometry(28, 0.4, 2.6), woodMat);
+                upperCounter.position.set(0, 1.85, -3.8);
+                upperCounter.receiveShadow = true;
+                this.scene.add(upperCounter);
+
+                const upperTrim = new THREE.Mesh(new THREE.BoxGeometry(28, 0.16, 2.7), trimMat);
+                upperTrim.position.set(0, 2.08, -3.8);
+                this.scene.add(upperTrim);
+            }
+
+            build3DWaterGun() {
+                this.waterGunPivot = new THREE.Group();
+                this.waterGunPivot.position.set(0, -2.05, 6.2);
+
+                this.waterGunBody = new THREE.Group();
+
+                // 亮黃色卡通水槍主槍管
+                const barrel = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.24, 0.28, 1.55, 24),
+                    new THREE.MeshPhysicalMaterial({ color: 0xFACC15, roughness: 0.2, clearcoat: 0.8 })
+                );
+                barrel.rotation.x = Math.PI / 2;
+                barrel.position.z = -0.55;
+                this.waterGunBody.add(barrel);
+
+                // 透明天藍色儲水罐
+                const tank = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.42, 24, 24),
+                    new THREE.MeshPhysicalMaterial({
+                        color: 0x38BDF8,
+                        roughness: 0.1,
+                        transmission: 0.35,
+                        transparent: true,
+                        opacity: 0.88
+                    })
+                );
+                tank.scale.set(0.95, 1.05, 1.25);
+                tank.position.set(0, 0.36, -0.2);
+                this.waterGunBody.add(tank);
+
+                // 活力橘色噴水嘴
+                const nozzle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.16, 0.24, 0.32, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.25 })
+                );
+                nozzle.rotation.x = Math.PI / 2;
+                nozzle.position.z = -1.42;
+                this.waterGunBody.add(nozzle);
+
+                this.waterGunPivot.add(this.waterGunBody);
+                this.scene.add(this.waterGunPivot);
+            }
+
+            updateCameraTransform() {
+                const dist = 12.2;
+                const center = new THREE.Vector3(0, 1.15, -2.0);
+                const x = center.x + dist * Math.sin(this.camYaw) * Math.cos(this.camPitch);
+                const y = center.y + dist * Math.sin(this.camPitch);
+                const z = center.z + dist * Math.cos(this.camYaw) * Math.cos(this.camPitch);
+                this.camera.position.set(x, y, z);
+                this.camera.lookAt(center);
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => this.onResize());
+
+                // 滑鼠移動更新水槍瞄準方向
+                this.canvas.addEventListener('pointermove', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    this.targetAimPoint.set(nx * 6.5, 1.4 + ny * 2.8, -2.5);
+
+                    // 按住拖動旋轉 3D 攝影機視角
+                    if (this.isDragging) {
+                        const dx = e.clientX - this.lastPointerPos.x;
+                        const dy = e.clientY - this.lastPointerPos.y;
+                        this.camYaw = Math.max(-0.55, Math.min(0.55, this.camYaw - dx * 0.0045));
+                        this.camPitch = Math.max(0.06, Math.min(0.52, this.camPitch + dy * 0.004));
+                        this.updateCameraTransform();
+                        this.lastPointerPos = { x: e.clientX, y: e.clientY };
+                    }
+                });
+
+                this.canvas.addEventListener('pointerdown', (e) => {
+                    this.isDragging = true;
+                    this.pointerDownPos = { x: e.clientX, y: e.clientY };
+                    this.lastPointerPos = { x: e.clientX, y: e.clientY };
+                });
+
+                window.addEventListener('pointerup', (e) => {
+                    if (!this.isDragging) return;
+                    this.isDragging = false;
+
+                    // 若移動距離極小（點擊/輕按），觸發發射水槍！
+                    const moveDist = Math.hypot(
+                        e.clientX - this.pointerDownPos.x,
+                        e.clientY - this.pointerDownPos.y
+                    );
+                    if (moveDist < 10 && this.state === 'PLAYING') {
+                        this.handleShootAtScreen(e.clientX, e.clientY);
+                    }
+                });
+
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    this.sound.init();
+                    this.startNewGame();
+                });
+
+                document.getElementById('nextLevelBtn').addEventListener('click', () => {
+                    this.startLevel(this.currentLevelIndex + 1);
+                });
+
+                document.getElementById('playAgainBtn').addEventListener('click', () => {
+                    this.startNewGame();
+                });
+
+                document.getElementById('resetCamBtn').addEventListener('click', () => {
+                    this.camYaw = this.defaultCamYaw;
+                    this.camPitch = this.defaultCamPitch;
+                    this.updateCameraTransform();
+                });
+
+                document.getElementById('soundToggleBtn').addEventListener('click', () => {
+                    const isOn = this.sound.toggle();
+                    document.getElementById('soundToggleBtn').textContent = isOn ? '🔊 音效：開' : '🔇 音效：關';
+                });
+            }
+
+            onResize() {
+                const rect = this.container.getBoundingClientRect();
+                this.camera.aspect = rect.width / Math.max(1, rect.height);
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(rect.width, rect.height);
+            }
+
+            startNewGame() {
+                this.score = 0;
+                this.totalHKHits = 0;
+                document.getElementById('startModal').classList.add('hidden');
+                document.getElementById('endModal').classList.add('hidden');
+                this.startLevel(0);
+            }
+
+            startLevel(index) {
+                this.currentLevelIndex = index;
+                const cfg = LEVELS[this.currentLevelIndex];
+                this.levelHits = 0;
+                this.timeLeft = cfg.timeLimit;
+
+                // 清除舊關卡 3D 物件
+                this.targets.forEach(t => this.scene.remove(t.root));
+                this.targets = [];
+                this.waterJets.forEach(w => this.scene.remove(w.mesh));
+                this.waterJets = [];
+                this.splashParticles.forEach(p => this.scene.remove(p.mesh));
+                this.splashParticles = [];
+                this.floatingPopups.forEach(f => this.scene.remove(f.sprite));
+                this.floatingPopups = [];
+
+                this.spawnTimer = 500;
+                this.secondAccumulator = 0;
+                this.state = 'PLAYING';
+
+                document.getElementById('levelModal').classList.add('hidden');
+                this.updateHUD();
+
+                this.spawnTarget();
+                this.spawnTarget();
+            }
+
+            updateHUD() {
+                const cfg = LEVELS[this.currentLevelIndex];
+                document.getElementById('levelBadge').textContent = `第 ${cfg.level} / ${LEVELS.length} 關`;
+                document.getElementById('progressText').textContent = `${this.levelHits} / ${cfg.targetHits}`;
+                document.getElementById('timerText').textContent = `${Math.ceil(this.timeLeft)}秒`;
+                document.getElementById('scoreText').textContent = `${this.score}`;
+            }
+
+            spawnTarget() {
+                const cfg = LEVELS[this.currentLevelIndex];
+                if (this.targets.length >= cfg.maxOnScreen) return;
+
+                const wantHK = Math.random() < cfg.hkRatio;
+                const pool = FOOD_ITEMS.filter(item => item.isHK === wantHK);
+                const food = pool[Math.floor(Math.random() * pool.length)];
+
+                const built = this.foodBuilder.buildFoodModel(food);
+
+                // 選擇下層吧檯 (lane 0) 或上層吧檯 (lane 1)
+                const lane = Math.random() < 0.5 ? 0 : 1;
+                const baseY = lane === 0 ? 0.05 : 2.25;
+                const z = lane === 0 ? -1.2 : -3.8;
+
+                const fromLeft = Math.random() < 0.5;
+                const startX = fromLeft ? -8.5 : 8.5;
+                const speed = 2.4 * cfg.speedMultiplier * (fromLeft ? 1 : -1);
+
+                built.root.position.set(startX, baseY, z);
+                this.scene.add(built.root);
+
+                this.targets.push({
+                    food,
+                    root: built.root,
+                    meshGroup: built.meshGroup,
+                    hitSphere: built.hitSphere,
+                    vx: speed,
+                    baseY,
+                    bobPhase: Math.random() * Math.PI * 2,
+                    bobAmp: cfg.level >= 3 ? 0.22 : 0.05
+                });
+            }
+
+            handleShootAtScreen(clientX, clientY) {
+                const rect = this.canvas.getBoundingClientRect();
+                this.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+                this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+
+                // 檢查 3D 射線是否擊中任何餐盤感應球
+                const hitSpheres = this.targets.map(t => t.hitSphere);
+                const intersects = this.raycaster.intersectObjects(hitSpheres, false);
+
+                let hitPoint = new THREE.Vector3();
+                let hitTargetObj = null;
+
+                if (intersects.length > 0) {
+                    hitPoint.copy(intersects[0].point);
+                    const hitMesh = intersects[0].object;
+                    hitTargetObj = this.targets.find(t => t.hitSphere === hitMesh);
+                } else {
+                    // 若未擊中目標，水柱射向光線前方美食吧檯平面
+                    this.raycaster.ray.at(12, hitPoint);
+                }
+
+                // 讓 3D 水槍轉向射擊點並產生後座力
+                this.targetAimPoint.copy(hitPoint);
+                this.waterGunPivot.lookAt(hitPoint);
+                this.gunRecoil = 0.35;
+                this.sound.playShoot();
+
+                // 發射 3D 水柱特效
+                const nozzleWorldPos = new THREE.Vector3(0, 0, -1.5);
+                this.waterGunPivot.localToWorld(nozzleWorldPos);
+                this.create3DWaterJet(nozzleWorldPos, hitPoint);
+
+                if (hitTargetObj) {
+                    this.processHitTarget(hitTargetObj);
+                } else {
+                    this.create3DSplash(hitPoint, 0x38BDF8, 10);
+                }
+            }
+
+            create3DWaterJet(startPos, endPos) {
+                const distance = startPos.distanceTo(endPos);
+                const jetGeo = new THREE.CylinderGeometry(0.08, 0.14, distance, 12);
+                jetGeo.translate(0, distance / 2, 0);
+                jetGeo.rotateX(Math.PI / 2);
+
+                const jetMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x38BDF8,
+                    roughness: 0.05,
+                    clearcoat: 1.0,
+                    transparent: true,
+                    opacity: 0.88
+                });
+
+                const jetMesh = new THREE.Mesh(jetGeo, jetMat);
+                jetMesh.position.copy(startPos);
+                jetMesh.lookAt(endPos);
+                this.scene.add(jetMesh);
+
+                this.waterJets.push({ mesh: jetMesh, life: 1.0 });
+            }
+
+            create3DSplash(origin, colorHex, count) {
+                const dropGeo = new THREE.SphereGeometry(0.11, 10, 10);
+                const dropMat = new THREE.MeshPhysicalMaterial({
+                    color: colorHex,
+                    roughness: 0.1,
+                    clearcoat: 0.9,
+                    transparent: true,
+                    opacity: 0.92
+                });
+
+                for (let i = 0; i < count; i++) {
+                    const drop = new THREE.Mesh(dropGeo, dropMat.clone());
+                    drop.position.copy(origin);
+                    this.scene.add(drop);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2.0 + Math.random() * 3.5;
+                    this.splashParticles.push({
+                        mesh: drop,
+                        vx: Math.cos(angle) * speed,
+                        vy: 2.2 + Math.random() * 3.2,
+                        vz: Math.sin(angle) * speed,
+                        life: 0.75
+                    });
+                }
+            }
+
+            create3DFloatingPopup(worldPos, text, isPositive) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 480;
+                canvas.height = 110;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = isPositive ? '#DCFCE7' : '#FFE4E6';
+                ctx.beginPath();
+                ctx.roundRect(8, 8, 464, 94, 24);
+                ctx.fill();
+
+                ctx.strokeStyle = isPositive ? '#16A34A' : '#E11D48';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+
+                ctx.fillStyle = isPositive ? '#14532D' : '#881337';
+                ctx.font = '900 40px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 240, 56);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+                const sprite = new THREE.Sprite(spriteMat);
+                sprite.position.copy(worldPos).add(new THREE.Vector3(0, 0.9, 0.5));
+                sprite.scale.set(3.4, 0.78, 1);
+                this.scene.add(sprite);
+
+                this.floatingPopups.push({ sprite, life: 1.25 });
+            }
+
+            processHitTarget(targetObj) {
+                const idx = this.targets.indexOf(targetObj);
+                if (idx !== -1) {
+                    this.targets.splice(idx, 1);
+                }
+
+                const hitPos = targetObj.root.position.clone();
+                this.scene.remove(targetObj.root);
+
+                if (targetObj.food.isHK) {
+                    this.score += 100;
+                    this.levelHits += 1;
+                    this.totalHKHits += 1;
+                    this.sound.playCorrect();
+                    this.create3DSplash(hitPos, 0x22C55E, 18);
+                    this.create3DFloatingPopup(hitPos, `+100 分！${targetObj.food.name}`, true);
+                    this.updateHUD();
+
+                    const cfg = LEVELS[this.currentLevelIndex];
+                    if (this.levelHits >= cfg.targetHits) {
+                        this.completeCurrentLevel();
+                    }
+                } else {
+                    this.score = Math.max(0, this.score - 50);
+                    this.sound.playWrong();
+                    this.create3DSplash(hitPos, 0xF43F5E, 15);
+                    this.create3DFloatingPopup(hitPos, `-50 分！呢個係${targetObj.food.name}`, false);
+                    this.updateHUD();
+                }
+            }
+
+            completeCurrentLevel() {
+                this.sound.playLevelUp();
+                if (this.currentLevelIndex < LEVELS.length - 1) {
+                    this.state = 'LEVEL_TRANSITION';
+                    const nextCfg = LEVELS[this.currentLevelIndex + 1];
+                    document.getElementById('levelModalBadge').textContent = `🎉 第 ${this.currentLevelIndex + 1} 關完成！`;
+                    document.getElementById('levelModalTitle').textContent = `準備進入：${nextCfg.title}`;
+                    document.getElementById('levelModalDesc').textContent = nextCfg.desc;
+                    document.getElementById('levelModalScore').textContent = `${this.score} 分`;
+                    document.getElementById('levelModal').classList.remove('hidden');
+                } else {
+                    this.finishGame(true);
+                }
+            }
+
+            finishGame(isVictory) {
+                this.state = 'ENDED';
+                const endModal = document.getElementById('endModal');
+                document.getElementById('endEmoji').textContent = isVictory ? '🏆' : '⏰';
+                document.getElementById('endTitle').textContent = isVictory
+                    ? '太厲害了！全 5 關挑戰成功！'
+                    : '時間到！感謝您的參與！';
+                document.getElementById('endSubtitle').textContent = isVictory
+                    ? '您眼明手快，成功守護所有 3D 香港地道美食！'
+                    : '差一點就過關了，按下方按鈕再試一次吧！';
+                document.getElementById('finalScoreText').textContent = `${this.score} 分`;
+                document.getElementById('finalHitsText').textContent = `總共射中香港地道美食：${this.totalHKHits} 個`;
+                endModal.classList.remove('hidden');
+            }
+
+            update(dt) {
+                // 平滑轉動 3D 水槍瞄準方向與後座力回彈
+                this.waterGunPivot.lookAt(this.targetAimPoint);
+                if (this.gunRecoil > 0) {
+                    this.gunRecoil = Math.max(0, this.gunRecoil - dt * 1.8);
+                    this.waterGunBody.position.z = this.gunRecoil;
+                }
+
+                // 驅動冰室背景細節動畫（吊扇旋轉、霓虹微閃、時鐘走動、熱氣上升）
+                const nowSec = performance.now() * 0.001;
+                this.bgAnimated.fans.forEach((fan, idx) => {
+                    fan.rotation.y += dt * (idx === 0 ? 1.8 : -1.8);
+                });
+                this.bgAnimated.neonMaterials.forEach((mat, idx) => {
+                    mat.emissiveIntensity = 0.55 + Math.sin(nowSec * 2.5 + idx) * 0.18;
+                });
+                if (this.bgAnimated.clockSecondHand) {
+                    this.bgAnimated.clockSecondHand.rotation.z = -nowSec * 0.6;
+                }
+                if (this.bgAnimated.clockMinuteHand) {
+                    this.bgAnimated.clockMinuteHand.rotation.z = -nowSec * 0.05;
+                }
+                this.bgAnimated.steamParticles.forEach(sp => {
+                    sp.mesh.position.y += sp.speed * dt;
+                    sp.mesh.position.x += Math.sin(nowSec * 1.5 + sp.phase) * 0.15 * dt;
+                    if (sp.mesh.position.y > 4.6) {
+                        sp.mesh.position.y = 0.3;
+                    }
+                });
+
+                // 更新水柱淡出
+                for (let i = this.waterJets.length - 1; i >= 0; i--) {
+                    const j = this.waterJets[i];
+                    j.life -= dt * 5.5;
+                    j.mesh.material.opacity = Math.max(0, j.life);
+                    if (j.life <= 0) {
+                        this.scene.remove(j.mesh);
+                        this.waterJets.splice(i, 1);
+                    }
+                }
+
+                // 更新 3D 水花重力飛濺
+                for (let i = this.splashParticles.length - 1; i >= 0; i--) {
+                    const p = this.splashParticles[i];
+                    p.mesh.position.x += p.vx * dt;
+                    p.mesh.position.y += p.vy * dt;
+                    p.mesh.position.z += p.vz * dt;
+                    p.vy -= 9.5 * dt;
+                    p.life -= dt;
+                    p.mesh.material.opacity = Math.max(0, p.life);
+                    if (p.life <= 0) {
+                        this.scene.remove(p.mesh);
+                        this.splashParticles.splice(i, 1);
+                    }
+                }
+
+                // 更新加分/扣分浮動名牌
+                for (let i = this.floatingPopups.length - 1; i >= 0; i--) {
+                    const fp = this.floatingPopups[i];
+                    fp.sprite.position.y += 1.25 * dt;
+                    fp.life -= dt;
+                    fp.sprite.material.opacity = Math.min(1, fp.life);
+                    if (fp.life <= 0) {
+                        this.scene.remove(fp.sprite);
+                        this.floatingPopups.splice(i, 1);
+                    }
+                }
+
+                if (this.state !== 'PLAYING') return;
+
+                const cfg = LEVELS[this.currentLevelIndex];
+                this.timeLeft -= dt;
+                if (this.timeLeft <= 0) {
+                    this.timeLeft = 0;
+                    this.updateHUD();
+                    this.finishGame(false);
+                    return;
+                }
+
+                this.secondAccumulator += dt;
+                if (this.secondAccumulator >= 0.25) {
+                    this.secondAccumulator = 0;
+                    this.updateHUD();
+                }
+
+                // 生成新 3D 美食目標
+                this.spawnTimer -= dt * 1000;
+                if (this.spawnTimer <= 0) {
+                    this.spawnTarget();
+                    this.spawnTimer = cfg.spawnInterval;
+                }
+
+                // 移動並優雅自轉展示 3D 美食模型
+                for (let i = this.targets.length - 1; i >= 0; i--) {
+                    const t = this.targets[i];
+                    t.root.position.x += t.vx * dt;
+                    t.bobPhase += dt * 2.4;
+                    t.root.position.y = t.baseY + Math.sin(t.bobPhase) * t.bobAmp;
+                    t.meshGroup.rotation.y += dt * 0.95;
+
+                    if ((t.vx > 0 && t.root.position.x > 10.2) ||
+                        (t.vx < 0 && t.root.position.x < -10.2)) {
+                        this.scene.remove(t.root);
+                        this.targets.splice(i, 1);
+                    }
+                }
+            }
+
+            loop(timestamp) {
+                if (!this.lastTimestamp) this.lastTimestamp = timestamp;
+                const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1);
+                this.lastTimestamp = timestamp;
+
+                this.update(dt);
+                this.renderer.render(this.scene, this.camera);
+
+                requestAnimationFrame((ts) => this.loop(ts));
+            }
+        }
+
+        // 頁面完全載入後啟動 3D 遊戲主迴圈
+        window.onload = function () {
+            const game = new WaterGun3DGame();
+            requestAnimationFrame((ts) => game.loop(ts));
+        };
+    </script>
+</body>
+</html>
