@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>悠闲迷宫：寻钥大冒险</title>
+  <style>
+    :root {
+      /* 柔和护眼的莫兰迪与自然配色 */
+      --bg-page: #FAF8F3;
+      --bg-card: #FFFFFF;
+      --bg-soft: #EFECE4;
+      --text-main: #232A34;
+      --text-muted: #525D6B;
+      --primary: #2B7A78;
+      --primary-hover: #205E5C;
+      --sage-wall: #7A9486;
+      --sage-wall-top: #8FA89B;
+      --accent-gold: #C88A1E;
+      --accent-gold-bg: #FDF4E3;
+      --accent-green: #2F855A;
+      --accent-coral: #D46A63;
+      --border-soft: #DCD6C8;
+      --shadow-soft: 0 8px 24px rgba(35, 42, 52, 0.08);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+
+      /* 基础字体大小（支持标准大字 / 超大字体） */
+      --base-font: 19px;
+      --title-font: 34px;
+      --hud-font: 20px;
+    }
+
+    body.large-text {
+      --base-font: 23px;
+      --title-font: 40px;
+      --hud-font: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Heiti SC", sans-serif;
+      font-size: var(--base-font);
+      line-height: 1.45;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    /* 主容器 */
+    .app-container {
+      width: 100%;
+      max-width: 1060px;
+      min-height: 100dvh;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 24px 22px;
+      width: 100%;
+    }
+
+    /* 高对比大按钮 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: calc(var(--base-font) + 1px);
+      font-weight: 700;
+      padding: 14px 26px;
+      border-radius: var(--radius-md);
+      border: 2px solid transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+      min-height: 56px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(43, 122, 120, 0.25);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-soft);
+      color: var(--text-main);
+      border-color: var(--border-soft);
+    }
+
+    .btn-secondary.active {
+      background-color: #D5ECEB;
+      border-color: var(--primary);
+      color: var(--primary-hover);
+    }
+
+    .btn-small {
+      font-size: calc(var(--base-font) - 1px);
+      padding: 9px 14px;
+      min-height: 46px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ================= 1. 开始界面 ================= */
+    .start-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .game-badge {
+      display: inline-block;
+      background: var(--accent-gold-bg);
+      color: var(--accent-gold);
+      border: 2px solid #EED5A3;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: calc(var(--base-font) - 2px);
+      margin-bottom: 8px;
+    }
+
+    .game-title {
+      font-size: var(--title-font);
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 4px 0 6px;
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      color: var(--text-muted);
+      margin: 0;
+      font-size: var(--base-font);
+    }
+
+    /* 图例与玩法说明 */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 18px 0 20px;
+    }
+
+    .rule-item {
+      background: var(--bg-page);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .rule-icon {
+      font-size: 32px;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+
+    .rule-text strong {
+      display: block;
+      font-size: var(--base-font);
+      margin-bottom: 3px;
+      color: var(--text-main);
+    }
+
+    .rule-text span {
+      font-size: calc(var(--base-font) - 2px);
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* 长者贴心设置区 */
+    .settings-box {
+      background: #F5F2EA;
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      justify-content: space-around;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .setting-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .start-actions {
+      text-align: center;
+    }
+
+    .start-actions .btn-primary {
+      width: 100%;
+      max-width: 360px;
+      font-size: calc(var(--base-font) + 5px);
+      padding: 18px 32px;
+    }
+
+    /* ================= 2. 游戏主界面（平板与手机自适应） ================= */
+    #gameScreen {
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-bar {
+      width: 100%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: var(--hud-font);
+      font-weight: 700;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-page);
+      padding: 5px 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    .hud-pill.keys-ready {
+      background: #E6F6EC;
+      border-color: #81C79E;
+      color: var(--accent-green);
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 游戏主舞台：横屏左右排布，竖屏上下排布 */
+    .play-area {
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: var(--bg-card);
+      border: 3px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 10px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      max-width: 580px;
+    }
+
+    canvas#mazeCanvas {
+      display: block;
+      border-radius: 14px;
+      cursor: pointer;
+      touch-action: none; /* 防止滑动迷宫时页面滚动 */
+    }
+
+    .status-banner {
+      margin-top: 8px;
+      width: 100%;
+      text-align: center;
+      background: var(--accent-gold-bg);
+      color: #7A5210;
+      border: 1.5px solid #EED5A3;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: calc(var(--base-font) - 2px);
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.exit-open {
+      background: #E6F6EC;
+      color: #1F6340;
+      border-color: #81C79E;
+    }
+
+    .status-banner.warning {
+      background: #FDECEA;
+      color: #9B2C2C;
+      border-color: #F5A39E;
+    }
+
+    /* ================= 3. 醒目高对比度长者触控方向盘 (D-Pad) ================= */
+    .dpad-panel {
+      background: var(--bg-card);
+      border: 3px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .dpad-header {
+      font-weight: 800;
+      color: var(--text-main);
+      font-size: calc(var(--base-font) - 1px);
+      text-align: center;
+      background: var(--bg-soft);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 88px);
+      grid-template-rows: repeat(3, 88px);
+      gap: 10px;
+      touch-action: none;
+    }
+
+    .dpad-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 20px;
+      border: 3px solid #205E5C;
+      background: linear-gradient(180deg, #348E8B 0%, #2B7A78 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #1B4D4B, 0 8px 16px rgba(43, 122, 120, 0.22);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+      touch-action: none;
+      padding: 0;
+    }
+
+    .dpad-btn svg {
+      width: 34px;
+      height: 34px;
+      fill: currentColor;
+      pointer-events: none;
+    }
+
+    .dpad-btn span {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-top: 2px;
+      letter-spacing: 1px;
+      pointer-events: none;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1B4D4B;
+      background: #1F5B59;
+    }
+
+    .dpad-center {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: var(--bg-page);
+      border: 2.5px dashed #C7BFA9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.25;
+      padding: 4px;
+    }
+
+    .dpad-hint {
+      font-size: calc(var(--base-font) - 3px);
+      color: var(--text-muted);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* ================= 4. 弹窗遮罩（过关 / 暂停 / 结束） ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(35, 42, 52, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 3px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      max-width: 520px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-emoji {
+      font-size: 60px;
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+
+    .modal-title {
+      font-size: calc(var(--title-font) - 4px);
+      font-weight: 800;
+      margin: 0 0 10px;
+      color: var(--text-main);
+    }
+
+    .modal-desc {
+      color: var(--text-muted);
+      margin: 0 0 20px;
+      font-size: var(--base-font);
+    }
+
+    .summary-stats {
+      background: var(--bg-page);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      border-bottom: 1px dashed var(--border-soft);
+      padding-bottom: 8px;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    /* ================= 5. 手机与平板竖屏/横屏响应式适配 ================= */
+    @media (max-width: 860px) {
+      .play-area {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .canvas-wrapper {
+        width: 100%;
+        max-width: 500px;
+        padding: 8px;
+      }
+      .dpad-panel {
+        width: 100%;
+        max-width: 500px;
+        padding: 12px 14px;
+        gap: 8px;
+      }
+      .dpad-grid {
+        grid-template-columns: repeat(3, 84px);
+        grid-template-rows: repeat(3, 84px);
+        gap: 10px;
+      }
+      .dpad-btn, .dpad-center {
+        width: 84px;
+        height: 84px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app-container {
+        padding: 8px 10px 12px;
+      }
+      .card {
+        padding: 18px 14px;
+      }
+      .hud-bar {
+        padding: 8px 10px;
+      }
+      .hud-stats {
+        gap: 6px 8px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .dpad-grid {
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+        gap: 8px;
+      }
+      .dpad-btn, .dpad-center {
+        width: 80px;
+        height: 80px;
+      }
+      .dpad-btn svg {
+        width: 30px;
+        height: 30px;
+      }
+      .dpad-btn span {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- ==================== 1. 开始界面 ==================== -->
+    <section id="startScreen" class="screen active">
+      <div class="card">
+        <div class="start-header">
+          <div class="game-badge">🌿 手机/平板触控优化 · 益智健脑</div>
+          <h1 class="game-title">悠闲迷宫：寻钥大冒险</h1>
+          <p class="game-subtitle">漫步柔和迷宫，收集金色钥匙，避开巡逻小怪兽，顺利抵达出口！</p>
+        </div>
+
+        <!-- 清晰易读的玩法与图例说明 -->
+        <div class="rules-grid">
+          <div class="rule-item">
+            <div class="rule-icon">🔑</div>
+            <div class="rule-text">
+              <strong>1. 收集金色钥匙</strong>
+              <span>走过迷宫里的金色钥匙即可拾取，集齐本关全部钥匙。</span>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">🚪</div>
+            <div class="rule-text">
+              <strong>2. 走向绿色出口</strong>
+              <span>钥匙集齐后绿色出口大门会打开，走到出口即过关。</span>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">👾</div>
+            <div class="rule-text">
+              <strong>3. 避开巡逻小怪兽</strong>
+              <span>珊瑚红小怪兽会慢慢巡逻，共有 3 颗爱心体力。</span>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">🕹️</div>
+            <div class="rule-text">
+              <strong>4. 触屏方向盘操作</strong>
+              <span>点按或按住屏幕下方【上下左右】大按钮即可轻松移动。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 长者贴心设置区 -->
+        <div class="settings-box">
+          <div class="setting-group">
+            <span class="setting-label">🔍 界面文字大小：</span>
+            <div class="setting-options">
+              <button type="button" class="btn btn-secondary btn-small active" id="fontNormalBtn" onclick="setFontSize('normal')">标准大字</button>
+              <button type="button" class="btn btn-secondary btn-small" id="fontLargeBtn" onclick="setFontSize('large')">超大字体</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">🐢 小怪兽移动速度：</span>
+            <div class="setting-options">
+              <button type="button" class="btn btn-secondary btn-small active" id="speedSlowBtn" onclick="setMonsterSpeed('slow')">很慢（推荐）</button>
+              <button type="button" class="btn btn-secondary btn-small" id="speedMediumBtn" onclick="setMonsterSpeed('medium')">适中</button>
+              <button type="button" class="btn btn-secondary btn-small" id="speedFastBtn" onclick="setMonsterSpeed('fast')">稍快</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-actions">
+          <button type="button" class="btn btn-primary" onclick="startNewGame()">
+            ▶ 开始游戏（共 3 关）
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 游戏主界面 ==================== -->
+    <section id="gameScreen" class="screen">
+      <!-- 顶部状态与快捷设置栏 -->
+      <div class="hud-bar">
+        <div class="hud-stats">
+          <div class="hud-pill" id="hudLevel">🚩 第 1/3 关</div>
+          <div class="hud-pill" id="hudKeys">🔑 钥匙 0/2</div>
+          <div class="hud-pill" id="hudLives">❤️❤️❤️</div>
+          <div class="hud-pill" id="hudScore">⭐ 0 分</div>
+          <div class="hud-pill" id="hudTimer">⏱️ 00:00</div>
+        </div>
+        <div class="hud-controls">
+          <button type="button" class="btn btn-secondary btn-small" id="hudFontBtn" onclick="toggleFontSizeInGame()">🔍 超大字</button>
+          <button type="button" class="btn btn-secondary btn-small" id="soundToggleBtn" onclick="toggleSound()">🔊 声音</button>
+          <button type="button" class="btn btn-secondary btn-small" id="pauseBtn" onclick="togglePause()">⏸️ 暂停</button>
+        </div>
+      </div>
+
+      <!-- 迷宫与触控方向控制盘 -->
+      <div class="play-area">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="mazeCanvas"></canvas>
+          <div class="status-banner" id="statusBanner">提示：请收集全部金色钥匙 🔑</div>
+        </div>
+
+        <!-- 醒目高对比度触控方向盘 (D-Pad) -->
+        <div class="dpad-panel" aria-label="方向控制盘">
+          <div class="dpad-header">🕹️ 方向控制盘（点按或长按移动）</div>
+          <div class="dpad-grid">
+            <div></div>
+            <button type="button" class="dpad-btn" id="btnUp" aria-label="向上移动">
+              <svg viewBox="0 0 24 24"><path d="M12 4l-8 8h5v8h6v-8h5z"/></svg>
+              <span>向上</span>
+            </button>
+            <div></div>
+
+            <button type="button" class="dpad-btn" id="btnLeft" aria-label="向左移动">
+              <svg viewBox="0 0 24 24"><path d="M4 12l8-8v5h8v6h-8v5z"/></svg>
+              <span>向左</span>
+            </button>
+
+            <div class="dpad-center">也可点击<br>迷宫路径</div>
+
+            <button type="button" class="dpad-btn" id="btnRight" aria-label="向右移动">
+              <svg viewBox="0 0 24 24"><path d="M20 12l-8 8v-5H4V9h8V4z"/></svg>
+              <span>向右</span>
+            </button>
+
+            <div></div>
+            <button type="button" class="dpad-btn" id="btnDown" aria-label="向下移动">
+              <svg viewBox="0 0 24 24"><path d="M12 20l8-8h-5V4H9v8H4z"/></svg>
+              <span>向下</span>
+            </button>
+            <div></div>
+          </div>
+          <div class="dpad-hint">支持触屏滑动、点击路径与键盘方向键</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== 3. 关卡过渡 / 暂停 / 结束弹窗 ==================== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card">
+      <div class="modal-emoji" id="modalEmoji">🎉</div>
+      <h2 class="modal-title" id="modalTitle">恭喜过关！进入下一关</h2>
+      <p class="modal-desc" id="modalDesc">您顺利收集了所有钥匙并走出了迷宫。</p>
+
+      <div class="summary-stats" id="modalStats" style="display: none;">
+        <div class="summary-row">
+          <span>完成关卡：</span>
+          <span id="statLevels">3 / 3 关</span>
+        </div>
+        <div class="summary-row">
+          <span>最终得分：</span>
+          <span id="statScore">0 分</span>
+        </div>
+        <div class="summary-row">
+          <span>总计用时：</span>
+          <span id="statTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 《悠闲迷宫：寻钥大冒险》
+     * 专为长者玩家与手机/平板触控设计：
+     * - 醒目高对比度方向控制盘（支持单次点按 + 长按连续走步 + 轻柔震动反馈）
+     * - 迷宫画布支持点击自动寻路 + 手指滑动手势
+     * - 三档怪物速度调节 + 多回路迷宫防死胡同
+     */
+
+    // ==================== 1. 三关配置（总时长约 3 分钟） ====================
+    const LEVELS = [
+      {
+        levelNum: 1,
+        cols: 9,
+        rows: 9,
+        keyCount: 2,
+        monsterCount: 1,
+        baseMonsterInterval: 0.85, // 秒/格（很慢推荐档基础值）
+        extraLoops: 4
+      },
+      {
+        levelNum: 2,
+        cols: 11,
+        rows: 11,
+        keyCount: 3,
+        monsterCount: 1,
+        baseMonsterInterval: 0.76,
+        extraLoops: 6
+      },
+      {
+        levelNum: 3,
+        cols: 13,
+        rows: 13,
+        keyCount: 4,
+        monsterCount: 2, // 第三关配备 2 只温和巡逻的小怪兽
+        baseMonsterInterval: 0.72,
+        extraLoops: 10
+      }
+    ];
+
+    // 速度倍率配置
+    const SPEED_MULTIPLIERS = {
+      slow: 1.0,    // 很慢（推荐）
+      medium: 0.75, // 适中
+      fast: 0.56    // 稍快
+    };
+
+    // ==================== 2. 全局状态 ====================
+    const state = {
+      screen: "start",       // 'start' | 'playing' | 'paused' | 'modal'
+      fontSize: "normal",    // 'normal' | 'large'
+      speedMode: "slow",     // 'slow' | 'medium' | 'fast'
+      soundEnabled: true,
+
+      currentLevelIdx: 0,
+      score: 0,
+      lives: 3,
+      maxLives: 3,
+      elapsedSeconds: 0,
+      lastFrameTime: 0,
+
+      cols: 9,
+      rows: 9,
+      grid: [], // 0 = 通道, 1 = 墙壁
+
+      player: {
+        c: 1,
+        r: 1,
+        renderC: 1,
+        renderR: 1,
+        invulnerableTimer: 0,
+        autoPath: []
+      },
+
+      exit: { c: 7, r: 7 },
+      keys: [],     // { c, r, collected }
+      monsters: []  // 支持 1~2 只小怪兽
+    };
+
+    // ==================== 3. 柔和音效与触觉反馈 ====================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function triggerHaptic(ms = 18) {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(ms);
+        }
+      } catch (e) {}
+    }
+
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "step") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(270, now + 0.055);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } else if (type === "key") {
+          // 清脆悦耳风铃音
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(587.33, now);       // D5
+          osc.frequency.setValueAtTime(880.00, now + 0.11); // A5
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === "win") {
+          // 欢快温暖的四音旋律
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.14, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.44);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.12);
+            o.stop(now + idx * 0.12 + 0.45);
+          });
+        } else if (type === "bump") {
+          // 柔和低鼓提示音
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.26);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== 4. 字体与速度设置 ====================
+    function setFontSize(size) {
+      state.fontSize = size;
+      document.body.classList.toggle("large-text", size === "large");
+      document.getElementById("fontNormalBtn").classList.toggle("active", size === "normal");
+      document.getElementById("fontLargeBtn").classList.toggle("active", size === "large");
+      document.getElementById("hudFontBtn").textContent = size === "large" ? "🔍 标准字" : "🔍 超大字";
+      if (state.screen === "playing" || state.screen === "paused") {
+        resizeCanvas();
+      }
+    }
+
+    function toggleFontSizeInGame() {
+      setFontSize(state.fontSize === "normal" ? "large" : "normal");
+    }
+
+    function setMonsterSpeed(mode) {
+      state.speedMode = mode;
+      document.getElementById("speedSlowBtn").classList.toggle("active", mode === "slow");
+      document.getElementById("speedMediumBtn").classList.toggle("active", mode === "medium");
+      document.getElementById("speedFastBtn").classList.toggle("active", mode === "fast");
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = state.soundEnabled ? "🔊 声音" : "🔇 静音";
+      if (state.soundEnabled) playTone("step");
+    }
+
+    // ==================== 5. 迷宫生成（带额外环路，减少死胡同） ====================
+    function generateMaze(cols, rows, extraLoops) {
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(1));
+
+      function carve(c, r) {
+        grid[r][c] = 0;
+        const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+        for (let i = dirs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+        }
+
+        for (const [dc, dr] of dirs) {
+          const nc = c + dc;
+          const nr = r + dr;
+          if (nc > 0 && nc < cols - 1 && nr > 0 && nr < rows - 1 && grid[nr][nc] === 1) {
+            grid[r + dr / 2][c + dc / 2] = 0;
+            carve(nc, nr);
+          }
+        }
+      }
+
+      carve(1, 1);
+
+      // 打通部分内墙形成环路，方便长者绕开小怪兽
+      let opened = 0;
+      let attempts = 0;
+      while (opened < extraLoops && attempts < 240) {
+        attempts++;
+        const rc = 2 + Math.floor(Math.random() * (cols - 4));
+        const rr = 2 + Math.floor(Math.random() * (rows - 4));
+        if (grid[rr][rc] === 1) {
+          const horizOpen = grid[rr][rc - 1] === 0 && grid[rr][rc + 1] === 0 && grid[rr - 1][rc] === 1 && grid[rr + 1][rc] === 1;
+          const vertOpen = grid[rr - 1][rc] === 0 && grid[rr + 1][rc] === 0 && grid[rr][rc - 1] === 1 && grid[rr][rc + 1] === 1;
+          if (horizOpen || vertOpen) {
+            grid[rr][rc] = 0;
+            opened++;
+          }
+        }
+      }
+
+      return grid;
+    }
+
+    function getDistancesFrom(grid, startC, startR) {
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const dist = Array.from({ length: rows }, () => Array(cols).fill(-1));
+      const queue = [[startC, startR]];
+      dist[startR][startC] = 0;
+
+      const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      while (queue.length > 0) {
+        const [c, r] = queue.shift();
+        for (const [dc, dr] of dirs) {
+          const nc = c + dc;
+          const nr = r + dr;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 0 && dist[nr][nc] === -1) {
+            dist[nr][nc] = dist[r][c] + 1;
+            queue.push([nc, nr]);
+          }
+        }
+      }
+      return dist;
+    }
+
+    // ==================== 6. 关卡加载与游戏流程 ====================
+    function startNewGame() {
+      initAudio();
+      stopHoldMove();
+      state.currentLevelIdx = 0;
+      state.score = 0;
+      state.lives = state.maxLives;
+      state.elapsedSeconds = 0;
+
+      document.getElementById("startScreen").classList.remove("active");
+      document.getElementById("gameScreen").classList.add("active");
+      closeModal();
+
+      loadLevel(0);
+      state.lastFrameTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function loadLevel(idx) {
+      stopHoldMove();
+      const cfg = LEVELS[idx];
+      state.currentLevelIdx = idx;
+      state.cols = cfg.cols;
+      state.rows = cfg.rows;
+      state.grid = generateMaze(cfg.cols, cfg.rows, cfg.extraLoops);
+
+      // 玩家起点 (1, 1)
+      state.player.c = 1;
+      state.player.r = 1;
+      state.player.renderC = 1;
+      state.player.renderR = 1;
+      state.player.invulnerableTimer = 1.6;
+      state.player.autoPath = [];
+
+      const distMap = getDistancesFrom(state.grid, 1, 1);
+      const walkableCells = [];
+      for (let r = 1; r < cfg.rows - 1; r++) {
+        for (let c = 1; c < cfg.cols - 1; c++) {
+          if (state.grid[r][c] === 0 && !(c === 1 && r === 1)) {
+            walkableCells.push({ c, r, d: distMap[r][c] });
+          }
+        }
+      }
+      walkableCells.sort((a, b) => b.d - a.d);
+
+      // 出口放在最远位置
+      const exitCell = walkableCells[0];
+      state.exit = { c: exitCell.c, r: exitCell.r };
+
+      // 放置小怪兽（远离玩家起点）
+      state.monsters = [];
+      const monsterCandidates = walkableCells.filter(
+        cell => cell.d >= Math.floor(exitCell.d * 0.6) && !(cell.c === exitCell.c && cell.r === exitCell.r)
+      );
+      for (let i = monsterCandidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [monsterCandidates[i], monsterCandidates[j]] = [monsterCandidates[j], monsterCandidates[i]];
+      }
+
+      const stepInterval = cfg.baseMonsterInterval * SPEED_MULTIPLIERS[state.speedMode];
+      for (let mIdx = 0; mIdx < cfg.monsterCount; mIdx++) {
+        const chosen = monsterCandidates[mIdx] || walkableCells[Math.min(mIdx + 1, walkableCells.length - 1)];
+        state.monsters.push({
+          c: chosen.c,
+          r: chosen.r,
+          renderC: chosen.c,
+          renderR: chosen.r,
+          prevC: chosen.c,
+          prevR: chosen.r,
+          moveTimer: mIdx * 0.35, // 错开两只怪兽的起步节奏
+          stepInterval
+        });
+      }
+
+      // 均匀放置金色钥匙
+      state.keys = [];
+      const keyPool = walkableCells.filter(
+        cell => !(cell.c === state.exit.c && cell.r === state.exit.r) && cell.d >= 3
+      );
+      for (let i = keyPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [keyPool[i], keyPool[j]] = [keyPool[j], keyPool[i]];
+      }
+
+      for (const candidate of keyPool) {
+        if (state.keys.length >= cfg.keyCount) break;
+        const tooClose = state.keys.some(k => Math.abs(k.c - candidate.c) + Math.abs(k.r - candidate.r) < 3);
+        if (!tooClose) {
+          state.keys.push({ c: candidate.c, r: candidate.r, collected: false });
+        }
+      }
+      for (const candidate of keyPool) {
+        if (state.keys.length >= cfg.keyCount) break;
+        if (!state.keys.some(k => k.c === candidate.c && k.r === candidate.r)) {
+          state.keys.push({ c: candidate.c, r: candidate.r, collected: false });
+        }
+      }
+
+      state.screen = "playing";
+      resizeCanvas();
+      updateHUD();
+      setBanner(`第 ${cfg.levelNum} 关：请收集全部 ${cfg.keyCount} 把金色钥匙 🔑`, "normal");
+    }
+
+    function setBanner(text, type = "normal") {
+      const banner = document.getElementById("statusBanner");
+      banner.textContent = text;
+      banner.className = "status-banner";
+      if (type === "exit-open") banner.classList.add("exit-open");
+      if (type === "warning") banner.classList.add("warning");
+    }
+
+    function formatTime(totalSec) {
+      const sec = Math.floor(totalSec);
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateHUD() {
+      const totalLevels = LEVELS.length;
+      const collectedCount = state.keys.filter(k => k.collected).length;
+      const totalKeys = state.keys.length;
+
+      document.getElementById("hudLevel").textContent = `🚩 第 ${state.currentLevelIdx + 1}/${totalLevels} 关`;
+
+      const keysPill = document.getElementById("hudKeys");
+      keysPill.textContent = `🔑 钥匙 ${collectedCount}/${totalKeys}`;
+      keysPill.classList.toggle("keys-ready", collectedCount === totalKeys);
+
+      const hearts = "❤️".repeat(state.lives) + "🤍".repeat(Math.max(0, state.maxLives - state.lives));
+      document.getElementById("hudLives").textContent = hearts;
+      document.getElementById("hudScore").textContent = `⭐ ${state.score} 分`;
+      document.getElementById("hudTimer").textContent = `⏱️ ${formatTime(state.elapsedSeconds)}`;
+    }
+
+    // ==================== 7. 玩家移动与事件检测 ====================
+    function tryMovePlayer(dc, dr, clearAutoPath = true) {
+      if (state.screen !== "playing") return false;
+      if (clearAutoPath) state.player.autoPath = [];
+
+      const nc = state.player.c + dc;
+      const nr = state.player.r + dr;
+
+      if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols && state.grid[nr][nc] === 0) {
+        state.player.c = nc;
+        state.player.r = nr;
+        playTone("step");
+        triggerHaptic(14);
+        checkCellEvents();
+        return true;
+      }
+      return false;
+    }
+
+    // 点击迷宫道路自动寻路
+    function findPathTo(targetC, targetR) {
+      if (targetR < 0 || targetR >= state.rows || targetC < 0 || targetC >= state.cols) return [];
+      if (state.grid[targetR][targetC] !== 0) return [];
+
+      const startC = state.player.c;
+      const startR = state.player.r;
+      if (startC === targetC && startR === targetR) return [];
+
+      const queue = [[startC, startR]];
+      const cameFrom = Array.from({ length: state.rows }, () => Array(state.cols).fill(null));
+      cameFrom[startR][startC] = "START";
+
+      const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      while (queue.length > 0) {
+        const [c, r] = queue.shift();
+        if (c === targetC && r === targetR) {
+          const path = [];
+          let curr = [targetC, targetR];
+          while (curr[0] !== startC || curr[1] !== startR) {
+            path.unshift({ c: curr[0], r: curr[1] });
+            curr = cameFrom[curr[1]][curr[0]];
+          }
+          return path;
+        }
+
+        for (const [dc, dr] of dirs) {
+          const nc = c + dc;
+          const nr = r + dr;
+          if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols && state.grid[nr][nc] === 0 && !cameFrom[nr][nc]) {
+            cameFrom[nr][nc] = [c, r];
+            queue.push([nc, nr]);
+          }
+        }
+      }
+      return [];
+    }
+
+    function checkCellEvents() {
+      // 1. 拾取金色钥匙
+      for (const k of state.keys) {
+        if (!k.collected && k.c === state.player.c && k.r === state.player.r) {
+          k.collected = true;
+          state.score += 100;
+          playTone("key");
+          triggerHaptic(35);
+          updateHUD();
+
+          const remaining = state.keys.filter(item => !item.collected).length;
+          if (remaining === 0) {
+            setBanner("🎉 钥匙集齐啦！快前往绿色出口大门 🚪", "exit-open");
+          } else {
+            setBanner(`太棒了！拿到钥匙，还差 ${remaining} 把 🔑`, "normal");
+          }
+        }
+      }
+
+      // 2. 抵达出口大门
+      if (state.player.c === state.exit.c && state.player.r === state.exit.r) {
+        const allCollected = state.keys.every(k => k.collected);
+        if (allCollected) {
+          handleLevelComplete();
+          return;
+        } else {
+          const remaining = state.keys.filter(item => !item.collected).length;
+          setBanner(`出口还锁着呢，请先找齐剩下的 ${remaining} 把钥匙 🔑`, "normal");
+        }
+      }
+
+      // 3. 检查是否碰到小怪兽
+      checkMonsterCollision();
+    }
+
+    function checkMonsterCollision() {
+      if (state.player.invulnerableTimer > 0) return;
+
+      const hit = state.monsters.some(m => m.c === state.player.c && m.r === state.player.r);
+      if (hit) {
+        stopHoldMove();
+        state.lives -= 1;
+        state.player.autoPath = [];
+        playTone("bump");
+        triggerHaptic(70);
+        updateHUD();
+
+        if (state.lives <= 0) {
+          handleGameOver();
+        } else {
+          // 温柔回到起点并开启 2.6 秒无敌护盾
+          state.player.c = 1;
+          state.player.r = 1;
+          state.player.renderC = 1;
+          state.player.renderR = 1;
+          state.player.invulnerableTimer = 2.6;
+          setBanner(`碰到小怪兽啦！已安全回到起点，还剩 ${state.lives} 颗爱心 ❤️`, "warning");
+        }
+      }
+    }
+
+    // ==================== 8. 小怪兽温和巡逻逻辑 ====================
+    function updateMonsterStep(m) {
+      const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      const validMoves = [];
+
+      for (const [dc, dr] of dirs) {
+        const nc = m.c + dc;
+        const nr = m.r + dr;
+        if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols && state.grid[nr][nc] === 0) {
+          validMoves.push({ c: nc, r: nr });
+        }
+      }
+
+      if (validMoves.length === 0) return;
+
+      let candidates = validMoves.filter(pos => !(pos.c === m.prevC && pos.r === m.prevR));
+      if (candidates.length === 0) candidates = validMoves;
+
+      // 50% 温和朝玩家靠近，50% 随机悠闲巡逻，避免紧追不放造成紧张
+      let chosen;
+      if (Math.random() < 0.5 && state.player.invulnerableTimer <= 0) {
+        candidates.sort((a, b) => {
+          const distA = Math.abs(a.c - state.player.c) + Math.abs(a.r - state.player.r);
+          const distB = Math.abs(b.c - state.player.c) + Math.abs(b.r - state.player.r);
+          return distA - distB;
+        });
+        chosen = candidates[0];
+      } else {
+        chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      m.prevC = m.c;
+      m.prevR = m.r;
+      m.c = chosen.c;
+      m.r = chosen.r;
+
+      checkMonsterCollision();
+    }
+
+    // ==================== 9. 过关、暂停与结束弹窗 ====================
+    function handleLevelComplete() {
+      stopHoldMove();
+      state.screen = "modal";
+      state.score += 200 + state.lives * 50;
+      updateHUD();
+      playTone("win");
+
+      const isLastLevel = state.currentLevelIdx >= LEVELS.length - 1;
+      if (isLastLevel) {
+        showModal({
+          emoji: "🏆",
+          title: "恭喜通关！全部完成！",
+          desc: "您成功收集了所有钥匙并走出了全部三座迷宫，真棒！",
+          showStats: true,
+          buttons: [
+            { text: "🔄 再玩一次", primary: true, action: startNewGame },
+            { text: "🏠 返回首页", primary: false, action: returnToStart }
+          ]
+        });
+      } else {
+        const nextLevelNum = state.currentLevelIdx + 2;
+        showModal({
+          emoji: "🎉",
+          title: "恭喜过关！进入下一关",
+          desc: `第 ${state.currentLevelIdx + 1} 关顺利完成！准备好挑战第 ${nextLevelNum} 关了吗？`,
+          showStats: false,
+          buttons: [
+            {
+              text: `▶ 进入第 ${nextLevelNum} 关`,
+              primary: true,
+              action: () => {
+                closeModal();
+                loadLevel(state.currentLevelIdx + 1);
+              }
+            }
+          ]
+        });
+      }
+    }
+
+    function handleGameOver() {
+      stopHoldMove();
+      state.screen = "modal";
+      showModal({
+        emoji: "🌿",
+        title: "爱心用完啦，休息一下吧",
+        desc: "没关系，慢慢来！您可以随时重新挑战本关或再玩一次。",
+        showStats: true,
+        buttons: [
+          {
+            text: "🔁 重试本关",
+            primary: true,
+            action: () => {
+              state.lives = state.maxLives;
+              closeModal();
+              loadLevel(state.currentLevelIdx);
+            }
+          },
+          { text: "🔄 再玩一次", primary: false, action: startNewGame }
+        ]
+      });
+    }
+
+    function togglePause() {
+      if (state.screen === "playing") {
+        stopHoldMove();
+        state.screen = "paused";
+        showModal({
+          emoji: "☕",
+          title: "游戏已暂停",
+          desc: "喝口水休息一下，小怪兽也停下来等您啦。",
+          showStats: false,
+          buttons: [
+            {
+              text: "▶ 继续游戏",
+              primary: true,
+              action: () => {
+                closeModal();
+                state.screen = "playing";
+                state.lastFrameTime = performance.now();
+              }
+            },
+            { text: "🏠 返回首页", primary: false, action: returnToStart }
+          ]
+        });
+      }
+    }
+
+    function returnToStart() {
+      stopHoldMove();
+      closeModal();
+      state.screen = "start";
+      document.getElementById("gameScreen").classList.remove("active");
+      document.getElementById("startScreen").classList.add("active");
+    }
+
+    function showModal({ emoji, title, desc, showStats, buttons }) {
+      document.getElementById("modalEmoji").textContent = emoji;
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalDesc").textContent = desc;
+
+      const statsEl = document.getElementById("modalStats");
+      if (showStats) {
+        statsEl.style.display = "flex";
+        const completed = state.lives > 0 ? state.currentLevelIdx + 1 : state.currentLevelIdx;
+        document.getElementById("statLevels").textContent = `${completed} / ${LEVELS.length} 关`;
+        document.getElementById("statScore").textContent = `${state.score} 分`;
+        document.getElementById("statTime").textContent = formatTime(state.elapsedSeconds);
+      } else {
+        statsEl.style.display = "none";
+      }
+
+      const actionsEl = document.getElementById("modalActions");
+      actionsEl.innerHTML = "";
+      buttons.forEach(btnCfg => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `btn ${btnCfg.primary ? "btn-primary" : "btn-secondary"}`;
+        btn.textContent = btnCfg.text;
+        btn.onclick = btnCfg.action;
+        actionsEl.appendChild(btn);
+      });
+
+      document.getElementById("modalOverlay").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modalOverlay").classList.remove("active");
+    }
+
+    // ==================== 10. 自适应高清 Canvas 迷宫渲染 ====================
+    const canvas = document.getElementById("mazeCanvas");
+    const ctx = canvas.getContext("2d");
+    let cellSize = 46;
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById("canvasWrapper");
+      if (!wrapper) return;
+
+      const isPortrait = window.innerWidth <= 860;
+      const maxByWidth = Math.min(wrapper.clientWidth - 20, 560);
+      // 竖屏时预留顶部栏与下方方向控制盘高度，保证整屏无需滚动即可完整操作
+      const maxByHeight = isPortrait
+        ? Math.max(250, window.innerHeight - 430)
+        : Math.max(280, window.innerHeight - 165);
+
+      const size = Math.max(250, Math.min(maxByWidth, maxByHeight));
+      const dpr = window.devicePixelRatio || 1;
+
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cellSize = size / state.cols;
+    }
+
+    window.addEventListener("resize", () => {
+      if (state.screen === "playing" || state.screen === "paused") {
+        resizeCanvas();
+      }
+    });
+
+    function drawGame(now) {
+      const width = cellSize * state.cols;
+      const height = cellSize * state.rows;
+
+      // 1. 柔和米白地面
+      ctx.fillStyle = "#FAF8F3";
+      ctx.fillRect(0, 0, width, height);
+
+      // 2. 淡淡的格子辅助线
+      ctx.strokeStyle = "#ECE6DA";
+      ctx.lineWidth = 1;
+      for (let r = 0; r <= state.rows; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * cellSize);
+        ctx.lineTo(width, r * cellSize);
+        ctx.stroke();
+      }
+      for (let c = 0; c <= state.cols; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * cellSize, 0);
+        ctx.lineTo(c * cellSize, height);
+        ctx.stroke();
+      }
+
+      // 3. 自动寻路提示点
+      if (state.player.autoPath.length > 0) {
+        ctx.fillStyle = "rgba(43, 122, 120, 0.28)";
+        for (const step of state.player.autoPath) {
+          ctx.beginPath();
+          ctx.arc((step.c + 0.5) * cellSize, (step.r + 0.5) * cellSize, cellSize * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. 柔和鼠尾草绿圆角墙壁
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (state.grid[r][c] === 1) {
+            const x = c * cellSize + 1.5;
+            const y = r * cellSize + 1.5;
+            const s = cellSize - 3;
+            const rad = Math.min(8, cellSize * 0.18);
+
+            ctx.fillStyle = "#7A9486";
+            drawRoundedRect(ctx, x, y, s, s, rad);
+            ctx.fill();
+
+            ctx.fillStyle = "#8FA89B";
+            drawRoundedRect(ctx, x + 2, y + 2, s - 4, s * 0.34, rad * 0.7);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 5. 出口大门
+      const allKeysCollected = state.keys.every(k => k.collected);
+      const exitX = (state.exit.c + 0.5) * cellSize;
+      const exitY = (state.exit.r + 0.5) * cellSize;
+      const pulse = 1 + Math.sin(now * 0.005) * 0.06;
+
+      ctx.save();
+      ctx.translate(exitX, exitY);
+      ctx.scale(pulse, pulse);
+
+      ctx.fillStyle = allKeysCollected ? "#2F855A" : "#9AA5B1";
+      drawRoundedRect(ctx, -cellSize * 0.38, -cellSize * 0.38, cellSize * 0.76, cellSize * 0.76, 10);
+      ctx.fill();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `bold ${Math.max(12, Math.floor(cellSize * 0.28))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(allKeysCollected ? "出口" : "🔒", 0, 1);
+      ctx.restore();
+
+      // 6. 金色钥匙
+      const keyBounce = Math.sin(now * 0.0045) * (cellSize * 0.06);
+      for (const k of state.keys) {
+        if (k.collected) continue;
+        const kx = (k.c + 0.5) * cellSize;
+        const ky = (k.r + 0.5) * cellSize + keyBounce;
+
+        ctx.fillStyle = "rgba(217, 155, 38, 0.22)";
+        ctx.beginPath();
+        ctx.arc(kx, ky, cellSize * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawKeyIcon(ctx, kx, ky, cellSize * 0.32);
+      }
+
+      // 7. 温和珊瑚红巡逻小怪兽
+      for (const m of state.monsters) {
+        const mx = (m.renderC + 0.5) * cellSize;
+        const my = (m.renderR + 0.5) * cellSize;
+        drawMonster(ctx, mx, my, cellSize * 0.38, now);
+      }
+
+      // 8. 玩家角色（无敌护盾期带柔和光环与轻闪烁）
+      const px = (state.player.renderC + 0.5) * cellSize;
+      const py = (state.player.renderR + 0.5) * cellSize;
+
+      if (state.player.invulnerableTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(43, 122, 120, 0.55)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px, py, cellSize * 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const blink = state.player.invulnerableTimer > 0 && Math.floor(now / 150) % 2 === 0;
+      if (!blink) {
+        drawPlayer(ctx, px, py, cellSize * 0.38);
+      }
+    }
+
+    function drawRoundedRect(context, x, y, w, h, r) {
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.arcTo(x + w, y, x + w, y + h, r);
+      context.arcTo(x + w, y + h, x, y + h, r);
+      context.arcTo(x, y + h, x, y, r);
+      context.arcTo(x, y, x + w, y, r);
+      context.closePath();
+    }
+
+    function drawKeyIcon(context, x, y, size) {
+      context.save();
+      context.translate(x, y);
+      context.rotate(-Math.PI / 6);
+
+      context.fillStyle = "#D99B26";
+      context.strokeStyle = "#8C5E0A";
+      context.lineWidth = 2;
+
+      context.beginPath();
+      context.arc(-size * 0.38, 0, size * 0.36, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+
+      context.fillStyle = "#FAF8F3";
+      context.beginPath();
+      context.arc(-size * 0.38, 0, size * 0.14, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#D99B26";
+      context.fillRect(-size * 0.05, -size * 0.1, size * 0.85, size * 0.2);
+      context.fillRect(size * 0.42, size * 0.1, size * 0.14, size * 0.22);
+      context.fillRect(size * 0.66, size * 0.1, size * 0.14, size * 0.26);
+
+      context.restore();
+    }
+
+    function drawPlayer(context, x, y, radius) {
+      context.save();
+      context.fillStyle = "#FFFFFF";
+      context.beginPath();
+      context.arc(x, y, radius + 3, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#2B7A78";
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+
+      // 眼睛与微笑
+      context.fillStyle = "#FFFFFF";
+      context.beginPath();
+      context.arc(x - radius * 0.32, y - radius * 0.16, radius * 0.14, 0, Math.PI * 2);
+      context.arc(x + radius * 0.32, y - radius * 0.16, radius * 0.14, 0, Math.PI * 2);
+      context.fill();
+
+      context.strokeStyle = "#FFFFFF";
+      context.lineWidth = Math.max(2, radius * 0.12);
+      context.lineCap = "round";
+      context.beginPath();
+      context.arc(x, y + radius * 0.05, radius * 0.42, 0.15 * Math.PI, 0.85 * Math.PI);
+      context.stroke();
+      context.restore();
+    }
+
+    function drawMonster(context, x, y, radius, now) {
+      const wobble = Math.sin(now * 0.008) * 1.5;
+      context.save();
+      context.translate(x, y + wobble);
+
+      context.fillStyle = "#FFFFFF";
+      context.beginPath();
+      context.arc(0, 0, radius + 2.5, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#D46A63";
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.fill();
+
+      context.strokeStyle = "#D46A63";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(-radius * 0.4, -radius * 0.8);
+      context.lineTo(-radius * 0.65, -radius * 1.15);
+      context.moveTo(radius * 0.4, -radius * 0.8);
+      context.lineTo(radius * 0.65, -radius * 1.15);
+      context.stroke();
+
+      context.fillStyle = "#FFFFFF";
+      context.beginPath();
+      context.arc(-radius * 0.32, -radius * 0.12, radius * 0.24, 0, Math.PI * 2);
+      context.arc(radius * 0.32, -radius * 0.12, radius * 0.24, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#232A34";
+      context.beginPath();
+      context.arc(-radius * 0.32, -radius * 0.12, radius * 0.11, 0, Math.PI * 2);
+      context.arc(radius * 0.32, -radius * 0.12, radius * 0.11, 0, Math.PI * 2);
+      context.fill();
+
+      context.restore();
+    }
+
+    // ==================== 11. 主动画循环 ====================
+    let autoStepCooldown = 0;
+
+    function gameLoop(now) {
+      const dt = Math.min(0.1, (now - state.lastFrameTime) / 1000);
+      state.lastFrameTime = now;
+
+      if (state.screen === "playing") {
+        // 1. 计时器更新
+        const prevSec = Math.floor(state.elapsedSeconds);
+        state.elapsedSeconds += dt;
+        if (Math.floor(state.elapsedSeconds) !== prevSec) {
+          updateHUD();
+        }
+
+        // 2. 无敌护盾倒计时
+        if (state.player.invulnerableTimer > 0) {
+          state.player.invulnerableTimer = Math.max(0, state.player.invulnerableTimer - dt);
+        }
+
+        // 3. 自动寻路步进
+        if (state.player.autoPath.length > 0) {
+          autoStepCooldown -= dt;
+          if (autoStepCooldown <= 0) {
+            const nextStep = state.player.autoPath.shift();
+            const dc = nextStep.c - state.player.c;
+            const dr = nextStep.r - state.player.r;
+            const moved = tryMovePlayer(dc, dr, false);
+            if (!moved) state.player.autoPath = [];
+            autoStepCooldown = 0.18;
+          }
+        }
+
+        // 4. 更新所有小怪兽移动与动画插值
+        const lerpSpeed = Math.min(1, dt * 15);
+        state.player.renderC += (state.player.c - state.player.renderC) * lerpSpeed;
+        state.player.renderR += (state.player.r - state.player.renderR) * lerpSpeed;
+
+        const monsterLerp = Math.min(1, dt * 8);
+        for (const m of state.monsters) {
+          m.moveTimer += dt;
+          if (m.moveTimer >= m.stepInterval) {
+            m.moveTimer = 0;
+            updateMonsterStep(m);
+          }
+          m.renderC += (m.c - m.renderC) * monsterLerp;
+          m.renderR += (m.r - m.renderR) * monsterLerp;
+        }
+      }
+
+      if (state.screen === "playing" || state.screen === "paused" || state.screen === "modal") {
+        drawGame(now);
+      }
+
+      if (state.screen !== "start") {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // ==================== 12. 触控方向盘（点按 + 长按连走）、滑动与键盘绑定 ====================
+    let holdDelayTimer = null;
+    let holdRepeatTimer = null;
+    let activeHoldBtn = null;
+
+    function stopHoldMove() {
+      if (holdDelayTimer) {
+        clearTimeout(holdDelayTimer);
+        holdDelayTimer = null;
+      }
+      if (holdRepeatTimer) {
+        clearInterval(holdRepeatTimer);
+        holdRepeatTimer = null;
+      }
+      if (activeHoldBtn) {
+        activeHoldBtn.classList.remove("pressed");
+        activeHoldBtn = null;
+      }
+    }
+
+    function bindDpadButton(id, dc, dr) {
+      const btn = document.getElementById(id);
+
+      const startPress = e => {
+        e.preventDefault();
+        initAudio();
+        stopHoldMove();
+
+        btn.classList.add("pressed");
+        activeHoldBtn = btn;
+
+        // 立即走第一步
+        tryMovePlayer(dc, dr, true);
+
+        // 长按 280ms 后进入舒适节奏的连续行走（每 190ms 一步）
+        holdDelayTimer = setTimeout(() => {
+          holdRepeatTimer = setInterval(() => {
+            if (state.screen === "playing") {
+              tryMovePlayer(dc, dr, true);
+            } else {
+              stopHoldMove();
+            }
+          }, 190);
+        }, 280);
+      };
+
+      const endPress = e => {
+        if (e) e.preventDefault();
+        stopHoldMove();
+      };
+
+      // 使用 Pointer Events 统一兼容手机触摸、平板触控笔与鼠标点击
+      btn.addEventListener("pointerdown", startPress);
+      btn.addEventListener("pointerup", endPress);
+      btn.addEventListener("pointerleave", endPress);
+      btn.addEventListener("pointercancel", endPress);
+    }
+
+    bindDpadButton("btnUp", 0, -1);
+    bindDpadButton("btnDown", 0, 1);
+    bindDpadButton("btnLeft", -1, 0);
+    bindDpadButton("btnRight", 1, 0);
+    window.addEventListener("pointerup", stopHoldMove);
+    window.addEventListener("blur", stopHoldMove);
+
+    // 键盘方向键与 WASD 支持
+    window.addEventListener("keydown", e => {
+      if (state.screen !== "playing") return;
+
+      const keyMap = {
+        ArrowUp: [0, -1, "btnUp"],
+        w: [0, -1, "btnUp"],
+        W: [0, -1, "btnUp"],
+        ArrowDown: [0, 1, "btnDown"],
+        s: [0, 1, "btnDown"],
+        S: [0, 1, "btnDown"],
+        ArrowLeft: [-1, 0, "btnLeft"],
+        a: [-1, 0, "btnLeft"],
+        A: [-1, 0, "btnLeft"],
+        ArrowRight: [1, 0, "btnRight"],
+        d: [1, 0, "btnRight"],
+        D: [1, 0, "btnRight"]
+      };
+
+      const action = keyMap[e.key];
+      if (action) {
+        e.preventDefault();
+        const [dc, dr, btnId] = action;
+        tryMovePlayer(dc, dr, true);
+        const btnEl = document.getElementById(btnId);
+        if (btnEl) {
+          btnEl.classList.add("pressed");
+          setTimeout(() => btnEl.classList.remove("pressed"), 120);
+        }
+      }
+    });
+
+    // 迷宫画布支持：轻触点击寻路 + 手指滑动方向移动
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    canvas.addEventListener("touchstart", e => {
+      if (state.screen !== "playing" || e.touches.length === 0) return;
+      initAudio();
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", e => {
+      if (state.screen !== "playing" || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      // 若滑动距离超过 26px，按滑动方向移动一格
+      if (Math.max(absX, absY) > 26) {
+        e.preventDefault();
+        if (absX > absY) {
+          tryMovePlayer(dx > 0 ? 1 : -1, 0, true);
+        } else {
+          tryMovePlayer(0, dy > 0 ? 1 : -1, true);
+        }
+      }
+    });
+
+    canvas.addEventListener("click", e => {
+      if (state.screen !== "playing") return;
+      initAudio();
+
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      const targetC = Math.floor(clickX / (rect.width / state.cols));
+      const targetR = Math.floor(clickY / (rect.height / state.rows));
+
+      const path = findPathTo(targetC, targetR);
+      if (path.length > 0) {
+        state.player.autoPath = path;
+        autoStepCooldown = 0;
+      }
+    });
+  </script>
+</body>
+</html>
