@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>麻雀連連看 - 長者益智版（廣東話無限關卡）</title>
+  <!-- 載入 Tailwind CSS 進行響應式排版 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入清晰易讀的繁體中文字型 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 全局字體與防止雙擊縮放，方便長者點擊 */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at center, #1b5e3a 0%, #114228 65%, #0a2918 100%);
+      color: #fffdf7;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 麻雀牌桌木紋金邊質感 */
+    .mahjong-table-felt {
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0),
+        radial-gradient(circle at 50% 40%, #216e45 0%, #134a2d 100%);
+      background-size: 24px 24px, 100% 100%;
+    }
+
+    /* 3D 立體象牙白麻雀牌樣式 */
+    .mahjong-tile {
+      position: absolute;
+      border-radius: 14px;
+      background: linear-gradient(160deg, #fffdf9 0%, #f7eedc 75%, #ebd9b9 100%);
+      /* 立體翡翠綠牌背與厚實邊框 */
+      box-shadow:
+        0 5px 0 #157a4c,
+        0 8px 0 #0d5232,
+        0 12px 18px rgba(0, 0, 0, 0.48),
+        inset 0 2px 2px rgba(255, 255, 255, 0.95);
+      border: 2px solid #d4b886;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    /* 可點擊的牌（懸浮與按壓回饋） */
+    .mahjong-tile.playable:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow:
+        0 8px 0 #157a4c,
+        0 11px 0 #0d5232,
+        0 16px 24px rgba(0, 0, 0, 0.55),
+        inset 0 2px 3px rgba(255, 255, 255, 1);
+    }
+
+    .mahjong-tile.playable:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    /* 被左右或上層遮擋的牌（視覺明顯變暗，讓長者一眼分清邊隻撳得） */
+    .mahjong-tile.blocked {
+      background: linear-gradient(160deg, #c2beb4 0%, #9e9a90 100%);
+      box-shadow:
+        0 4px 0 #12472e,
+        0 6px 0 #0a2b1b,
+        0 8px 12px rgba(0, 0, 0, 0.4);
+      border-color: #7d7970;
+      filter: brightness(0.76);
+      cursor: not-allowed;
+    }
+
+    /* 已選中的麻雀牌（金紅發光框 + 抬起效果） */
+    .mahjong-tile.selected {
+      background: linear-gradient(160deg, #fff9db 0%, #ffe680 100%);
+      border: 4px solid #e11d48;
+      transform: translateY(-8px) scale(1.06) !important;
+      box-shadow:
+        0 10px 0 #be123c,
+        0 14px 26px rgba(255, 215, 0, 0.75),
+        0 0 0 5px rgba(250, 204, 21, 0.65);
+      z-index: 90 !important;
+    }
+
+    /* 提示高亮閃爍動畫 */
+    @keyframes hintPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 5px 0 #157a4c, 0 0 0 4px rgba(56, 189, 248, 0.85), 0 0 22px rgba(56, 189, 248, 0.9);
+      }
+      50% {
+        transform: translateY(-6px) scale(1.07);
+        box-shadow: 0 9px 0 #0284c7, 0 0 0 8px rgba(250, 204, 21, 0.95), 0 0 32px rgba(250, 204, 21, 1);
+      }
+    }
+
+    .mahjong-tile.hinted {
+      animation: hintPulse 1s infinite ease-in-out;
+      border: 4px solid #0284c7;
+      z-index: 88 !important;
+    }
+
+    /* 配對成功消除動畫 */
+    @keyframes matchPopOut {
+      0% {
+        transform: scale(1.08);
+        opacity: 1;
+      }
+      45% {
+        transform: scale(1.22) rotate(4deg);
+        opacity: 1;
+        box-shadow: 0 0 35px #fde047;
+      }
+      100% {
+        transform: scale(0.1);
+        opacity: 0;
+      }
+    }
+
+    .mahjong-tile.matched-anim {
+      animation: matchPopOut 0.36s forwards ease-out;
+      pointer-events: none;
+    }
+
+    /* 點擊被遮住牌的輕微搖晃提示 */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .shake-anim {
+      animation: gentleShake 0.28s ease-in-out;
+    }
+
+    /* 大按鈕立體質感 */
+    .elder-btn {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 6px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .elder-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body class="mahjong-table-felt select-none">
+
+  <!-- 頂部資訊與操作列 -->
+  <header class="w-full bg-[#0d3321]/95 border-b-2 border-[#d4af37]/60 px-3 py-2.5 sm:px-6 sm:py-3 shadow-lg z-30">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      
+      <!-- 遊戲標題與溫馨提示 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-red-800 flex items-center justify-center text-2xl sm:text-3xl font-black shadow-md border-2 border-amber-100">
+          🀄
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wide text-amber-300 leading-tight">
+            麻雀連連看
+          </h1>
+          <p class="text-sm sm:text-base text-emerald-100 font-bold">
+            撳兩隻相同又光亮嘅牌就消得（附廣東話報牌）
+          </p>
+        </div>
+      </div>
+
+      <!-- 關卡與剩餘牌數顯示（大字高對比） -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="bg-[#164a31] border-2 border-amber-400/70 rounded-2xl px-3.5 py-1.5 sm:px-5 sm:py-2 text-center shadow-inner">
+          <span class="block text-xs sm:text-sm text-amber-200 font-bold">無限關卡</span>
+          <span id="levelDisplay" class="text-lg sm:text-2xl font-black text-white">第 1 關</span>
+        </div>
+
+        <div class="bg-[#164a31] border-2 border-emerald-400/70 rounded-2xl px-3.5 py-1.5 sm:px-5 sm:py-2 text-center shadow-inner">
+          <span class="block text-xs sm:text-sm text-emerald-200 font-bold">剩餘牌數</span>
+          <span id="remainingDisplay" class="text-lg sm:text-2xl font-black text-amber-300">16 隻</span>
+        </div>
+      </div>
+
+      <!-- 難度切換（輕鬆 / 適中 / 挑戰） -->
+      <div class="flex items-center gap-1.5 bg-[#092417] p-1.5 rounded-2xl border border-emerald-700">
+        <button id="diffEasyBtn" onclick="setDifficulty('easy')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-base sm:text-lg font-black transition bg-amber-400 text-stone-900 shadow">
+          輕鬆
+        </button>
+        <button id="diffMedBtn" onclick="setDifficulty('medium')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-base sm:text-lg font-black transition text-emerald-100 hover:bg-emerald-800">
+          適中
+        </button>
+        <button id="diffHardBtn" onclick="setDifficulty('hard')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-base sm:text-lg font-black transition text-emerald-100 hover:bg-emerald-800">
+          挑戰
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- 狀態與親切鼓勵訊息提示條 -->
+  <div class="w-full px-3 pt-2 sm:pt-3 z-20">
+    <div id="toastBanner" class="max-w-3xl mx-auto bg-[#fff9e6] text-stone-900 border-2 border-amber-500 rounded-2xl px-4 py-2 text-center shadow-md flex items-center justify-center gap-2 transition-all">
+      <span class="text-xl sm:text-2xl">🍵</span>
+      <span id="toastText" class="text-base sm:text-xl font-black tracking-wide">
+        慢慢嚟，唔趕時間！揀兩隻相同嘅光亮麻雀牌配對啦！
+      </span>
+    </div>
+  </div>
+
+  <!-- 中央麻雀牌桌主區域 -->
+  <main id="boardWrapper" class="flex-1 w-full flex items-center justify-center px-2 py-2 sm:px-6 sm:py-3 relative overflow-hidden">
+    <div id="boardContainer" class="relative mx-auto transition-all duration-200">
+      <!-- 麻雀牌將由 JavaScript 動態生成於此 -->
+    </div>
+  </main>
+
+  <!-- 圖例說明列（幫助長者辨識光亮牌與深色牌） -->
+  <div class="w-full px-3 pb-1.5 text-center">
+    <div class="inline-flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-[#0b2b1c]/85 border border-emerald-700/70 rounded-full px-4 py-1.5 text-sm sm:text-base text-emerald-100 font-bold">
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block w-4 h-4 rounded bg-[#fdf8ec] border border-amber-500"></span>
+        光亮牌：撳得
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block w-4 h-4 rounded bg-[#9e9a90] border border-stone-600"></span>
+        深色牌：被左右或上層遮住
+      </span>
+      <span id="patternBadge" class="inline-flex items-center gap-1 text-sky-300">
+        🏯 牌陣：團圓入門陣
+      </span>
+      <span id="ruleBadge" class="hidden md:inline-flex items-center gap-1 text-amber-300">
+        ✨ 輕鬆模式：全部牌面都可直接配對！
+      </span>
+    </div>
+  </div>
+
+  <!-- 底部超大操作按鈕列 -->
+  <footer class="w-full bg-[#0d3321]/95 border-t-2 border-[#d4af37]/50 px-3 py-3 sm:px-6 shadow-2xl z-30">
+    <div class="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      
+      <!-- 提示按鈕 -->
+      <button onclick="handleHint()" class="elder-btn flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-stone-950 font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-sky-200">
+        <span class="text-2xl">💡</span>
+        <span>提示</span>
+      </button>
+
+      <!-- 洗牌按鈕 -->
+      <button onclick="handleManualShuffle()" class="elder-btn flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-amber-100">
+        <span class="text-2xl">🔄</span>
+        <span>洗牌</span>
+      </button>
+
+      <!-- 重玩按鈕 -->
+      <button onclick="restartLevel()" class="elder-btn flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-emerald-200">
+        <span class="text-2xl">🔁</span>
+        <span>重玩</span>
+      </button>
+
+      <!-- 廣東話語音報牌開關 -->
+      <button id="voiceToggleBtn" onclick="toggleCantoneseVoice()" class="elder-btn flex items-center justify-center gap-2 bg-orange-600 hover:bg-orange-500 text-white font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-orange-300">
+        <span id="voiceIcon" class="text-2xl">🗣️</span>
+        <span id="voiceText">粵語：開</span>
+      </button>
+
+      <!-- 背景音樂開關 -->
+      <button id="bgmToggleBtn" onclick="toggleBGM()" class="elder-btn flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-rose-300">
+        <span id="bgmIcon" class="text-2xl">🎵</span>
+        <span id="bgmText">音樂：開</span>
+      </button>
+
+      <!-- 音效開關 -->
+      <button id="sfxToggleBtn" onclick="toggleSFX()" class="elder-btn flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg sm:text-xl py-3 px-3 rounded-2xl border-2 border-indigo-300">
+        <span id="sfxIcon" class="text-2xl">🔊</span>
+        <span id="sfxText">音效：開</span>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- 過關祝賀彈窗（不使用 alert，採用長者友善大字彈窗） -->
+  <div id="victoryModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#fdf8ec] border-4 border-amber-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl transform transition-all">
+      <div class="text-6xl sm:text-7xl mb-2">🎊🀄🎉</div>
+      <div id="victoryLevelTag" class="inline-block px-4 py-1 rounded-full bg-amber-200 border border-amber-500 text-amber-900 font-black text-lg sm:text-xl mb-2">
+        搞掂第 1 關
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-black text-red-700 mb-3">
+        恭喜過關！食糊啦！
+      </h2>
+      <p id="victoryMessage" class="text-xl sm:text-2xl font-bold text-stone-800 leading-relaxed mb-6">
+        眼力真係好！繼續挑戰下一關啦！
+      </p>
+      <div class="flex flex-col gap-3 justify-center">
+        <button onclick="nextLevel()" class="elder-btn w-full py-4 px-6 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-2xl sm:text-3xl border-2 border-amber-300">
+          下一關 ➡️
+        </button>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="replayFromVictory()" class="elder-btn py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg sm:text-xl border-2 border-emerald-200">
+            🔁 再玩呢關
+          </button>
+          <button onclick="resetToLevelOne()" class="elder-btn py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-lg sm:text-xl border-2 border-amber-200">
+            🏠 由第 1 關玩起
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次歡迎與啟動音樂引導橫幅（點擊任意處即可開始並自動播放悠揚中樂與廣東話語音） -->
+  <div id="welcomeOverlay" onclick="dismissWelcome()" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 cursor-pointer">
+    <div class="bg-[#fdf8ec] border-4 border-amber-500 rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl">
+      <div class="flex justify-center gap-3 text-5xl sm:text-6xl mb-4">
+        <span class="text-red-700">🀄</span>
+        <span class="text-emerald-700">🀅</span>
+        <span class="text-blue-800">🀀</span>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-black text-stone-900 mb-3">
+        歡迎玩《麻雀連連看》
+      </h2>
+      <p class="text-lg sm:text-xl font-bold text-stone-700 leading-relaxed mb-4">
+        專為香港長者設計：特大麻雀牌面、清晰繁體字標示，仲有<span class="text-orange-700">廣東話真人報牌</span>同悠揚中國古箏音樂。<br/>
+        只要撳<span class="text-red-700 underline">兩隻相同</span>嘅牌就消得！
+      </p>
+      <div id="savedProgressNotice" class="hidden mb-5 px-4 py-2.5 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-lg sm:text-xl">
+        歡迎返嚟！上次玩到第 1 關
+      </div>
+      <div class="flex flex-col gap-3">
+        <button id="welcomeStartBtn" onclick="dismissWelcome()" class="elder-btn w-full py-4 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-2xl border-2 border-amber-300">
+          即刻開始玩 🎶
+        </button>
+        <button id="welcomeResetBtn" onclick="event.stopPropagation(); resetToLevelOne(true)" class="hidden elder-btn w-full py-3 px-5 rounded-2xl bg-amber-300 hover:bg-amber-200 text-stone-950 font-black text-lg border-2 border-amber-500">
+          由第 1 關重新玩起
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 香港廣東麻雀牌組資料庫（高辨識度 Unicode 圖案 + 繁體中文大字 + 色彩區分）
+     * ============================================================================
+     */
+    const MAHJONG_TILES = [
+      // 三元牌（中、發、白）— 最受香港長者歡迎且最易辨識
+      { id: 'zhong', symbol: '🀄', name: '紅中', color: '#dc2626', accent: '#991b1b' },
+      { id: 'fa',    symbol: '🀅', name: '發財', color: '#15803d', accent: '#14532d' },
+      { id: 'bai',   symbol: '🀆', name: '白板', color: '#1d4ed8', accent: '#1e3a8a' },
+
+      // 四喜風牌（東、南、西、北）
+      { id: 'dong',  symbol: '🀀', name: '東風', color: '#1e3a8a', accent: '#172554' },
+      { id: 'nan',   symbol: '🀁', name: '南風', color: '#1e3a8a', accent: '#172554' },
+      { id: 'xi',    symbol: '🀂', name: '西風', color: '#1e3a8a', accent: '#172554' },
+      { id: 'bei',   symbol: '🀃', name: '北風', color: '#1e3a8a', accent: '#172554' },
+
+      // 萬子（一萬至九萬）
+      { id: 'wan1',  symbol: '🀇', name: '一萬', color: '#b91c1c', accent: '#7f1d1d' },
+      { id: 'wan2',  symbol: '🀈', name: '二萬', color: '#b91c1c', accent: '#7f1d1d' },
+      { id: 'wan3',  symbol: '🀉', name: '三萬', color: '#b91c1c', accent: '#7f1d1d' },
+      { id: 'wan5',  symbol: '🀋', name: '五萬', color: '#b91c1c', accent: '#7f1d1d' },
+      { id: 'wan8',  symbol: '🀎', name: '八萬', color: '#b91c1c', accent: '#7f1d1d' },
+      { id: 'wan9',  symbol: '🀏', name: '九萬', color: '#b91c1c', accent: '#7f1d1d' },
+
+      // 筒子（一筒至九筒）
+      { id: 'tong1', symbol: '🀙', name: '一筒', color: '#0369a1', accent: '#0c4a6e' },
+      { id: 'tong2', symbol: '🀚', name: '二筒', color: '#0369a1', accent: '#0c4a6e' },
+      { id: 'tong3', symbol: '🀛', name: '三筒', color: '#0369a1', accent: '#0c4a6e' },
+      { id: 'tong5', symbol: '🀝', name: '五筒', color: '#0369a1', accent: '#0c4a6e' },
+      { id: 'tong8', symbol: '🀠', name: '八筒', color: '#0369a1', accent: '#0c4a6e' },
+      { id: 'tong9', symbol: '🀡', name: '九筒', color: '#0369a1', accent: '#0c4a6e' },
+
+      // 索子（一索至九索）
+      { id: 'suo1',  symbol: '🀐', name: '一索', color: '#15803d', accent: '#14532d' },
+      { id: 'suo2',  symbol: '🀑', name: '二索', color: '#15803d', accent: '#14532d' },
+      { id: 'suo3',  symbol: '🀒', name: '三索', color: '#15803d', accent: '#14532d' },
+      { id: 'suo5',  symbol: '🀔', name: '五索', color: '#15803d', accent: '#14532d' },
+      { id: 'suo8',  symbol: '🀗', name: '八索', color: '#15803d', accent: '#14532d' },
+      { id: 'suo9',  symbol: '🀘', name: '九索', color: '#15803d', accent: '#14532d' }
+    ];
+
+    // 廣東話親切鼓勵語（文字與語音共用）
+    const PRAISE_MESSAGES = [
+      { toast: '好眼力！👍', speech: '好眼力！' },
+      { toast: '真係叻！✨', speech: '真係叻！' },
+      { toast: '碰得好！👏', speech: '碰得好！' },
+      { toast: '一睇就中！🀄', speech: '一睇就中！' },
+      { toast: '好犀利呀！🎉', speech: '好犀利呀！' },
+      { toast: '眼明手快！🌟', speech: '眼明手快！' }
+    ];
+
+    // 過關吉祥祝福語（地道香港廣東話）
+    const VICTORY_BLESSINGS = [
+      '眼力真係好！繼續挑戰下一關啦！祝您身體健康，精神爽利！',
+      '真係好本事！祝您笑口常開，福壽安康，下一關更加精彩！',
+      '頭腦靈活，眼明手快！祝您日日開心快樂，繼續過關斬將！',
+      '大獲全勝！祝您龍馬精神，萬事勝意，準備好迎接新一關未？'
+    ];
+
+    // 本地儲存鍵名（自動記錄長者遊玩進度與語音設定）
+    const STORAGE_KEY = 'hk_elderly_mahjong_unlimited_v1';
+
+    /**
+     * ============================================================================
+     * 1B. 香港廣東話語音報牌引擎 (Web Speech API zh-HK / Cantonese)
+     * ============================================================================
+     */
+    class CantoneseVoiceEngine {
+      constructor() {
+        this.enabled = true;
+        this.voice = null;
+        this.supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+        if (this.supported) {
+          this.loadVoices();
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+      }
+
+      loadVoices() {
+        if (!this.supported) return;
+        const voices = window.speechSynthesis.getVoices() || [];
+        // 優先尋找香港粵語 (zh-HK / yue-HK / Cantonese)，其次台灣或中文語音
+        this.voice =
+          voices.find(v => v.lang && v.lang.toLowerCase() === 'zh-hk') ||
+          voices.find(v => v.lang && (v.lang.toLowerCase().includes('yue') || v.name.includes('Cantonese') || v.name.includes('粵') || v.name.includes('Hong Kong'))) ||
+          voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh')) ||
+          null;
+      }
+
+      speak(text, interrupt = true) {
+        if (!this.enabled || !this.supported || !text) return;
+        try {
+          if (interrupt) {
+            window.speechSynthesis.cancel();
+          }
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-HK';
+          if (this.voice) {
+            utter.voice = this.voice;
+          }
+          // 語速略放慢並保持清晰明亮，方便長者聽得清楚
+          utter.rate = 0.92;
+          utter.pitch = 1.05;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // 忽略瀏覽器語音限制錯誤
+        }
+      }
+
+      stop() {
+        if (!this.supported) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    }
+
+    const cantoneseVoice = new CantoneseVoiceEngine();
+
+    /**
+     * ============================================================================
+     * 2. 中國傳統五聲音階背景音樂（古箏/琵琶韻味）與麻雀碰撞音效引擎
+     *    完全使用瀏覽器內建 Web Audio API 合成，無需任何外部音訊連結，穩定流暢
+     * ============================================================================
+     */
+    class ChineseAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.bgmEnabled = true;
+        this.sfxEnabled = true;
+        this.bgmTimer = null;
+        this.noteIndex = 0;
+
+        // 中國五聲音階（宮商角徵羽：C4, D4, E4, G4, A4, C5, D5, E5, G5）
+        // 悠揚舒緩的《彩雲追月 / 茉莉花》風格旋律片段（頻率 Hz 與拍數）
+        this.melody = [
+          { freq: 329.63, dur: 0.75 }, // E4
+          { freq: 329.63, dur: 0.38 }, // E4
+          { freq: 392.00, dur: 0.38 }, // G4
+          { freq: 440.00, dur: 0.38 }, // A4
+          { freq: 523.25, dur: 0.38 }, // C5
+          { freq: 523.25, dur: 0.38 }, // C5
+          { freq: 440.00, dur: 0.38 }, // A4
+          { freq: 392.00, dur: 0.75 }, // G4
+          { freq: 392.00, dur: 0.38 }, // G4
+          { freq: 440.00, dur: 0.38 }, // A4
+          { freq: 392.00, dur: 0.75 }, // G4
+
+          { freq: 329.63, dur: 0.75 }, // E4
+          { freq: 329.63, dur: 0.38 }, // E4
+          { freq: 392.00, dur: 0.38 }, // G4
+          { freq: 440.00, dur: 0.38 }, // A4
+          { freq: 523.25, dur: 0.38 }, // C5
+          { freq: 523.25, dur: 0.38 }, // C5
+          { freq: 440.00, dur: 0.38 }, // A4
+          { freq: 392.00, dur: 1.10 }, // G4
+
+          { freq: 329.63, dur: 0.75 }, // E4
+          { freq: 293.66, dur: 0.75 }, // D4
+          { freq: 261.63, dur: 0.75 }, // C4
+          { freq: 293.66, dur: 0.75 }, // D4
+          { freq: 329.63, dur: 0.75 }, // E4
+          { freq: 392.00, dur: 0.38 }, // G4
+          { freq: 329.63, dur: 0.38 }, // E4
+          { freq: 293.66, dur: 0.75 }, // D4
+
+          { freq: 261.63, dur: 0.75 }, // C4
+          { freq: 293.66, dur: 0.38 }, // D4
+          { freq: 329.63, dur: 0.38 }, // E4
+          { freq: 261.63, dur: 0.75 }, // C4
+          { freq: 220.00, dur: 0.38 }, // A3
+          { freq: 196.00, dur: 0.38 }, // G3
+          { freq: 220.00, dur: 0.75 }, // A3
+          { freq: 261.63, dur: 1.25 }  // C4
+        ];
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // 模擬古箏撥弦音色（清脆帶溫暖泛音）
+      playGuzhengNote(freq, duration) {
+        if (!this.bgmEnabled || !this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const oscMain = this.ctx.createOscillator();
+        const oscHarmonic = this.ctx.createOscillator();
+        const gainNode = this.ctx.createGain();
+
+        oscMain.type = 'triangle';
+        oscMain.frequency.setValueAtTime(freq, now);
+
+        // 八度泛音增添古箏韻味
+        oscHarmonic.type = 'sine';
+        oscHarmonic.frequency.setValueAtTime(freq * 2, now);
+
+        const harmonicGain = this.ctx.createGain();
+        harmonicGain.gain.setValueAtTime(0.18, now);
+
+        // 溫和音量包絡（不刺耳，適合長者長期聆聽）
+        gainNode.gain.setValueAtTime(0.001, now);
+        gainNode.gain.linearRampToValueAtTime(0.075, now + 0.035);
+        gainNode.gain.exponentialRampToValueAtTime(0.0008, now + duration * 1.45);
+
+        oscMain.connect(gainNode);
+        oscHarmonic.connect(harmonicGain);
+        harmonicGain.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        oscMain.start(now);
+        oscHarmonic.start(now);
+        oscMain.stop(now + duration * 1.5);
+        oscHarmonic.stop(now + duration * 1.5);
+      }
+
+      startBGM() {
+        this.initContext();
+        if (this.bgmTimer) return;
+
+        const scheduleNext = () => {
+          if (!this.bgmEnabled) {
+            this.bgmTimer = null;
+            return;
+          }
+          const note = this.melody[this.noteIndex % this.melody.length];
+          this.playGuzhengNote(note.freq, note.dur);
+          this.noteIndex++;
+          this.bgmTimer = setTimeout(scheduleNext, note.dur * 1000);
+        };
+
+        scheduleNext();
+      }
+
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      // 音效 1：點擊選中麻雀牌的清脆竹木聲
+      playTileClick() {
+        if (!this.sfxEnabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      // 音效 2：配對成功消除（喜慶五聲和弦）
+      playMatchSuccess() {
+        if (!this.sfxEnabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.055;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        });
+      }
+
+      // 音效 3：點到被遮住牌的溫和提示音
+      playMismatch() {
+        if (!this.sfxEnabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.linearRampToValueAtTime(190, now + 0.14);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      // 音效 4：過關喜慶鑼鼓旋律
+      playVictoryFanfare() {
+        if (!this.sfxEnabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const fanfare = [
+          { f: 523.25, t: 0.00, d: 0.18 },
+          { f: 659.25, t: 0.15, d: 0.18 },
+          { f: 783.99, t: 0.30, d: 0.18 },
+          { f: 1046.50, t: 0.48, d: 0.45 },
+          { f: 783.99, t: 0.72, d: 0.20 },
+          { f: 1046.50, t: 0.92, d: 0.65 }
+        ];
+
+        fanfare.forEach(item => {
+          const now = this.ctx.currentTime + item.t;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(item.f, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + item.d);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + item.d + 0.05);
+        });
+      }
+    }
+
+    const audioEngine = new ChineseAudioEngine();
+
+    /**
+     * ============================================================================
+     * 3. 遊戲狀態與無限關卡生成器（含傳統對稱牌陣 + 反向可解保證）
+     * ============================================================================
+     */
+    const gameState = {
+      level: 1,
+      highestLevel: 1,
+      difficulty: 'easy', // 'easy' (輕鬆), 'medium' (適中), 'hard' (挑戰)
+      patternName: '團圓入門陣',
+      tiles: [],          // 當前棋盤上的所有牌物件
+      selectedUid: null,  // 當前選中牌的唯一 ID
+      hintedUids: [],     // 正在提示發光的牌 ID 陣列
+      isAnimating: false,
+      idleTimer: null
+    };
+
+    // 載入已儲存的無限關卡進度
+    function loadSavedProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && typeof data.level === 'number' && data.level >= 1) {
+          gameState.level = Math.floor(data.level);
+        }
+        if (data && typeof data.highestLevel === 'number' && data.highestLevel >= 1) {
+          gameState.highestLevel = Math.max(gameState.level, Math.floor(data.highestLevel));
+        }
+        if (data && ['easy', 'medium', 'hard'].includes(data.difficulty)) {
+          gameState.difficulty = data.difficulty;
+        }
+        if (data && typeof data.cantoneseVoice === 'boolean') {
+          cantoneseVoice.enabled = data.cantoneseVoice;
+        }
+      } catch (e) {
+        // 忽略無痕模式或儲存權限限制
+      }
+    }
+
+    // 儲存目前關卡與最高關卡進度至 localStorage
+    function saveProgress() {
+      try {
+        gameState.highestLevel = Math.max(gameState.highestLevel, gameState.level);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          level: gameState.level,
+          highestLevel: gameState.highestLevel,
+          difficulty: gameState.difficulty,
+          cantoneseVoice: cantoneseVoice.enabled
+        }));
+      } catch (e) {
+        // 忽略儲存錯誤
+      }
+    }
+
+    /**
+     * 根據無限關卡編號與難度，動態生成經典中國吉祥對稱牌陣座標 (x, y, z)
+     * 採用網格座標：1 格 = 半張牌寬 / 半張牌高，確保對稱美觀且絕不亂疊
+     */
+    function generateUnlimitedLayout(level, difficulty) {
+      // 根據難度與關卡數漸進決定目標牌數（必為偶數）
+      let baseTiles = 16;
+      let maxTiles = 36;
+      let maxLayers = 1;
+
+      if (difficulty === 'easy') {
+        baseTiles = 16;
+        maxTiles = 32;
+        maxLayers = 1; // 輕鬆模式永遠單層平面，全部光亮可直接點擊
+      } else if (difficulty === 'medium') {
+        baseTiles = 20;
+        maxTiles = 44;
+        maxLayers = level >= 2 ? 2 : 1;
+      } else {
+        baseTiles = 24;
+        maxTiles = 56;
+        maxLayers = level >= 4 ? 3 : 2;
+      }
+
+      // 每關平滑增加 2 ~ 4 張牌，達到上限後在豐富牌陣間循環變化
+      const growthStep = Math.floor((level - 1) / 1) * 4;
+      let targetCount = Math.min(maxTiles, baseTiles + growthStep);
+      if (targetCount % 2 !== 0) targetCount++;
+
+      // 8 種經典對稱牌陣主題輪換
+      const patterns = [
+        { name: '團圓入門陣', cols: 4, rows: 4, style: 'grid' },
+        { name: '雙龍戲珠陣', cols: 6, rows: 4, style: 'wings' },
+        { name: '步步高升塔', cols: 5, rows: 4, style: 'pyramid' },
+        { name: '平安鵲橋陣', cols: 6, rows: 4, style: 'bridge' },
+        { name: '蓮花寶座陣', cols: 6, rows: 5, style: 'lotus' },
+        { name: '福壽四方城', cols: 6, rows: 5, style: 'fortress' },
+        { name: '聚寶盆大陣', cols: 7, rows: 5, style: 'basin' },
+        { name: '紫禁殿堂陣', cols: 7, rows: 5, style: 'palace' }
+      ];
+
+      // 第 1 關固定為「團圓入門陣」，之後依關卡輪換不同吉祥陣法
+      const pattern = level === 1
+        ? patterns[0]
+        : patterns[(level - 1) % patterns.length];
+
+      gameState.patternName = pattern.name;
+
+      // 建立對稱候選槽位清單（左右成對生成，保證造型工整對稱）
+      const pairSlots = [];
+      const cols = pattern.cols;
+      const rows = pattern.rows;
+
+      // 第 0 層（底層）對稱候選位置
+      const halfCols = Math.floor(cols / 2);
+      const hasCenterCol = cols % 2 === 1;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < halfCols; c++) {
+          const mirrorC = cols - 1 - c;
+          // 依牌陣風格篩選外觀輪廓
+          let include = true;
+          if (pattern.style === 'wings' && (r === 0 || r === rows - 1) && c === halfCols - 1) include = false;
+          if (pattern.style === 'bridge' && r === Math.floor(rows / 2) && c === halfCols - 1) include = false;
+          if (pattern.style === 'lotus' && (r === 0 || r === rows - 1) && c === 0) include = false;
+          if (pattern.style === 'fortress' && r > 0 && r < rows - 1 && c > 0 && c < halfCols - 1) include = false;
+          if (pattern.style === 'basin' && r === 0 && c > 0 && c < halfCols - 1) include = false;
+
+          if (include) {
+            pairSlots.push([
+              { x: c * 2, y: r * 2, z: 0 },
+              { x: mirrorC * 2, y: r * 2, z: 0 }
+            ]);
+          }
+        }
+        // 若為奇數欄，中軸線上下成對加入
+        if (hasCenterCol && r < Math.floor(rows / 2)) {
+          const mirrorR = rows - 1 - r;
+          pairSlots.push([
+            { x: halfCols * 2, y: r * 2, z: 0 },
+            { x: halfCols * 2, y: mirrorR * 2, z: 0 }
+          ]);
+        }
+      }
+
+      // 若為「適中」或「挑戰」模式，加入第 1 層與第 2 層中央疊牌（交錯半格形成立體寶塔）
+      if (maxLayers >= 2 && cols >= 4 && rows >= 3) {
+        const innerCols = cols - 1;
+        const innerRows = rows - 1;
+        const innerHalf = Math.floor(innerCols / 2);
+        for (let r = 0; r < innerRows; r++) {
+          for (let c = 0; c < innerHalf; c++) {
+            const mirrorC = innerCols - 1 - c;
+            pairSlots.push([
+              { x: c * 2 + 1, y: r * 2 + 1, z: 1 },
+              { x: mirrorC * 2 + 1, y: r * 2 + 1, z: 1 }
+            ]);
+          }
+        }
+      }
+
+      if (maxLayers >= 3 && cols >= 5 && rows >= 4) {
+        const topCols = cols - 2;
+        const topRows = rows - 2;
+        const topHalf = Math.floor(topCols / 2);
+        for (let r = 0; r < topRows; r++) {
+          for (let c = 0; c < topHalf; c++) {
+            const mirrorC = topCols - 1 - c;
+            pairSlots.push([
+              { x: c * 2 + 2, y: r * 2 + 2, z: 2 },
+              { x: mirrorC * 2 + 2, y: r * 2 + 2, z: 2 }
+            ]);
+          }
+        }
+      }
+
+      // 依序取出所需對數的座標（優先保留底層完整，再往上疊加）
+      const selectedCoords = [];
+      const neededPairs = Math.max(8, Math.floor(targetCount / 2));
+
+      for (let i = 0; i < pairSlots.length && selectedCoords.length < neededPairs * 2; i++) {
+        selectedCoords.push(pairSlots[i][0], pairSlots[i][1]);
+      }
+
+      // 若選出的座標仍不足（例如極端視窗），安全補足一排對稱槽位
+      let extraRow = rows;
+      while (selectedCoords.length < 16) {
+        for (let c = 0; c < halfCols && selectedCoords.length < 16; c++) {
+          const mirrorC = cols - 1 - c;
+          selectedCoords.push(
+            { x: c * 2, y: extraRow * 2, z: 0 },
+            { x: mirrorC * 2, y: extraRow * 2, z: 0 }
+          );
+        }
+        extraRow++;
+      }
+
+      return selectedCoords;
+    }
+
+    // 洗牌輔助函式
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * 判斷某張牌在給定牌組中是否「可點擊」（即未被上方遮蓋，且左側或右側至少一邊空出）
+     */
+    function checkPlayableInSet(targetTile, activeTiles) {
+      if (gameState.difficulty === 'easy') {
+        return true;
+      }
+
+      // 1. 檢查正上方 (z + 1) 是否有牌壓住
+      const blockedOnTop = activeTiles.some(other =>
+        other.uid !== targetTile.uid &&
+        other.z === targetTile.z + 1 &&
+        Math.abs(other.x - targetTile.x) < 1.8 &&
+        Math.abs(other.y - targetTile.y) < 1.8
+      );
+      if (blockedOnTop) return false;
+
+      // 2. 檢查同一層左側 (x - 2) 與右側 (x + 2) 是否同時被夾住
+      const blockedLeft = activeTiles.some(other =>
+        other.uid !== targetTile.uid &&
+        other.z === targetTile.z &&
+        Math.abs(other.y - targetTile.y) < 1.6 &&
+        other.x === targetTile.x - 2
+      );
+      const blockedRight = activeTiles.some(other =>
+        other.uid !== targetTile.uid &&
+        other.z === targetTile.z &&
+        Math.abs(other.y - targetTile.y) < 1.6 &&
+        other.x === targetTile.x + 2
+      );
+
+      return !(blockedLeft && blockedRight);
+    }
+
+    /**
+     * 反向可解分配演算法（Reverse Solvable Assignment）：
+     * 從完整牌陣中每次挑選兩張「目前自由可取」的位置填入相同牌面，
+     * 確保每一關 100% 必定有解，不會讓長者遇到死局！
+     */
+    function assignSolvableTiles(coordsList) {
+      const totalTiles = coordsList.length;
+      const pairCount = Math.floor(totalTiles / 2);
+
+      // 挑選豐富且易辨識的牌面組合（前幾關優先使用「中發白、東南西北、一萬、一筒、一索」）
+      const prioritizedPool = MAHJONG_TILES.slice(0, Math.min(MAHJONG_TILES.length, 7 + gameState.level * 2));
+      const shuffledTypes = shuffleArray(prioritizedPool);
+      const pairTypes = [];
+      for (let i = 0; i < pairCount; i++) {
+        pairTypes.push(shuffledTypes[i % shuffledTypes.length]);
+      }
+
+      // 建立暫時槽位物件進行反向模擬消除
+      let remainingSlots = coordsList.map((coord, index) => ({
+        uid: `slot_${index}`,
+        x: coord.x,
+        y: coord.y,
+        z: coord.z,
+        assignedType: null
+      }));
+
+      const assignedResult = [];
+      let typeCursor = 0;
+
+      while (remainingSlots.length >= 2 && typeCursor < pairTypes.length) {
+        const freeSlots = remainingSlots.filter(slot => checkPlayableInSet(slot, remainingSlots));
+        const pool = freeSlots.length >= 2 ? freeSlots : remainingSlots;
+        const picked = shuffleArray(pool).slice(0, 2);
+
+        const tileType = pairTypes[typeCursor++];
+        picked.forEach(slot => {
+          assignedResult.push({
+            uid: `tile_${assignedResult.length}_${Math.random().toString(36).slice(2, 6)}`,
+            typeId: tileType.id,
+            symbol: tileType.symbol,
+            name: tileType.name,
+            color: tileType.color,
+            accent: tileType.accent,
+            x: slot.x,
+            y: slot.y,
+            z: slot.z,
+            removed: false
+          });
+        });
+
+        const pickedIds = new Set(picked.map(p => p.uid));
+        remainingSlots = remainingSlots.filter(s => !pickedIds.has(s.uid));
+      }
+
+      return assignedResult;
+    }
+
+    // 初始化當前無限關卡棋盤
+    function initBoard() {
+      const coords = generateUnlimitedLayout(gameState.level, gameState.difficulty);
+      gameState.tiles = assignSolvableTiles(coords);
+      gameState.selectedUid = null;
+      gameState.hintedUids = [];
+      gameState.isAnimating = false;
+
+      saveProgress();
+      updateHeaderUI();
+      renderBoard();
+      resetIdleTimer();
+    }
+
+    // 判斷單張麻雀牌目前是否「可點擊」（未被遮擋）
+    function isTilePlayable(tile) {
+      if (tile.removed) return false;
+      const activeTiles = gameState.tiles.filter(t => !t.removed);
+      return checkPlayableInSet(tile, activeTiles);
+    }
+
+    // 尋找場上所有目前可配對消除的牌組
+    function findAvailablePairs() {
+      const playableTiles = gameState.tiles.filter(t => !t.removed && isTilePlayable(t));
+      const pairs = [];
+      for (let i = 0; i < playableTiles.length; i++) {
+        for (let j = i + 1; j < playableTiles.length; j++) {
+          if (playableTiles[i].typeId === playableTiles[j].typeId) {
+            pairs.push([playableTiles[i], playableTiles[j]]);
+          }
+        }
+      }
+      return pairs;
+    }
+
+    // 自動或手動洗牌（同樣採用反向可解分配，保證洗牌後一定有得配）
+    function shuffleRemainingTiles(silent = false) {
+      const activeTiles = gameState.tiles.filter(t => !t.removed);
+      if (activeTiles.length < 2) return;
+
+      const coords = activeTiles.map(t => ({ x: t.x, y: t.y, z: t.z }));
+      const pairCount = Math.floor(activeTiles.length / 2);
+
+      // 保留原本剩餘的牌面種類配對
+      const typeBuckets = {};
+      activeTiles.forEach(t => {
+        if (!typeBuckets[t.typeId]) typeBuckets[t.typeId] = [];
+        typeBuckets[t.typeId].push(t);
+      });
+
+      const preservedPairs = [];
+      Object.values(typeBuckets).forEach(list => {
+        for (let i = 0; i + 1 < list.length; i += 2) {
+          preservedPairs.push({
+            id: list[i].typeId,
+            symbol: list[i].symbol,
+            name: list[i].name,
+            color: list[i].color,
+            accent: list[i].accent
+          });
+        }
+      });
+
+      const shuffledPairs = shuffleArray(preservedPairs);
+      let remainingSlots = coords.map((coord, idx) => ({
+        uid: `shuf_${idx}`,
+        x: coord.x,
+        y: coord.y,
+        z: coord.z
+      }));
+
+      const rebuiltTiles = [];
+      let cursor = 0;
+      while (remainingSlots.length >= 2 && cursor < Math.min(pairCount, shuffledPairs.length)) {
+        const freeSlots = remainingSlots.filter(s => checkPlayableInSet(s, remainingSlots));
+        const pool = freeSlots.length >= 2 ? freeSlots : remainingSlots;
+        const picked = shuffleArray(pool).slice(0, 2);
+        const tileType = shuffledPairs[cursor++];
+
+        picked.forEach(slot => {
+          rebuiltTiles.push({
+            uid: `tile_${rebuiltTiles.length}_${Math.random().toString(36).slice(2, 6)}`,
+            typeId: tileType.id,
+            symbol: tileType.symbol,
+            name: tileType.name,
+            color: tileType.color,
+            accent: tileType.accent,
+            x: slot.x,
+            y: slot.y,
+            z: slot.z,
+            removed: false
+          });
+        });
+
+        const pickedIds = new Set(picked.map(p => p.uid));
+        remainingSlots = remainingSlots.filter(s => !pickedIds.has(s.uid));
+      }
+
+      gameState.tiles = rebuiltTiles;
+      gameState.selectedUid = null;
+      gameState.hintedUids = [];
+      renderBoard();
+
+      if (!silent) {
+        audioEngine.playTileClick();
+        showToast('🔄 已為您重新洗牌，實有得配！');
+        cantoneseVoice.speak('洗好牌啦，實有得配！');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. 響應式麻雀牌桌渲染引擎（根據手機、平板、電腦螢幕自動計算特大牌面尺寸）
+     * ============================================================================
+     */
+    function renderBoard() {
+      const wrapper = document.getElementById('boardWrapper');
+      const container = document.getElementById('boardContainer');
+      const activeTiles = gameState.tiles.filter(t => !t.removed);
+
+      if (activeTiles.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      // 計算目前牌陣的網格邊界
+      let maxX = 0;
+      let maxY = 0;
+      let maxZ = 0;
+      activeTiles.forEach(t => {
+        if (t.x > maxX) maxX = t.x;
+        if (t.y > maxY) maxY = t.y;
+        if (t.z > maxZ) maxZ = t.z;
+      });
+
+      const gridCols = (maxX + 2) / 2;
+      const gridRows = (maxY + 2) / 2;
+
+      // 取得可用視窗寬高，確保不需捲動即可完整看見所有大牌
+      const availW = Math.max(280, wrapper.clientWidth - 20);
+      const availH = Math.max(260, wrapper.clientHeight - 16);
+
+      // 麻雀牌黃金比例（寬 : 高 ≈ 1 : 1.32）
+      const layerShift = 7;
+      const maxTileWByWidth = (availW - maxZ * layerShift) / gridCols;
+      const maxTileHByHeight = (availH - maxZ * layerShift) / gridRows;
+
+      let tileW = Math.min(maxTileWByWidth, maxTileHByHeight / 1.32);
+      // 限制合理尺寸範圍：手機上依然夠大易按，大螢幕上寬敞清晰
+      tileW = Math.max(46, Math.min(112, Math.floor(tileW)));
+      const tileH = Math.floor(tileW * 1.32);
+
+      const boardPixelW = gridCols * tileW + maxZ * layerShift;
+      const boardPixelH = gridRows * tileH + maxZ * layerShift + 10;
+
+      container.style.width = `${boardPixelW}px`;
+      container.style.height = `${boardPixelH}px`;
+      container.innerHTML = '';
+
+      // 依照層級 z 與行 y 排序，確保立體遮擋關係自然正確
+      const sortedTiles = [...activeTiles].sort((a, b) => {
+        if (a.z !== b.z) return a.z - b.z;
+        if (a.y !== b.y) return a.y - b.y;
+        return a.x - b.x;
+      });
+
+      sortedTiles.forEach(tile => {
+        const playable = isTilePlayable(tile);
+        const isSelected = gameState.selectedUid === tile.uid;
+        const isHinted = gameState.hintedUids.includes(tile.uid);
+
+        const el = document.createElement('div');
+        el.id = tile.uid;
+        el.className = `mahjong-tile ${playable ? 'playable' : 'blocked'} ${isSelected ? 'selected' : ''} ${isHinted ? 'hinted' : ''}`;
+
+        const leftPx = (tile.x / 2) * tileW + tile.z * layerShift;
+        const topPx = (tile.y / 2) * tileH - tile.z * layerShift + maxZ * layerShift;
+
+        el.style.width = `${tileW - 4}px`;
+        el.style.height = `${tileH - 4}px`;
+        el.style.left = `${leftPx + 2}px`;
+        el.style.top = `${topPx + 2}px`;
+        el.style.zIndex = 10 + tile.z * 20 + tile.y;
+
+        // 根據牌面大小動態調整圖案與繁體中文字級
+        const symbolFontSize = Math.max(24, Math.floor(tileW * 0.56));
+        const labelFontSize = Math.max(13, Math.floor(tileW * 0.24));
+
+        el.innerHTML = `
+          <div style="font-size: ${symbolFontSize}px; color: ${tile.color}; line-height: 1.02;" class="font-bold drop-shadow-xs">
+            ${tile.symbol}
+          </div>
+          <div style="font-size: ${labelFontSize}px; color: ${tile.accent}; line-height: 1.1;" class="font-black tracking-tight mt-0.5 px-1 rounded bg-amber-100/70">
+            ${tile.name}
+          </div>
+        `;
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleTileClick(tile.uid);
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 5. 玩家點擊配對、廣東話報牌、無操作溫馨自動提示與過關流程
+     * ============================================================================
+     */
+    function handleTileClick(uid) {
+      if (gameState.isAnimating) return;
+      audioEngine.initContext();
+      resetIdleTimer();
+
+      const tile = gameState.tiles.find(t => t.uid === uid && !t.removed);
+      if (!tile) return;
+
+      // 若點到被遮擋的深色牌，給予友善溫和提示
+      if (!isTilePlayable(tile)) {
+        audioEngine.playMismatch();
+        const el = document.getElementById(uid);
+        if (el) {
+          el.classList.remove('shake-anim');
+          void el.offsetWidth;
+          el.classList.add('shake-anim');
+        }
+        showToast('呢隻牌被遮住咗，揀光亮嗰啲牌啦！');
+        cantoneseVoice.speak('呢隻牌遮住咗，揀光亮嗰啲啦！');
+        return;
+      }
+
+      // 清除舊提示高亮
+      gameState.hintedUids = [];
+
+      // 情況 A：尚未選牌 -> 選中第一張牌並用廣東話讀出牌名
+      if (!gameState.selectedUid) {
+        gameState.selectedUid = uid;
+        audioEngine.playTileClick();
+        cantoneseVoice.speak(tile.name);
+        renderBoard();
+        return;
+      }
+
+      // 情況 B：再次點擊同一張已選中的牌 -> 取消選取
+      if (gameState.selectedUid === uid) {
+        gameState.selectedUid = null;
+        audioEngine.playTileClick();
+        renderBoard();
+        return;
+      }
+
+      // 情況 C：已選中一張牌，現在點擊第二張牌
+      const firstTile = gameState.tiles.find(t => t.uid === gameState.selectedUid && !t.removed);
+      if (!firstTile) {
+        gameState.selectedUid = uid;
+        audioEngine.playTileClick();
+        cantoneseVoice.speak(tile.name);
+        renderBoard();
+        return;
+      }
+
+      // 判斷兩張牌是否相同
+      if (firstTile.typeId === tile.typeId) {
+        // 配對成功！
+        gameState.isAnimating = true;
+        audioEngine.playMatchSuccess();
+
+        const el1 = document.getElementById(firstTile.uid);
+        const el2 = document.getElementById(tile.uid);
+        if (el1) el1.classList.add('matched-anim');
+        if (el2) el2.classList.add('matched-anim');
+
+        const praise = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
+        showToast(`${praise.toast} 消除「${tile.name}」`);
+        cantoneseVoice.speak(`${tile.name}！${praise.speech}`);
+
+        setTimeout(() => {
+          firstTile.removed = true;
+          tile.removed = true;
+          gameState.selectedUid = null;
+          gameState.isAnimating = false;
+
+          updateHeaderUI();
+
+          const remainingCount = gameState.tiles.filter(t => !t.removed).length;
+          if (remainingCount === 0) {
+            renderBoard();
+            handleStageClear();
+          } else {
+            // 檢查是否還有可配對的牌，若無則自動幫長者洗牌
+            if (findAvailablePairs().length === 0) {
+              renderBoard();
+              setTimeout(() => {
+                showToast('無可配對，自動幫您洗牌 🔄');
+                cantoneseVoice.speak('無得配啦，幫您重新洗牌！');
+                shuffleRemainingTiles(true);
+              }, 450);
+            } else {
+              renderBoard();
+              resetIdleTimer();
+            }
+          }
+        }, 320);
+
+      } else {
+        // 兩張牌不同：自動改為選中新點擊的那張牌，並讀出新牌名（減少長者多餘點擊步驟）
+        audioEngine.playTileClick();
+        gameState.selectedUid = uid;
+        cantoneseVoice.speak(tile.name);
+        renderBoard();
+      }
+    }
+
+    // 手動點擊「提示」按鈕
+    function handleHint() {
+      audioEngine.initContext();
+      const pairs = findAvailablePairs();
+      if (pairs.length === 0) {
+        shuffleRemainingTiles(false);
+        return;
+      }
+      const chosenPair = pairs[0];
+      gameState.selectedUid = null;
+      gameState.hintedUids = [chosenPair[0].uid, chosenPair[1].uid];
+      audioEngine.playTileClick();
+      renderBoard();
+      showToast(`💡 提示：試下撳發光嗰兩隻「${chosenPair[0].name}」`);
+      cantoneseVoice.speak(`試下撳發光嗰兩隻${chosenPair[0].name}`);
+      resetIdleTimer();
+    }
+
+    // 若長者超過 11 秒未操作，溫和自動閃爍一對可配對的牌作為貼心提示
+    function resetIdleTimer() {
+      clearTimeout(gameState.idleTimer);
+      gameState.idleTimer = setTimeout(() => {
+        if (gameState.isAnimating) return;
+        const pairs = findAvailablePairs();
+        if (pairs.length > 0 && gameState.hintedUids.length === 0) {
+          gameState.hintedUids = [pairs[0][0].uid, pairs[0][1].uid];
+          renderBoard();
+        }
+      }, 11000);
+    }
+
+    function handleManualShuffle() {
+      audioEngine.initContext();
+      shuffleRemainingTiles(false);
+      resetIdleTimer();
+    }
+
+    function restartLevel() {
+      audioEngine.initContext();
+      audioEngine.playTileClick();
+      initBoard();
+      showToast('🔁 已重新開始呢一關！');
+      cantoneseVoice.speak('重新開始呢一關！');
+    }
+
+    function handleStageClear() {
+      clearTimeout(gameState.idleTimer);
+      audioEngine.playVictoryFanfare();
+
+      const completedLevel = gameState.level;
+      // 預先儲存下一關進度，即使長者此時關閉瀏覽器，下次開啟也會直接進入下一關
+      gameState.highestLevel = Math.max(gameState.highestLevel, completedLevel + 1);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          level: completedLevel + 1,
+          highestLevel: gameState.highestLevel,
+          difficulty: gameState.difficulty,
+          cantoneseVoice: cantoneseVoice.enabled
+        }));
+      } catch (e) {}
+
+      const blessing = VICTORY_BLESSINGS[(completedLevel - 1) % VICTORY_BLESSINGS.length];
+      document.getElementById('victoryLevelTag').textContent = `搞掂第 ${completedLevel} 關 • ${gameState.patternName}`;
+      document.getElementById('victoryMessage').textContent = blessing;
+      document.getElementById('victoryModal').classList.remove('hidden');
+      cantoneseVoice.speak(`恭喜過關！食糊啦！${blessing}`);
+    }
+
+    function nextLevel() {
+      document.getElementById('victoryModal').classList.add('hidden');
+      gameState.level += 1;
+      audioEngine.playTileClick();
+      initBoard();
+      showToast(`🀄 進入第 ${gameState.level} 關（${gameState.patternName}）`);
+      cantoneseVoice.speak(`第${gameState.level}關，${gameState.patternName}`);
+    }
+
+    function replayFromVictory() {
+      document.getElementById('victoryModal').classList.add('hidden');
+      audioEngine.playTileClick();
+      initBoard();
+      showToast(`🔁 再玩一次第 ${gameState.level} 關！`);
+      cantoneseVoice.speak(`再玩一次第${gameState.level}關`);
+    }
+
+    function resetToLevelOne(fromWelcome = false) {
+      document.getElementById('victoryModal').classList.add('hidden');
+      gameState.level = 1;
+      saveProgress();
+      initBoard();
+      if (fromWelcome) {
+        dismissWelcome();
+      } else {
+        audioEngine.playTileClick();
+        cantoneseVoice.speak('返到第1關重新玩起！');
+      }
+      showToast('🏠 已返到第 1 關重新玩起！');
+    }
+
+    /**
+     * ============================================================================
+     * 6. 介面更新、難度切換、廣東話語音與音樂控制
+     * ============================================================================
+     */
+    function updateHeaderUI() {
+      const remaining = gameState.tiles.filter(t => !t.removed).length;
+      document.getElementById('levelDisplay').textContent = `第 ${gameState.level} 關`;
+      document.getElementById('remainingDisplay').textContent = `${remaining} 隻`;
+      const patternBadge = document.getElementById('patternBadge');
+      if (patternBadge) {
+        patternBadge.textContent = `🏯 牌陣：${gameState.patternName}`;
+      }
+    }
+
+    function showToast(msg) {
+      const toastText = document.getElementById('toastText');
+      if (toastText) {
+        toastText.textContent = msg;
+      }
+    }
+
+    function syncDifficultyButtonsUI() {
+      const diff = gameState.difficulty;
+      const btnMap = {
+        easy: document.getElementById('diffEasyBtn'),
+        medium: document.getElementById('diffMedBtn'),
+        hard: document.getElementById('diffHardBtn')
+      };
+
+      Object.entries(btnMap).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === diff) {
+          btn.className = 'px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-base sm:text-lg font-black transition bg-amber-400 text-stone-900 shadow';
+        } else {
+          btn.className = 'px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-base sm:text-lg font-black transition text-emerald-100 hover:bg-emerald-800';
+        }
+      });
+
+      const ruleBadge = document.getElementById('ruleBadge');
+      if (ruleBadge) {
+        if (diff === 'easy') {
+          ruleBadge.textContent = '✨ 輕鬆模式：全部牌面都可直接配對！';
+        } else if (diff === 'medium') {
+          ruleBadge.textContent = '🀄 適中模式：雙層牌陣，光亮牌即可配對';
+        } else {
+          ruleBadge.textContent = '🏆 挑戰模式：三層立體寶塔，動腦益智';
+        }
+      }
+    }
+
+    function setDifficulty(diff) {
+      if (gameState.difficulty === diff) return;
+      gameState.difficulty = diff;
+      syncDifficultyButtonsUI();
+
+      audioEngine.playTileClick();
+      const diffNames = { easy: '輕鬆玩法', medium: '適中玩法', hard: '挑戰玩法' };
+      showToast(`已轉做「${diffNames[diff]}」（第 ${gameState.level} 關）`);
+      cantoneseVoice.speak(`轉咗做${diffNames[diff]}`);
+      initBoard();
+    }
+
+    function syncCantoneseVoiceUI() {
+      const btn = document.getElementById('voiceToggleBtn');
+      const icon = document.getElementById('voiceIcon');
+      const text = document.getElementById('voiceText');
+      if (!btn || !icon || !text) return;
+
+      if (cantoneseVoice.enabled) {
+        btn.classList.remove('bg-stone-600', 'border-stone-400');
+        btn.classList.add('bg-orange-600', 'border-orange-300');
+        icon.textContent = '🗣️';
+        text.textContent = '粵語：開';
+      } else {
+        btn.classList.remove('bg-orange-600', 'border-orange-300');
+        btn.classList.add('bg-stone-600', 'border-stone-400');
+        icon.textContent = '🤐';
+        text.textContent = '粵語：關';
+      }
+    }
+
+    function toggleCantoneseVoice() {
+      cantoneseVoice.enabled = !cantoneseVoice.enabled;
+      syncCantoneseVoiceUI();
+      saveProgress();
+
+      if (cantoneseVoice.enabled) {
+        audioEngine.playTileClick();
+        showToast('🗣️ 已開啟廣東話語音報牌');
+        cantoneseVoice.speak('已開啟廣東話報牌！');
+      } else {
+        cantoneseVoice.stop();
+        showToast('🤐 已關閉廣東話語音');
+      }
+    }
+
+    function toggleBGM() {
+      audioEngine.bgmEnabled = !audioEngine.bgmEnabled;
+      const btn = document.getElementById('bgmToggleBtn');
+      const icon = document.getElementById('bgmIcon');
+      const text = document.getElementById('bgmText');
+
+      if (audioEngine.bgmEnabled) {
+        audioEngine.startBGM();
+        btn.classList.remove('bg-stone-600', 'border-stone-400');
+        btn.classList.add('bg-rose-600', 'border-rose-300');
+        icon.textContent = '🎵';
+        text.textContent = '音樂：開';
+        showToast('🎵 已開啟悠揚中國背景音樂');
+      } else {
+        audioEngine.stopBGM();
+        btn.classList.remove('bg-rose-600', 'border-rose-300');
+        btn.classList.add('bg-stone-600', 'border-stone-400');
+        icon.textContent = '🔇';
+        text.textContent = '音樂：關';
+        showToast('🔇 已暫停背景音樂');
+      }
+    }
+
+    function toggleSFX() {
+      audioEngine.sfxEnabled = !audioEngine.sfxEnabled;
+      const btn = document.getElementById('sfxToggleBtn');
+      const icon = document.getElementById('sfxIcon');
+      const text = document.getElementById('sfxText');
+
+      if (audioEngine.sfxEnabled) {
+        audioEngine.playTileClick();
+        btn.classList.remove('bg-stone-600', 'border-stone-400');
+        btn.classList.add('bg-indigo-600', 'border-indigo-300');
+        icon.textContent = '🔊';
+        text.textContent = '音效：開';
+        showToast('🔊 已開啟麻雀音效');
+      } else {
+        btn.classList.remove('bg-indigo-600', 'border-indigo-300');
+        btn.classList.add('bg-stone-600', 'border-stone-400');
+        icon.textContent = '🔈';
+        text.textContent = '音效：關';
+        showToast('🔈 已關閉麻雀音效');
+      }
+    }
+
+    function dismissWelcome() {
+      const overlay = document.getElementById('welcomeOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        overlay.classList.add('hidden');
+        audioEngine.startBGM();
+        audioEngine.playTileClick();
+        showToast('祝您玩得開心！撳兩隻相同嘅牌就消得 🀄');
+        cantoneseVoice.speak('歡迎玩麻雀連連看！祝您身體健康，玩得開心！');
+      }
+    }
+
+    // 視窗大小改變或旋轉螢幕時自動重新調整麻雀牌尺寸
+    let resizeDebounce = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeDebounce);
+      resizeDebounce = setTimeout(() => {
+        renderBoard();
+      }, 100);
+    });
+
+    // 頁面載入後讀取儲存進度並初始化關卡
+    window.onload = function () {
+      loadSavedProgress();
+      syncDifficultyButtonsUI();
+      syncCantoneseVoiceUI();
+      initBoard();
+
+      // 若長者先前已玩到第 2 關或以上，於歡迎畫面顯示繼續進度提示
+      if (gameState.level > 1) {
+        const notice = document.getElementById('savedProgressNotice');
+        const startBtn = document.getElementById('welcomeStartBtn');
+        const resetBtn = document.getElementById('welcomeResetBtn');
+        if (notice) {
+          notice.textContent = `歡迎返嚟！上次玩到第 ${gameState.level} 關（最高第 ${gameState.highestLevel} 關）`;
+          notice.classList.remove('hidden');
+        }
+        if (startBtn) {
+          startBtn.textContent = `繼續玩第 ${gameState.level} 關 🎶`;
+        }
+        if (resetBtn) {
+          resetBtn.classList.remove('hidden');
+        }
+      }
+    };
+  </script>
+</body>
+</html>

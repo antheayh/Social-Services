@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港懷舊找不同</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入圓潤易讀的繁體中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-warm: #FDF6E3;
+      --card-warm: #FFFDF7;
+      --primary-orange: #D9534F;
+      --primary-gold: #E69F00;
+      --accent-teal: #2A9D8F;
+      --text-dark: #2C221E;
+      --border-warm: #E2CEB1;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-warm);
+      color: var(--text-dark);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* 長者友善大按鈕設計 */
+    .btn-elderly {
+      font-size: 1.5rem;
+      font-weight: 700;
+      padding: 1rem 2rem;
+      border-radius: 1.25rem;
+      border: 4px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      min-height: 68px;
+    }
+
+    .btn-elderly:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #E86A58 0%, #D14334 100%);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #F07867 0%, #DB4D3E 100%);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #F6B93B 0%, #E58E26 100%);
+      color: #2C221E;
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(180deg, #FAC555 0%, #EB9A36 100%);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #38ADA9 0%, #218C74 100%);
+      color: #FFFFFF;
+    }
+
+    /* 圖片容器與互動點樣式 */
+    .scene-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #FFF9EB;
+      border: 6px solid #D4A373;
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 24px rgba(107, 79, 53, 0.15);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .scene-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 差異點熱區（加大點擊範圍方便長者） */
+    /* 差異點熱區（縮小熱區範圍以增加精準度挑戰，同時保留足夠觸控友好度） */
+    .diff-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 10;
+      width: 10.5%;
+      height: 14%;
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 找到後的紅色圓圈動畫 */
+    .found-ring {
+      width: 85%;
+      height: 85%;
+      border: 6px solid #E63946;
+      background-color: rgba(230, 57, 70, 0.15);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      pointer-events: none;
+    }
+
+    /* 提示光圈動畫 */
+    .hint-pulse {
+      width: 90%;
+      height: 90%;
+      border: 6px dashed #F59E0B;
+      background-color: rgba(245, 158, 11, 0.25);
+      border-radius: 50%;
+      animation: pulseRing 1.2s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(0.9); opacity: 0.9; }
+      50% { transform: scale(1.2); opacity: 0.4; }
+    }
+
+    /* 點錯時的輕微提示泡泡 */
+    .miss-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background-color: rgba(185, 28, 28, 0.92);
+      color: #FFF;
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 20;
+      animation: floatUpFade 0.9s ease-out forwards;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -130%) scale(1.05); }
+    }
+
+    /* 溫馨卡片 */
+    .warm-card {
+      background-color: var(--card-warm);
+      border: 4px solid var(--border-warm);
+      border-radius: 1.75rem;
+      box-shadow: 0 12px 30px rgba(92, 64, 51, 0.1);
+    }
+
+    /* 進度圓點 */
+    .progress-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid #D4A373;
+      background-color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #A89078;
+      transition: all 0.3s ease;
+    }
+
+    .progress-dot.found {
+      background-color: #2A9D8F;
+      border-color: #1F7A6F;
+      color: #FFFFFF;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導航與狀態欄 -->
+  <header class="w-full bg-[#F7E8D0] border-b-4 border-[#E2CEB1] py-3 px-4 md:px-8 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl md:text-4xl">🇭🇰</span>
+        <h1 class="text-2xl md:text-3xl font-black tracking-wide text-[#4A2C18]">
+          香港懷舊找不同
+        </h1>
+      </div>
+
+      <!-- 遊戲中顯示的狀態列 -->
+      <div id="hud-bar" class="hidden flex-wrap items-center gap-3 md:gap-6">
+        <div class="bg-white px-4 py-2 rounded-2xl border-2 border-[#D4A373] flex items-center gap-2 shadow-sm">
+          <span class="text-lg md:text-xl font-bold text-[#7A5C43]">關卡：</span>
+          <span id="hud-level" class="text-2xl md:text-3xl font-black text-[#D14334]">第 1 / 7 關</span>
+        </div>
+
+        <div class="bg-white px-4 py-2 rounded-2xl border-2 border-[#D4A373] flex items-center gap-2 shadow-sm">
+          <span class="text-lg md:text-xl font-bold text-[#7A5C43]">總分：</span>
+          <span id="hud-score" class="text-2xl md:text-3xl font-black text-[#218C74]">0 分</span>
+        </div>
+
+        <div class="bg-white px-4 py-2 rounded-2xl border-2 border-[#D4A373] flex items-center gap-2 shadow-sm">
+          <span class="text-lg md:text-xl font-bold text-[#7A5C43]">時間：</span>
+          <span id="hud-timer" class="text-2xl md:text-3xl font-black text-[#4A2C18]">00:00</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 w-full max-w-6xl mx-auto p-4 md:p-6 flex flex-col justify-center">
+
+    <!-- 1. 開始畫面 (Start Screen) -->
+    <section id="screen-start" class="warm-card p-6 md:p-10 text-center max-w-3xl mx-auto my-auto">
+      <div class="inline-block bg-[#FCE6C4] text-[#9C4221] font-bold text-xl px-5 py-2 rounded-full mb-4 border-2 border-[#E6B87D]">
+        溫馨懷舊・護眼大字版
+      </div>
+      <h2 class="text-4xl md:text-5xl font-black text-[#4A2C18] mb-4 leading-tight">
+        歡迎來到《香港懷舊找不同》
+      </h2>
+      <p class="text-xl md:text-2xl text-[#5C4636] font-medium mb-8 leading-relaxed">
+        一齊重溫維多利亞港、茶餐廳、叮叮車等香港經典風情！<br/>
+        考考眼力，放鬆心情，每局只需約 2 至 3 分鐘。
+      </p>
+
+      <!-- 簡單易讀的遊戲說明卡片 -->
+      <div class="bg-[#FFF8EB] border-3 border-[#E6CEAC] rounded-2xl p-6 mb-8 text-left space-y-4">
+        <h3 class="text-2xl font-black text-[#8C4A27] flex items-center gap-2">
+          <span>📖</span> 玩法好簡單：
+        </h3>
+        <ul class="space-y-3 text-xl md:text-2xl text-[#3D2E24] font-bold">
+          <li class="flex items-start gap-3">
+            <span class="bg-[#D14334] text-white rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-1 text-lg">1</span>
+            <span>對比<strong>左邊</strong>同<strong>右邊</strong>兩幅香港圖畫。</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="bg-[#D14334] text-white rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-1 text-lg">2</span>
+            <span>見到唔同嘅地方，直接用手指<strong>輕點</strong>（或滑鼠點擊）圖畫就得！</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="bg-[#D14334] text-white rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-1 text-lg">3</span>
+            <span>總共有 <strong>7 關</strong>：第 1 關有 <strong>3 個</strong>不同，之後每關多加 1 個（第 7 關有 9 個）。</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="bg-[#218C74] text-white rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-1 text-lg">👁️</span>
+            <span><strong>眼力大考驗：</strong>差異藏喺細節入面，點錯會扣 <strong>3 分</strong>，每關限用 <strong>2 次提示</strong>！</span>
+          </li>
+        </ul>
+      </div>
+
+      <button id="btn-start-game" class="btn-elderly btn-primary text-2xl md:text-3xl px-10 py-5 w-full sm:w-auto">
+        <span>▶</span> 開始玩遊戲
+      </button>
+    </section>
+
+    <!-- 2. 遊戲主畫面 (Game Screen) -->
+    <section id="screen-game" class="hidden flex-col gap-4 md:gap-6">
+      <!-- 關卡標題與進度圓點 -->
+      <div class="warm-card p-4 md:px-6 md:py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="text-center md:text-left">
+          <h2 id="level-title" class="text-2xl md:text-3xl font-black text-[#4A2C18]">
+            第 1 關：維多利亞港與天星小輪
+          </h2>
+          <p id="level-subtitle" class="text-lg md:text-xl font-bold text-[#7A5C43] mt-1">
+            請找出兩幅圖畫中 <span class="text-[#D14334] font-black text-2xl" id="target-count-text">3</span> 個不同的地方
+          </p>
+        </div>
+
+        <!-- 進度圓點指示器 -->
+        <div class="flex flex-col items-center md:items-end gap-2">
+          <span class="text-lg font-bold text-[#5C4636]">
+            已找到：<strong id="found-counter" class="text-2xl text-[#218C74]">0 / 3</strong> 個
+          </span>
+          <div id="progress-dots" class="flex flex-wrap justify-center gap-2">
+            <!-- 動態生成圓點 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 雙圖對比區域 (在平板與電腦並排，手機上下排列) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+        <!-- 左圖 / 上圖 -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between px-2">
+            <span class="bg-[#8C4A27] text-white font-bold text-lg md:text-xl px-4 py-1 rounded-full">
+              原圖（左圖）
+            </span>
+            <span class="text-base md:text-lg font-bold text-[#7A5C43]">點擊任何一幅圖都可以</span>
+          </div>
+          <div id="frame-left" class="scene-frame" aria-label="左邊圖畫">
+            <!-- SVG 場景將動態插入 -->
+          </div>
+        </div>
+
+        <!-- 右圖 / 下圖 -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between px-2">
+            <span class="bg-[#D14334] text-white font-bold text-lg md:text-xl px-4 py-1 rounded-full">
+              對比圖（右圖）
+            </span>
+            <span class="text-base md:text-lg font-bold text-[#7A5C43]">細心睇下邊度唔同？</span>
+          </div>
+          <div id="frame-right" class="scene-frame" aria-label="右邊圖畫">
+            <!-- SVG 場景將動態插入 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部簡易大按鈕控制列 -->
+      <div class="warm-card p-4 flex flex-wrap items-center justify-center gap-4 md:gap-6">
+        <button id="btn-hint" class="btn-elderly btn-secondary flex-1 sm:flex-initial min-w-[230px]">
+          <span>💡</span> <span id="hint-btn-text">俾個提示我 (剩 2 次)</span>
+        </button>
+
+        <button id="btn-sound" class="btn-elderly bg-white text-[#4A2C18] border-[#D4A373] flex-1 sm:flex-initial min-w-[180px]">
+          <span id="sound-icon">🔊</span> <span id="sound-text">音效：開</span>
+        </button>
+
+        <button id="btn-restart-confirm" class="btn-elderly bg-[#EFE6D8] text-[#5C4636] flex-1 sm:flex-initial min-w-[180px]">
+          <span>↺</span> 重新開始
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 過關祝賀彈窗 (Level Clear Modal) -->
+    <div id="modal-level-clear" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="warm-card p-8 max-w-xl w-full text-center animate-[popIn_0.3s_ease-out]">
+        <div class="text-6xl mb-3">🎉</div>
+        <h3 id="modal-level-title" class="text-3xl md:text-4xl font-black text-[#D14334] mb-3">
+          好眼力！完成第 1 關！
+        </h3>
+        <p id="modal-level-desc" class="text-xl md:text-2xl font-bold text-[#4A2C18] mb-6 leading-relaxed">
+          你已經成功搵出全部 3 個不同之處！<br/>
+          下一關將會有 <span class="text-[#218C74] font-black">4</span> 個不同之處。
+        </p>
+        <button id="btn-next-level" class="btn-elderly btn-primary text-2xl md:text-3xl w-full py-5">
+          <span>➡</span> 進入下一關
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. 確認重新開始彈窗 (自定義確認框，不使用 confirm()) -->
+    <div id="modal-confirm-restart" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="warm-card p-8 max-w-lg w-full text-center">
+        <div class="text-5xl mb-3">🤔</div>
+        <h3 class="text-3xl font-black text-[#4A2C18] mb-3">確定要重新開始嗎？</h3>
+        <p class="text-xl font-bold text-[#6E5644] mb-6">
+          目前的關卡進度將會重置，由第 1 關重新玩過。
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button id="btn-cancel-restart" class="btn-elderly bg-[#EFE6D8] text-[#4A2C18] flex-1">
+            繼續玩
+          </button>
+          <button id="btn-do-restart" class="btn-elderly btn-primary flex-1">
+            確定重玩
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 全部 7 關通關畫面 (Victory / Play Again Screen) -->
+    <section id="screen-victory" class="hidden warm-card p-6 md:p-10 text-center max-w-3xl mx-auto my-auto">
+      <div class="text-6xl md:text-7xl mb-4">🏆</div>
+      <h2 class="text-4xl md:text-5xl font-black text-[#D14334] mb-3">
+        恭喜你！全部 7 關大功告成！
+      </h2>
+      <p class="text-2xl font-bold text-[#5C4636] mb-6">
+        你嘅眼力真係好犀利，對香港景色瞭如指掌！
+      </p>
+
+      <div class="bg-[#FFF8EB] border-3 border-[#E6CEAC] rounded-2xl p-6 mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-3 bg-white rounded-xl border-2 border-[#E2CEB1]">
+          <div class="text-lg font-bold text-[#7A5C43]">完成關卡</div>
+          <div class="text-3xl font-black text-[#4A2C18] mt-1">7 / 7 關</div>
+        </div>
+        <div class="p-3 bg-white rounded-xl border-2 border-[#E2CEB1]">
+          <div class="text-lg font-bold text-[#7A5C43]">最終總分</div>
+          <div id="final-score" class="text-3xl font-black text-[#218C74] mt-1">420 分</div>
+        </div>
+        <div class="p-3 bg-white rounded-xl border-2 border-[#E2CEB1]">
+          <div class="text-lg font-bold text-[#7A5C43]">總共用時</div>
+          <div id="final-time" class="text-3xl font-black text-[#D14334] mt-1">02:30</div>
+        </div>
+      </div>
+
+      <button id="btn-play-again" class="btn-elderly btn-primary text-2xl md:text-3xl px-10 py-5 w-full sm:w-auto">
+        <span>🔄</span> 再玩一次 (Play Again)
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 香港懷舊找不同 - 遊戲核心邏輯與溫暖 2D 卡通繪圖引擎
+     * 特點：
+     * 1. 純前端單一 HTML 檔案，使用高精度 SVG 繪製溫暖 2D 卡通香港經典場景
+     * 2. 7 關漸進式難度：第 1 關 3 個不同，每關 +1，第 7 關 9 個不同
+     * 3. 內建 Web Audio API 溫和音效（無需外部音訊檔案）
+     * 4. 針對長者設計的大按鈕、清晰對比圈、防誤觸提示與無限時放鬆體驗
+     */
+
+    // --- 音效系統 (Web Audio API) ---
+    class SoundEffects {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, delay = 0, gainVal = 0.25) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playFound() {
+        // 清脆愉快的雙音階叮咚聲
+        this.playTone(523.25, 'sine', 0.25, 0, 0.3);     // C5
+        this.playTone(659.25, 'sine', 0.35, 0.1, 0.3);   // E5
+        this.playTone(783.99, 'triangle', 0.4, 0.2, 0.25); // G5
+      }
+
+      playMiss() {
+        // 溫和低沉的提示音（不刺耳）
+        this.playTone(220, 'sine', 0.2, 0, 0.15);
+      }
+
+      playHint() {
+        this.playTone(440, 'triangle', 0.2, 0, 0.2);
+        this.playTone(587.33, 'triangle', 0.3, 0.12, 0.2);
+      }
+
+      playLevelClear() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.35, idx * 0.12, 0.28);
+        });
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    // --- 7 個香港主題關卡資料庫（高難度細節版：豐富干擾物 + 微妙細節差異） ---
+    const LEVELS_DATA = [
+      // 第 1 關：3 個不同 - 維多利亞港與天星小輪（高難度版）
+      {
+        title: "第 1 關：維多利亞港與天星小輪",
+        diffCount: 3,
+        renderBase: () => `
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFE5B4"/>
+              <stop offset="60%" stop-color="#FFD194"/>
+              <stop offset="100%" stop-color="#FFB88C"/>
+            </linearGradient>
+            <linearGradient id="sea1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4EA8DE"/>
+              <stop offset="100%" stop-color="#277DA1"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="600" fill="url(#sky1)"/>
+          <!-- 太陽與雲朵干擾物 -->
+          <circle cx="670" cy="110" r="44" fill="#FF9F1C" stroke="#E76F51" stroke-width="4"/>
+          <circle cx="670" cy="110" r="32" fill="#FFBF69"/>
+          <g fill="#FFFDF7" stroke="#E2CEB1" stroke-width="3">
+            <circle cx="255" cy="125" r="24"/><circle cx="285" cy="115" r="30"/><circle cx="315" cy="125" r="22"/>
+            <circle cx="465" cy="95" r="18"/><circle cx="490" cy="88" r="22"/><circle cx="515" cy="95" r="16"/>
+          </g>
+          <!-- 遠方獅子山輪廓 -->
+          <path d="M0,340 Q150,240 320,310 Q460,210 620,290 Q720,250 800,320 L800,370 L0,370 Z" fill="#D4A373" opacity="0.65"/>
+          <!-- 密集高樓與大量窗戶干擾物 -->
+          <rect x="45" y="210" width="55" height="160" rx="6" fill="#E07A5F"/>
+          <rect x="58" y="230" width="10" height="14" fill="#FFF3B0"/><rect x="78" y="230" width="10" height="14" fill="#FFF3B0"/>
+          <rect x="58" y="260" width="10" height="14" fill="#FFF3B0"/><rect x="78" y="260" width="10" height="14" fill="#FFF3B0"/>
+          <rect x="115" y="160" width="65" height="210" rx="6" fill="#F2CC8F"/>
+          <rect x="128" y="180" width="12" height="16" fill="#E07A5F"/><rect x="152" y="180" width="12" height="16" fill="#E07A5F"/>
+          <rect x="128" y="215" width="12" height="16" fill="#E07A5F"/><rect x="152" y="215" width="12" height="16" fill="#E07A5F"/>
+          <rect x="195" y="220" width="55" height="150" rx="6" fill="#81B29A"/>
+          <rect x="550" y="185" width="60" height="185" rx="6" fill="#E07A5F"/>
+          <rect x="630" y="210" width="75" height="160" rx="6" fill="#F2CC8F"/>
+          <rect x="718" y="245" width="48" height="125" rx="6" fill="#81B29A"/>
+          <!-- 海水與波浪 -->
+          <rect y="365" width="800" height="235" fill="url(#sea1)"/>
+          <path d="M40,410 Q120,400 200,410 M480,420 Q580,410 680,420 M120,540 Q240,530 360,540 M520,530 Q620,520 720,530" stroke="#90E0EF" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <!-- 遠處小帆船干擾物 -->
+          <polygon points="110,360 135,360 122,325" fill="#E63946"/>
+          <path d="M100,360 L145,360 L138,372 L107,372 Z" fill="#4A2C18"/>
+          <!-- 天星小輪主體 -->
+          <g transform="translate(260, 350)">
+            <path d="M20,100 L280,100 L255,145 L45,145 Z" fill="#2B9348" stroke="#1B4332" stroke-width="4"/>
+            <path d="M25,100 L275,100 L270,115 L30,115 Z" fill="#FFFDF7"/>
+            <rect x="55" y="55" width="190" height="45" rx="10" fill="#FFFDF7" stroke="#1B4332" stroke-width="4"/>
+            <rect x="75" y="68" width="28" height="20" rx="4" fill="#4EA8DE"/>
+            <rect x="115" y="68" width="28" height="20" rx="4" fill="#4EA8DE"/>
+            <rect x="155" y="68" width="28" height="20" rx="4" fill="#4EA8DE"/>
+            <rect x="195" y="68" width="28" height="20" rx="4" fill="#4EA8DE"/>
+            <rect x="135" y="22" width="30" height="33" rx="4" fill="#F9C74F" stroke="#1B4332" stroke-width="4"/>
+            <rect x="135" y="22" width="30" height="10" fill="#2B9348"/>
+            <!-- 救生圈（保持一致作為干擾） -->
+            <circle cx="150" cy="125" r="18" fill="#E63946" stroke="#1B4332" stroke-width="3"/>
+            <circle cx="150" cy="125" r="7" fill="#FFFDF7" stroke="#1B4332" stroke-width="2"/>
+          </g>
+        `,
+        differences: [
+          {
+            id: "d1_antenna",
+            x: 18, y: 23, // (147/800, 140/600) 大廈頂部避雷針方向/高度微妙變化
+            render: (isDiff) => isDiff ? `
+              <line x1="147" y1="160" x2="147" y2="118" stroke="#4A2C18" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="147" cy="118" r="5" fill="#E63946"/>
+            ` : `
+              <line x1="147" y1="160" x2="147" y2="132" stroke="#4A2C18" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="147" cy="132" r="5" fill="#2A9D8F"/>
+            `
+          },
+          {
+            id: "d1_smoke",
+            x: 52, y: 58, // (415/800, 348/600) 煙囪飄出的煙圈數量微妙差異
+            render: (isDiff) => isDiff ? `
+              <circle cx="418" cy="356" r="7" fill="#FFFDF7" opacity="0.85"/>
+              <circle cx="432" cy="346" r="9" fill="#FFFDF7" opacity="0.85"/>
+            ` : `
+              <circle cx="418" cy="356" r="7" fill="#FFFDF7" opacity="0.85"/>
+              <circle cx="432" cy="346" r="9" fill="#FFFDF7" opacity="0.85"/>
+              <circle cx="448" cy="336" r="11" fill="#FFFDF7" opacity="0.85"/>
+            `
+          },
+          {
+            id: "d1_porthole",
+            x: 61, y: 80, // (488/800, 478/600) 船身最右側圓形舷窗少了一個
+            render: (isDiff) => isDiff ? `
+              <circle cx="330" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+              <circle cx="360" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+              <circle cx="460" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+            ` : `
+              <circle cx="330" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+              <circle cx="360" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+              <circle cx="460" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+              <circle cx="488" cy="476" r="7" fill="#FFF3B0" stroke="#1B4332" stroke-width="2"/>
+            `
+          }
+        ]
+      },
+
+      // 第 2 關：4 個不同 - 經典港式茶餐廳（高難度版）
+      {
+        title: "第 2 關：經典港式茶餐廳",
+        diffCount: 4,
+        renderBase: () => `
+          <rect width="800" height="430" fill="#FFF3D6"/>
+          <path d="M0,120 H800 M0,240 H800 M0,360 H800 M200,0 V430 M400,0 V430 M600,0 V430" stroke="#F0D9B5" stroke-width="3"/>
+          <!-- 懷舊卡位沙發 -->
+          <rect x="40" y="230" width="130" height="210" rx="18" fill="#D9534F" stroke="#7A2826" stroke-width="4"/>
+          <rect x="630" y="230" width="130" height="210" rx="18" fill="#D9534F" stroke="#7A2826" stroke-width="4"/>
+          <!-- 時鐘與掛牆風扇作為背景干擾物 -->
+          <circle cx="130" cy="110" r="46" fill="#FFFFFF" stroke="#8C5A32" stroke-width="6"/>
+          <line x1="130" y1="110" x2="130" y2="80" stroke="#2C221E" stroke-width="5" stroke-linecap="round"/>
+          <line x1="130" y1="110" x2="158" y2="110" stroke="#D14334" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="670" cy="110" r="45" fill="#FFD166" stroke="#E07A5F" stroke-width="5"/>
+          <circle cx="670" cy="110" r="14" fill="#E07A5F"/>
+          <!-- 餐桌與地板 -->
+          <rect x="150" y="380" width="500" height="35" rx="10" fill="#F4E3C1" stroke="#8C5A32" stroke-width="4"/>
+          <rect x="230" y="415" width="35" height="185" fill="#8C5A32"/>
+          <rect x="535" y="415" width="35" height="185" fill="#8C5A32"/>
+          <rect y="430" width="800" height="170" fill="#E6CCB2"/>
+          <!-- 餐牌木框 -->
+          <rect x="275" y="45" width="250" height="135" rx="12" fill="#3D5A45" stroke="#8C5A32" stroke-width="8"/>
+          <text x="400" y="95" font-size="28" font-weight="bold" fill="#FFE8A3" text-anchor="middle">今日精選套餐</text>
+          <text x="400" y="135" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">菠蘿油・絲襪奶茶</text>
+          <!-- 碟子與菠蘿油 -->
+          <ellipse cx="310" cy="375" rx="75" ry="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+          <path d="M265,365 Q310,305 355,365 Z" fill="#E09F3E" stroke="#9E5A14" stroke-width="3"/>
+          <rect x="292" y="322" width="36" height="12" rx="3" fill="#FFF3B0" stroke="#D4A373" stroke-width="2"/>
+          <!-- 黑白淡奶杯 -->
+          <rect x="480" y="315" width="48" height="60" rx="8" fill="#FFFFFF" stroke="#2C221E" stroke-width="3"/>
+          <rect x="484" y="325" width="40" height="42" fill="#C68B59"/>
+          <path d="M528,325 Q545,325 545,342 Q545,358 528,358" stroke="#2C221E" stroke-width="5" fill="none"/>
+        `,
+        differences: [
+          {
+            id: "d2_price_tag",
+            x: 61, y: 26, // (490/800, 158/600) 餐牌右下角價錢牌 $38 vs $36
+            render: (isDiff) => isDiff ? `
+              <text x="488" y="164" font-size="18" font-weight="bold" fill="#FFD166" text-anchor="middle">$36</text>
+            ` : `
+              <text x="488" y="164" font-size="18" font-weight="bold" fill="#FFD166" text-anchor="middle">$38</text>
+            `
+          },
+          {
+            id: "d2_pineapple_grid",
+            x: 39, y: 58, // (310/800, 348/600) 菠蘿包酥皮格紋線條方向不同
+            render: (isDiff) => isDiff ? `
+              <path d="M280,350 L340,350 M295,338 L325,338 M290,336 L305,362 M330,336 L315,362" stroke="#FFF3B0" stroke-width="3"/>
+            ` : `
+              <path d="M280,350 L340,350 M295,338 L325,338 M305,336 L290,362 M315,336 L330,362" stroke="#FFF3B0" stroke-width="3"/>
+            `
+          },
+          {
+            id: "d2_sugar_jar",
+            x: 74, y: 59, // (592/800, 355/600) 枱角糖罐匙羹長度/露出與否
+            render: (isDiff) => isDiff ? `
+              <rect x="575" y="342" width="32" height="36" rx="6" fill="#E0FBFC" stroke="#457B9D" stroke-width="3"/>
+              <rect x="572" y="336" width="38" height="8" rx="3" fill="#D14334"/>
+            ` : `
+              <rect x="575" y="342" width="32" height="36" rx="6" fill="#E0FBFC" stroke="#457B9D" stroke-width="3"/>
+              <rect x="572" y="336" width="38" height="8" rx="3" fill="#D14334"/>
+              <line x1="596" y1="336" x2="608" y2="318" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            `
+          },
+          {
+            id: "d2_tile_crack",
+            x: 24, y: 40, // (192/800, 240/600) 牆壁瓷磚十字交叉點多了一顆小螺絲釘
+            render: (isDiff) => isDiff ? `
+              <circle cx="200" cy="240" r="6" fill="#8C5A32"/>
+            ` : `
+              <circle cx="200" cy="240" r="2" fill="#E0C39C"/>
+            `
+          }
+        ]
+      },
+
+      // 第 3 關：5 個不同 - 灣仔叮叮電車街景（高難度版）
+      {
+        title: "第 3 關：灣仔叮叮電車街景",
+        diffCount: 5,
+        renderBase: () => `
+          <rect width="800" height="450" fill="#FCEADE"/>
+          <rect x="40" y="70" width="220" height="380" fill="#F4A261" stroke="#8C4A27" stroke-width="4"/>
+          <rect x="540" y="90" width="220" height="360" fill="#E9C46A" stroke="#8C4A27" stroke-width="4"/>
+          <!-- 唐樓窗戶干擾物 -->
+          <rect x="75" y="230" width="55" height="75" rx="6" fill="#FFE8A3" stroke="#8C4A27" stroke-width="3"/>
+          <rect x="165" y="230" width="55" height="75" rx="6" fill="#FFE8A3" stroke="#8C4A27" stroke-width="3"/>
+          <rect x="575" y="250" width="55" height="75" rx="6" fill="#FFE8A3" stroke="#8C4A27" stroke-width="3"/>
+          <rect x="665" y="250" width="55" height="75" rx="6" fill="#FFE8A3" stroke="#8C4A27" stroke-width="3"/>
+          <!-- 招牌干擾物 -->
+          <rect x="75" y="125" width="150" height="60" rx="10" fill="#D14334" stroke="#FFF" stroke-width="4"/>
+          <text x="150" y="165" font-size="30" font-weight="bold" fill="#FFE8A3" text-anchor="middle">廿四味涼茶</text>
+          <circle cx="650" cy="180" r="45" fill="#E63946" stroke="#FFF" stroke-width="4"/>
+          <text x="650" y="190" font-size="28" font-weight="bold" fill="#FFF" text-anchor="middle">餅家</text>
+          <!-- 馬路與路軌 -->
+          <rect y="450" width="800" height="150" fill="#6D6875"/>
+          <line x1="0" y1="515" x2="800" y2="515" stroke="#B5838D" stroke-width="5"/>
+          <line x1="0" y1="540" x2="800" y2="540" stroke="#B5838D" stroke-width="5"/>
+          <!-- 雙層叮叮電車 -->
+          <g transform="translate(275, 165)">
+            <path d="M125,0 L100,-35 L150,-35 Z" fill="none" stroke="#2C221E" stroke-width="4"/>
+            <line x1="0" y1="-35" x2="250" y2="-35" stroke="#2C221E" stroke-width="3"/>
+            <rect x="20" y="0" width="210" height="310" rx="22" fill="#2A9D8F" stroke="#1D3557" stroke-width="5"/>
+            <rect x="20" y="140" width="210" height="22" fill="#F4A261"/>
+            <rect x="40" y="25" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="101" y="25" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="162" y="25" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="40" y="180" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="101" y="180" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="162" y="180" width="48" height="75" rx="8" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            <rect x="70" y="97" width="110" height="32" rx="6" fill="#1D3557"/>
+            <text x="125" y="121" font-size="20" font-weight="bold" fill="#FFFFFF" text-anchor="middle">堅尼地城</text>
+            <circle cx="125" cy="280" r="20" fill="#FFBE0B" stroke="#1D3557" stroke-width="4"/>
+          </g>
+        `,
+        differences: [
+          {
+            id: "d3_window_bar",
+            x: 13, y: 45, // (102/800, 268/600) 左邊唐樓窗戶防盜鐵枝數量（2條 vs 3條）
+            render: (isDiff) => isDiff ? `
+              <line x1="93" y1="230" x2="93" y2="305" stroke="#8C4A27" stroke-width="3"/>
+              <line x1="112" y1="230" x2="112" y2="305" stroke="#8C4A27" stroke-width="3"/>
+            ` : `
+              <line x1="89" y1="230" x2="89" y2="305" stroke="#8C4A27" stroke-width="3"/>
+              <line x1="102" y1="230" x2="102" y2="305" stroke="#8C4A27" stroke-width="3"/>
+              <line x1="116" y1="230" x2="116" y2="305" stroke="#8C4A27" stroke-width="3"/>
+            `
+          },
+          {
+            id: "d3_tram_num",
+            x: 50, y: 52, // (400/800, 316/600) 電車中間腰線路線號碼 120 vs 128
+            render: (isDiff) => isDiff ? `
+              <text x="400" y="322" font-size="18" font-weight="bold" fill="#1D3557" text-anchor="middle">128</text>
+            ` : `
+              <text x="400" y="322" font-size="18" font-weight="bold" fill="#1D3557" text-anchor="middle">120</text>
+            `
+          },
+          {
+            id: "d3_side_mirror",
+            x: 35, y: 57, // (282/800, 342/600) 電車左側倒後鏡形狀（圓形 vs 方形）
+            render: (isDiff) => isDiff ? `
+              <line x1="295" y1="342" x2="276" y2="342" stroke="#1D3557" stroke-width="4"/>
+              <rect x="266" y="330" width="12" height="24" rx="3" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            ` : `
+              <line x1="295" y1="342" x2="276" y2="342" stroke="#1D3557" stroke-width="4"/>
+              <circle cx="272" cy="342" r="10" fill="#E0FBFC" stroke="#1D3557" stroke-width="3"/>
+            `
+          },
+          {
+            id: "d3_pavement_line",
+            x: 82, y: 88, // (655/800, 528/600) 路軌右邊枕木螺栓少一粒
+            render: (isDiff) => isDiff ? `
+              <circle cx="620" cy="528" r="5" fill="#F4A261"/>
+              <circle cx="690" cy="528" r="5" fill="#F4A261"/>
+            ` : `
+              <circle cx="620" cy="528" r="5" fill="#F4A261"/>
+              <circle cx="655" cy="528" r="5" fill="#F4A261"/>
+              <circle cx="690" cy="528" r="5" fill="#F4A261"/>
+            `
+          },
+          {
+            id: "d3_ac_unit",
+            x: 87, y: 47, // (692/800, 285/600) 右邊唐樓冷氣機散熱扇葉方向
+            render: (isDiff) => isDiff ? `
+              <rect x="672" y="268" width="40" height="34" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+              <circle cx="692" cy="285" r="11" fill="#64748B"/>
+              <line x1="684" y1="277" x2="700" y2="293" stroke="#FFF" stroke-width="2"/>
+            ` : `
+              <rect x="672" y="268" width="40" height="34" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+              <circle cx="692" cy="285" r="11" fill="#64748B"/>
+              <line x1="700" y1="277" x2="684" y2="293" stroke="#FFF" stroke-width="2"/>
+            `
+          }
+        ]
+      },
+
+      // 第 4 關：6 個不同 - 酒樓一盅兩件飲茶（高難度版）
+      {
+        title: "第 4 關：酒樓一盅兩件飲茶",
+        diffCount: 6,
+        renderBase: () => `
+          <rect width="800" height="600" fill="#FDEBD0"/>
+          <circle cx="400" cy="330" r="245" fill="#FFFFFF" stroke="#D4A373" stroke-width="8"/>
+          <circle cx="400" cy="330" r="135" fill="#FAF0CA" stroke="#E09F3E" stroke-width="4"/>
+          <!-- 中間大茶壺 -->
+          <ellipse cx="400" cy="335" rx="48" ry="42" fill="#BC4749" stroke="#590D22" stroke-width="4"/>
+          <path d="M445,325 Q475,305 470,340 Q465,355 442,350" fill="none" stroke="#590D22" stroke-width="7"/>
+          <path d="M355,335 L325,310" stroke="#BC4749" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="400" cy="290" r="12" fill="#F2E8CF" stroke="#590D22" stroke-width="3"/>
+          <!-- 蝦餃籠 -->
+          <circle cx="270" cy="205" r="52" fill="#E6CCB2" stroke="#8C5A32" stroke-width="5"/>
+          <ellipse cx="252" cy="195" rx="16" ry="12" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+          <ellipse cx="288" cy="195" rx="16" ry="12" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+          <ellipse cx="270" cy="222" rx="16" ry="12" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+          <!-- 燒賣籠 -->
+          <circle cx="530" cy="205" r="52" fill="#E6CCB2" stroke="#8C5A32" stroke-width="5"/>
+          <circle cx="515" cy="195" r="15" fill="#F9C74F" stroke="#B5651D" stroke-width="3"/>
+          <circle cx="515" cy="195" r="5" fill="#E63946"/>
+          <circle cx="548" cy="195" r="15" fill="#F9C74F" stroke="#B5651D" stroke-width="3"/>
+          <circle cx="548" cy="195" r="5" fill="#E63946"/>
+          <circle cx="530" cy="222" r="15" fill="#F9C74F" stroke="#B5651D" stroke-width="3"/>
+          <circle cx="530" cy="222" r="5" fill="#E63946"/>
+          <!-- 蛋撻碟 -->
+          <circle cx="225" cy="380" r="50" fill="#A8DADC" stroke="#457B9D" stroke-width="4"/>
+          <circle cx="210" cy="380" r="18" fill="#FFB703" stroke="#B5651D" stroke-width="4"/>
+          <circle cx="242" cy="380" r="18" fill="#FFB703" stroke="#B5651D" stroke-width="4"/>
+          <!-- 筷子 -->
+          <line x1="535" y1="340" x2="615" y2="415" stroke="#9B2226" stroke-width="8" stroke-linecap="round"/>
+          <line x1="548" y1="330" x2="625" y2="405" stroke="#9B2226" stroke-width="8" stroke-linecap="round"/>
+          <!-- 茶杯 -->
+          <circle cx="400" cy="470" r="34" fill="#FFFFFF" stroke="#8C5A32" stroke-width="4"/>
+          <circle cx="400" cy="470" r="24" fill="#7F4F24"/>
+        `,
+        differences: [
+          {
+            id: "d4_hargow_pleat",
+            x: 34, y: 37, // (270/800, 222/600) 下面那粒蝦餃摺紋方向不同
+            render: (isDiff) => isDiff ? `
+              <path d="M262,216 L266,227 M274,216 L278,227" stroke="#E07A5F" stroke-width="2.5"/>
+            ` : `
+              <path d="M266,216 L262,227 M278,216 L274,227" stroke="#E07A5F" stroke-width="2.5"/>
+            `
+          },
+          {
+            id: "d4_teapot_pattern",
+            x: 50, y: 56, // (400/800, 338/600) 茶壺中間小花紋顏色（金黃 vs 粉紅）
+            render: (isDiff) => isDiff ? `
+              <circle cx="400" cy="338" r="11" fill="#FF70A6"/>
+            ` : `
+              <circle cx="400" cy="338" r="11" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d4_eggtart_bake",
+            x: 30, y: 63, // (242/800, 380/600) 右邊蛋撻焦糖點數量（1點 vs 3點）
+            render: (isDiff) => isDiff ? `
+              <circle cx="242" cy="380" r="4" fill="#9E2A2B"/>
+            ` : `
+              <circle cx="238" cy="376" r="3" fill="#9E2A2B"/>
+              <circle cx="247" cy="378" r="3" fill="#9E2A2B"/>
+              <circle cx="241" cy="385" r="3" fill="#9E2A2B"/>
+            `
+          },
+          {
+            id: "d4_chopstick_tip",
+            x: 68, y: 56, // (542/800, 335/600) 筷子頂端金邊少了一圈
+            render: (isDiff) => isDiff ? `
+              <circle cx="537" cy="342" r="4" fill="#FFBE0B"/>
+            ` : `
+              <circle cx="537" cy="342" r="4" fill="#FFBE0B"/>
+              <circle cx="550" cy="332" r="4" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d4_cup_ear",
+            x: 54, y: 78, // (436/800, 470/600) 茶杯右側小杯耳方向/有無
+            render: (isDiff) => isDiff ? `
+              <path d="M366,462 Q354,470 366,478" fill="none" stroke="#8C5A32" stroke-width="5"/>
+            ` : `
+              <path d="M434,462 Q446,470 434,478" fill="none" stroke="#8C5A32" stroke-width="5"/>
+            `
+          },
+          {
+            id: "d4_card_stamp",
+            x: 86, y: 18, // (690/800, 110/600) 點心紙右下角紅印形狀（圓形 vs 方形）
+            render: (isDiff) => isDiff ? `
+              <rect x="645" y="55" width="90" height="115" rx="8" fill="#FFFDF7" stroke="#8C5A32" stroke-width="4"/>
+              <circle cx="675" cy="90" r="9" fill="#E63946"/>
+              <rect x="696" y="121" width="18" height="18" rx="3" fill="#E63946"/>
+            ` : `
+              <rect x="645" y="55" width="90" height="115" rx="8" fill="#FFFDF7" stroke="#8C5A32" stroke-width="4"/>
+              <circle cx="675" cy="90" r="9" fill="#E63946"/>
+              <circle cx="705" cy="130" r="9" fill="#E63946"/>
+            `
+          }
+        ]
+      },
+
+      // 第 5 關：7 個不同 - 太平山頂纜車與凌霄閣（高難度版）
+      {
+        title: "第 5 關：太平山頂纜車與凌霄閣",
+        diffCount: 7,
+        renderBase: () => `
+          <rect width="800" height="600" fill="#D8F3DC"/>
+          <path d="M0,180 L800,480 L800,600 L0,600 Z" fill="#52B788"/>
+          <path d="M0,260 L800,560 L800,600 L0,600 Z" fill="#40916C"/>
+          <!-- 白雲干擾物 -->
+          <g fill="#FFFFFF" stroke="#95D5B2" stroke-width="3">
+            <circle cx="140" cy="115" r="24"/><circle cx="170" cy="105" r="28"/><circle cx="195" cy="115" r="22"/>
+          </g>
+          <!-- 山頂凌霄閣 -->
+          <g transform="translate(490, 75)">
+            <rect x="55" y="80" width="130" height="110" fill="#B5838D" stroke="#4A2C18" stroke-width="4"/>
+            <path d="M10,20 L230,20 L195,85 L45,85 Z" fill="#E07A5F" stroke="#4A2C18" stroke-width="4"/>
+            <rect x="75" y="105" width="35" height="45" fill="#E0FBFC"/>
+            <rect x="130" y="105" width="35" height="45" fill="#E0FBFC"/>
+          </g>
+          <!-- 纜車斜坡路軌 -->
+          <line x1="60" y1="360" x2="540" y2="540" stroke="#4A2C18" stroke-width="10"/>
+          <line x1="60" y1="385" x2="540" y2="565" stroke="#4A2C18" stroke-width="10"/>
+          <!-- 經典酒紅色山頂纜車 -->
+          <g transform="translate(260, 360) rotate(20)">
+            <rect x="0" y="0" width="210" height="85" rx="16" fill="#9B2226" stroke="#2C221E" stroke-width="4"/>
+            <rect x="14" y="15" width="40" height="32" rx="6" fill="#FFF3B0"/>
+            <rect x="62" y="15" width="40" height="32" rx="6" fill="#FFF3B0"/>
+            <rect x="110" y="15" width="40" height="32" rx="6" fill="#FFF3B0"/>
+            <rect x="158" y="15" width="40" height="32" rx="6" fill="#FFF3B0"/>
+          </g>
+          <!-- 路燈干擾物 -->
+          <rect x="686" y="370" width="8" height="75" fill="#2C221E"/>
+          <circle cx="690" cy="365" r="18" fill="#FFBE0B" stroke="#E07A5F" stroke-width="3"/>
+        `,
+        differences: [
+          {
+            id: "d5_peak_rail",
+            x: 76, y: 14, // (610/800, 84/600) 凌霄閣天台欄杆豎線數量（4條 vs 6條）
+            render: (isDiff) => isDiff ? `
+              <line x1="530" y1="84" x2="690" y2="84" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="550" y1="84" x2="550" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="590" y1="84" x2="590" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="630" y1="84" x2="630" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="670" y1="84" x2="670" y2="95" stroke="#4A2C18" stroke-width="3"/>
+            ` : `
+              <line x1="530" y1="84" x2="690" y2="84" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="545" y1="84" x2="545" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="572" y1="84" x2="572" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="598" y1="84" x2="598" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="624" y1="84" x2="624" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="650" y1="84" x2="650" y2="95" stroke="#4A2C18" stroke-width="3"/>
+              <line x1="676" y1="84" x2="676" y2="95" stroke="#4A2C18" stroke-width="3"/>
+            `
+          },
+          {
+            id: "d5_tree_fruit",
+            x: 15, y: 50, // (120/800, 300/600) 左邊大樹上面果子顏色（紅果 vs 橙果）
+            render: (isDiff) => isDiff ? `
+              <circle cx="120" cy="295" r="45" fill="#2D6A4F"/>
+              <circle cx="105" cy="285" r="7" fill="#FFBE0B"/>
+              <circle cx="135" cy="292" r="7" fill="#FFBE0B"/>
+            ` : `
+              <circle cx="120" cy="295" r="45" fill="#2D6A4F"/>
+              <circle cx="105" cy="285" r="7" fill="#E63946"/>
+              <circle cx="135" cy="292" r="7" fill="#E63946"/>
+            `
+          },
+          {
+            id: "d5_tram_stripe",
+            x: 42, y: 71, // (335/800, 428/600) 纜車車身金色腰線中間斷開一小格
+            render: (isDiff) => isDiff ? `
+              <line x1="255" y1="412" x2="322" y2="436" stroke="#FFBE0B" stroke-width="5"/>
+              <line x1="352" y1="447" x2="432" y2="476" stroke="#FFBE0B" stroke-width="5"/>
+            ` : `
+              <line x1="255" y1="412" x2="432" y2="476" stroke="#FFBE0B" stroke-width="5"/>
+            `
+          },
+          {
+            id: "d5_tram_wheel",
+            x: 51, y: 80, // (408/800, 480/600) 纜車底部右車輪位置微調/顏色變化
+            render: (isDiff) => isDiff ? `
+              <circle cx="285" cy="442" r="11" fill="#2C221E"/>
+              <circle cx="408" cy="486" r="11" fill="#E07A5F"/>
+            ` : `
+              <circle cx="285" cy="442" r="11" fill="#2C221E"/>
+              <circle cx="408" cy="486" r="11" fill="#2C221E"/>
+            `
+          },
+          {
+            id: "d5_stone_grass",
+            x: 22, y: 85, // (175/800, 510/600) 石頭旁邊小草葉片數量（2片 vs 3片）
+            render: (isDiff) => isDiff ? `
+              <ellipse cx="175" cy="510" rx="26" ry="16" fill="#ADB5BD" stroke="#495057" stroke-width="3"/>
+              <path d="M148,518 L140,502 M152,518 L152,498" stroke="#1B4332" stroke-width="3" stroke-linecap="round"/>
+            ` : `
+              <ellipse cx="175" cy="510" rx="26" ry="16" fill="#ADB5BD" stroke="#495057" stroke-width="3"/>
+              <path d="M148,518 L140,502 M152,518 L152,498 M156,518 L164,504" stroke="#1B4332" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            id: "d5_bird_wing",
+            x: 42, y: 24, // (335/800, 145/600) 天空小鳥翅膀向上飛 vs 向下飛
+            render: (isDiff) => isDiff ? `
+              <circle cx="335" cy="145" r="16" fill="#FFB703" stroke="#4A2C18" stroke-width="3"/>
+              <polygon points="350,142 362,146 350,150" fill="#E63946"/>
+              <path d="M326,144 Q332,162 340,146" fill="#FB8500"/>
+            ` : `
+              <circle cx="335" cy="145" r="16" fill="#FFB703" stroke="#4A2C18" stroke-width="3"/>
+              <polygon points="350,142 362,146 350,150" fill="#E63946"/>
+              <path d="M326,144 Q332,126 340,142" fill="#FB8500"/>
+            `
+          },
+          {
+            id: "d5_track_tie",
+            x: 14, y: 66, // (112/800, 396/600) 路軌最左端少了一根枕木
+            render: (isDiff) => isDiff ? `
+              <line x1="165" y1="400" x2="155" y2="425" stroke="#4A2C18" stroke-width="6"/>
+            ` : `
+              <line x1="115" y1="382" x2="105" y2="407" stroke="#4A2C18" stroke-width="6"/>
+              <line x1="165" y1="400" x2="155" y2="425" stroke="#4A2C18" stroke-width="6"/>
+            `
+          }
+        ]
+      },
+
+      // 第 6 關：8 個不同 - 油麻地懷舊水果攤（高難度版）
+      {
+        title: "第 6 關：油麻地懷舊水果攤",
+        diffCount: 8,
+        renderBase: () => `
+          <rect width="800" height="600" fill="#FFF1D0"/>
+          <path d="M40,120 L760,120 L790,210 L10,210 Z" fill="#E63946" stroke="#7A2826" stroke-width="4"/>
+          <path d="M135,120 L125,210 M265,120 L265,210 M395,120 L395,210 M525,120 L525,210 M655,120 L665,210" stroke="#FFFDF7" stroke-width="18"/>
+          <rect x="260" y="35" width="280" height="65" rx="12" fill="#F4A261" stroke="#FFF" stroke-width="4"/>
+          <text x="400" y="78" font-size="32" font-weight="bold" fill="#4A2C18" text-anchor="middle">新鮮靚果欄</text>
+          <!-- 木頭攤位台 -->
+          <rect x="60" y="370" width="680" height="190" rx="12" fill="#B07D62" stroke="#5C3A21" stroke-width="5"/>
+          <rect x="95" y="410" width="610" height="110" rx="8" fill="#D4A373"/>
+          <!-- 水果陳列基礎 -->
+          <circle cx="175" cy="325" r="46" fill="#2B9348" stroke="#1B4332" stroke-width="4"/>
+          <path d="M300,305 Q335,370 375,315 Q340,340 300,305 Z" fill="#FFBE0B" stroke="#B5651D" stroke-width="4"/>
+          <path d="M305,320 Q340,385 380,330 Q345,355 305,320 Z" fill="#FFD166" stroke="#B5651D" stroke-width="4"/>
+          <circle cx="470" cy="340" r="24" fill="#FB8500" stroke="#9E2A2B" stroke-width="3"/>
+          <circle cx="512" cy="340" r="24" fill="#FB8500" stroke="#9E2A2B" stroke-width="3"/>
+          <circle cx="491" cy="306" r="24" fill="#FB8500" stroke="#9E2A2B" stroke-width="3"/>
+          <rect x="615" y="315" width="50" height="50" rx="8" fill="#2A9D8F" stroke="#2C221E" stroke-width="3"/>
+          <circle cx="640" cy="340" r="16" fill="#FFF"/>
+          <path d="M605,300 L675,300" stroke="#2C221E" stroke-width="6" stroke-linecap="round"/>
+          <rect x="368" y="436" width="64" height="64" rx="8" fill="#D14334" stroke="#FFD166" stroke-width="4"/>
+          <text x="400" y="480" font-size="34" font-weight="bold" fill="#FFD166" text-anchor="middle">福</text>
+          <rect x="565" y="440" width="90" height="52" rx="10" fill="#8C5A32"/>
+        `,
+        differences: [
+          {
+            id: "d6_awning_scallop",
+            x: 16, y: 35, // (125/800, 210/600) 遮陽篷左邊垂下小流蘇球少一粒
+            render: (isDiff) => isDiff ? `
+              <circle cx="265" cy="214" r="8" fill="#FFBE0B"/>
+              <circle cx="395" cy="214" r="8" fill="#FFBE0B"/>
+              <circle cx="525" cy="214" r="8" fill="#FFBE0B"/>
+            ` : `
+              <circle cx="125" cy="214" r="8" fill="#FFBE0B"/>
+              <circle cx="265" cy="214" r="8" fill="#FFBE0B"/>
+              <circle cx="395" cy="214" r="8" fill="#FFBE0B"/>
+              <circle cx="525" cy="214" r="8" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d6_melon_stripe",
+            x: 22, y: 54, // (175/800, 325/600) 西瓜中間直條紋有無
+            render: (isDiff) => isDiff ? `
+              <path d="M175,279 Q155,325 175,371 M175,279 Q195,325 175,371" stroke="#1B4332" stroke-width="4" fill="none"/>
+            ` : `
+              <path d="M175,279 Q155,325 175,371 M175,279 L175,371 M175,279 Q195,325 175,371" stroke="#1B4332" stroke-width="4" fill="none"/>
+            `
+          },
+          {
+            id: "d6_banana_stem",
+            x: 38, y: 51, // (302/800, 308/600) 香蕉蒂頭啡色小柄方向
+            render: (isDiff) => isDiff ? `
+              <rect x="292" y="302" width="12" height="10" rx="2" fill="#5C3A21"/>
+            ` : `
+              <rect x="296" y="294" width="10" height="14" rx="2" fill="#5C3A21"/>
+            `
+          },
+          {
+            id: "d6_orange_leaf",
+            x: 61, y: 46, // (491/800, 278/600) 頂層大柑桔綠葉片朝左 vs 朝右
+            render: (isDiff) => isDiff ? `
+              <ellipse cx="482" cy="278" rx="12" ry="6" transform="rotate(-25 482 278)" fill="#2B9348"/>
+            ` : `
+              <ellipse cx="500" cy="278" rx="12" ry="6" transform="rotate(25 500 278)" fill="#2B9348"/>
+            `
+          },
+          {
+            id: "d6_scale_needle",
+            x: 80, y: 56, // (640/800, 338/600) 磅秤指針指向右上方 vs 左上方
+            render: (isDiff) => isDiff ? `
+              <line x1="640" y1="340" x2="630" y2="330" stroke="#E63946" stroke-width="3" stroke-linecap="round"/>
+            ` : `
+              <line x1="640" y1="340" x2="650" y2="330" stroke="#E63946" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            id: "d6_price_num",
+            x: 24, y: 78, // (190/800, 468/600) 價錢牌 $18 vs $16
+            render: (isDiff) => isDiff ? `
+              <rect x="145" y="438" width="90" height="55" rx="8" fill="#FFF3B0" stroke="#D14334" stroke-width="4"/>
+              <text x="190" y="476" font-size="28" font-weight="bold" fill="#D14334" text-anchor="middle">$16</text>
+            ` : `
+              <rect x="145" y="438" width="90" height="55" rx="8" fill="#FFF3B0" stroke="#D14334" stroke-width="4"/>
+              <text x="190" y="476" font-size="28" font-weight="bold" fill="#D14334" text-anchor="middle">$18</text>
+            `
+          },
+          {
+            id: "d6_fu_corner",
+            x: 54, y: 73, // (432/800, 438/600) 「福」字貼紙右上角金色鉚釘少一粒
+            render: (isDiff) => isDiff ? `
+              <circle cx="374" cy="442" r="4" fill="#FFBE0B"/>
+              <circle cx="374" cy="494" r="4" fill="#FFBE0B"/>
+              <circle cx="426" cy="494" r="4" fill="#FFBE0B"/>
+            ` : `
+              <circle cx="374" cy="442" r="4" fill="#FFBE0B"/>
+              <circle cx="426" cy="442" r="4" fill="#FFBE0B"/>
+              <circle cx="374" cy="494" r="4" fill="#FFBE0B"/>
+              <circle cx="426" cy="494" r="4" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d6_basket_weave",
+            x: 76, y: 78, // (610/800, 466/600) 竹籃編織橫線（1條 vs 2條）
+            render: (isDiff) => isDiff ? `
+              <line x1="565" y1="466" x2="655" y2="466" stroke="#D4A373" stroke-width="3"/>
+            ` : `
+              <line x1="565" y1="458" x2="655" y2="458" stroke="#D4A373" stroke-width="3"/>
+              <line x1="565" y1="474" x2="655" y2="474" stroke="#D4A373" stroke-width="3"/>
+            `
+          }
+        ]
+      },
+
+      // 第 7 關：9 個不同 - 廟街中秋燈籠夜（終極高難度版）
+      {
+        title: "第 7 關（最終關）：廟街中秋燈籠夜",
+        diffCount: 9,
+        renderBase: () => `
+          <rect width="800" height="600" fill="#264653"/>
+          <rect x="35" y="60" width="55" height="540" fill="#D14334" stroke="#F4A261" stroke-width="4"/>
+          <rect x="710" y="60" width="55" height="540" fill="#D14334" stroke="#F4A261" stroke-width="4"/>
+          <rect x="20" y="35" width="760" height="75" rx="14" fill="#9B2226" stroke="#FFBE0B" stroke-width="5"/>
+          <text x="400" y="85" font-size="36" font-weight="bold" fill="#FFBE0B" text-anchor="middle">廟街中秋花燈會</text>
+          <path d="M90,150 Q400,230 710,150" stroke="#FFBE0B" stroke-width="5" fill="none"/>
+          <path d="M90,320 Q400,400 710,320" stroke="#FFBE0B" stroke-width="5" fill="none"/>
+          <rect y="520" width="800" height="80" fill="#4A4E69"/>
+          <!-- 月亮與燈籠基礎 -->
+          <circle cx="400" cy="155" r="42" fill="#FFF3B0" stroke="#FFBE0B" stroke-width="4"/>
+          <ellipse cx="190" cy="200" rx="34" ry="42" fill="#E63946" stroke="#FFF" stroke-width="3"/>
+          <line x1="190" y1="242" x2="190" y2="270" stroke="#FFBE0B" stroke-width="5"/>
+          <ellipse cx="610" cy="200" rx="34" ry="42" fill="#2A9D8F" stroke="#FFF" stroke-width="3"/>
+          <line x1="610" y1="242" x2="610" y2="270" stroke="#FFBE0B" stroke-width="5"/>
+          <circle cx="210" cy="365" r="36" fill="#F4A261" stroke="#FFF" stroke-width="3"/>
+          <circle cx="400" cy="385" r="44" fill="#E63946" stroke="#FFBE0B" stroke-width="4"/>
+          <text x="400" y="398" font-size="34" font-weight="bold" fill="#FFBE0B" text-anchor="middle">圓</text>
+          <circle cx="590" cy="365" r="36" fill="#4EA8DE" stroke="#FFF" stroke-width="3"/>
+          <line x1="590" y1="401" x2="590" y2="440" stroke="#FFBE0B" stroke-width="6"/>
+        `,
+        differences: [
+          {
+            id: "d7_pillar_ring",
+            x: 8, y: 24, // (62/800, 145/600) 左紅柱金色裝飾環（1條 vs 2條）
+            render: (isDiff) => isDiff ? `
+              <rect x="35" y="140" width="55" height="8" fill="#FFBE0B"/>
+            ` : `
+              <rect x="35" y="135" width="55" height="6" fill="#FFBE0B"/>
+              <rect x="35" y="150" width="55" height="6" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d7_moon_rabbit_ear",
+            x: 50, y: 25, // (400/800, 150/600) 月亮裡玉兔耳朵直立 vs 垂下一隻
+            render: (isDiff) => isDiff ? `
+              <circle cx="400" cy="162" r="11" fill="#F4A261"/>
+              <ellipse cx="395" cy="145" rx="3.5" ry="11" fill="#F4A261"/>
+              <ellipse cx="408" cy="150" rx="10" ry="3.5" transform="rotate(25 408 150)" fill="#F4A261"/>
+            ` : `
+              <circle cx="400" cy="162" r="11" fill="#F4A261"/>
+              <ellipse cx="395" cy="145" rx="3.5" ry="11" fill="#F4A261"/>
+              <ellipse cx="405" cy="145" rx="3.5" ry="11" fill="#F4A261"/>
+            `
+          },
+          {
+            id: "d7_lan1_rib",
+            x: 24, y: 33, // (190/800, 200/600) 左上紅燈籠金色骨架線有無
+            render: (isDiff) => isDiff ? `
+              <ellipse cx="190" cy="200" rx="16" ry="42" fill="none" stroke="#FFBE0B" stroke-width="2.5"/>
+            ` : `
+              <line x1="190" y1="158" x2="190" y2="242" stroke="#FFBE0B" stroke-width="2.5"/>
+            `
+          },
+          {
+            id: "d7_lan2_cap",
+            x: 76, y: 26, // (610/800, 156/600) 右上綠燈籠頂蓋顏色（金黃 vs 大紅）
+            render: (isDiff) => isDiff ? `
+              <rect x="594" y="152" width="32" height="10" rx="3" fill="#E63946"/>
+            ` : `
+              <rect x="594" y="152" width="32" height="10" rx="3" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d7_star_count",
+            x: 34, y: 23, // (275/800, 138/600) 空中閃星多一顆微小星點
+            render: (isDiff) => isDiff ? `
+              <circle cx="275" cy="145" r="7" fill="#FFF3B0"/>
+              <circle cx="305" cy="132" r="5" fill="#FFF3B0"/>
+            ` : `
+              <circle cx="275" cy="145" r="7" fill="#FFF3B0"/>
+            `
+          },
+          {
+            id: "d7_lan3_dot",
+            x: 26, y: 61, // (210/800, 365/600) 下排左燈籠中間花紋（圓點 vs 菱形）
+            render: (isDiff) => isDiff ? `
+              <polygon points="210,353 222,365 210,377 198,365" fill="#9B2226"/>
+            ` : `
+              <circle cx="210" cy="365" r="11" fill="#9B2226"/>
+            `
+          },
+          {
+            id: "d7_lan5_tassel",
+            x: 74, y: 73, // (590/800, 440/600) 下排右燈籠流蘇尾端多一顆紅珠
+            render: (isDiff) => isDiff ? `
+              <circle cx="590" cy="442" r="6" fill="#E63946"/>
+            ` : `
+              <circle cx="590" cy="442" r="6" fill="#FFBE0B"/>
+            `
+          },
+          {
+            id: "d7_table_left",
+            x: 24, y: 84, // (190/800, 505/600) 左下角月餅盒綁帶（十字 vs 單條）
+            render: (isDiff) => isDiff ? `
+              <rect x="145" y="480" width="90" height="42" rx="6" fill="#FFBE0B" stroke="#9B2226" stroke-width="4"/>
+              <line x1="190" y1="480" x2="190" y2="522" stroke="#E63946" stroke-width="5"/>
+              <line x1="145" y1="501" x2="235" y2="501" stroke="#E63946" stroke-width="5"/>
+            ` : `
+              <rect x="145" y="480" width="90" height="42" rx="6" fill="#FFBE0B" stroke="#9B2226" stroke-width="4"/>
+              <line x1="190" y1="480" x2="190" y2="522" stroke="#E63946" stroke-width="5"/>
+            `
+          },
+          {
+            id: "d7_rabbit_eye",
+            x: 76, y: 83, // (610/800, 500/600) 右下角白兔燈籠眼睛顏色（紅眼 vs 黑眼）
+            render: (isDiff) => isDiff ? `
+              <ellipse cx="610" cy="502" rx="26" ry="18" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <ellipse cx="600" cy="480" rx="5" ry="14" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <ellipse cx="616" cy="480" rx="5" ry="14" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <circle cx="596" cy="498" r="3.5" fill="#2C221E"/>
+            ` : `
+              <ellipse cx="610" cy="502" rx="26" ry="18" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <ellipse cx="600" cy="480" rx="5" ry="14" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <ellipse cx="616" cy="480" rx="5" ry="14" fill="#FFFDF7" stroke="#E07A5F" stroke-width="3"/>
+              <circle cx="596" cy="498" r="3.5" fill="#E63946"/>
+            `
+          }
+        ]
+      }
+    ];
+
+    // --- 遊戲狀態管理 ---
+    const MAX_HINTS_PER_LEVEL = 2;
+    const state = {
+      currentLevelIndex: 0,
+      foundIds: new Set(),
+      score: 0,
+      hintsRemaining: MAX_HINTS_PER_LEVEL,
+      elapsedSeconds: 0,
+      timerInterval: null,
+      isLevelTransitioning: false
+    };
+
+    // --- DOM 元素快取 ---
+    const screens = {
+      start: document.getElementById('screen-start'),
+      game: document.getElementById('screen-game'),
+      victory: document.getElementById('screen-victory')
+    };
+
+    const hud = {
+      bar: document.getElementById('hud-bar'),
+      level: document.getElementById('hud-level'),
+      score: document.getElementById('hud-score'),
+      timer: document.getElementById('hud-timer')
+    };
+
+    const gameUI = {
+      levelTitle: document.getElementById('level-title'),
+      targetCountText: document.getElementById('target-count-text'),
+      foundCounter: document.getElementById('found-counter'),
+      progressDots: document.getElementById('progress-dots'),
+      frameLeft: document.getElementById('frame-left'),
+      frameRight: document.getElementById('frame-right')
+    };
+
+    const modals = {
+      levelClear: document.getElementById('modal-level-clear'),
+      levelClearTitle: document.getElementById('modal-level-title'),
+      levelClearDesc: document.getElementById('modal-level-desc'),
+      confirmRestart: document.getElementById('modal-confirm-restart')
+    };
+
+    // --- 工具函式：格式化時間 (MM:SS) ---
+    function formatTime(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // --- 切換畫面 ---
+    function showScreen(screenName) {
+      Object.values(screens).forEach(el => el.classList.add('hidden'));
+      screens[screenName].classList.remove('hidden');
+
+      if (screenName === 'game') {
+        screens.game.classList.add('flex');
+        hud.bar.classList.remove('hidden');
+        hud.bar.classList.add('flex');
+      } else {
+        screens.game.classList.remove('flex');
+        hud.bar.classList.add('hidden');
+        hud.bar.classList.remove('flex');
+      }
+    }
+
+    // --- 計時器控制 ---
+    function startTimer() {
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        state.elapsedSeconds++;
+        hud.timer.textContent = formatTime(state.elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    // --- 開始新遊戲 ---
+    function startNewGame() {
+      sfx.init();
+      state.currentLevelIndex = 0;
+      state.score = 0;
+      state.elapsedSeconds = 0;
+      state.foundIds.clear();
+      state.isLevelTransitioning = false;
+
+      hud.score.textContent = '0 分';
+      hud.timer.textContent = '00:00';
+
+      showScreen('game');
+      loadLevel(0);
+      startTimer();
+    }
+
+    // --- 載入指定關卡 ---
+    function loadLevel(index) {
+      const level = LEVELS_DATA[index];
+      state.currentLevelIndex = index;
+      state.foundIds.clear();
+      state.hintsRemaining = MAX_HINTS_PER_LEVEL;
+      state.isLevelTransitioning = false;
+
+      // 更新頂部與關卡資訊
+      hud.level.textContent = `第 ${index + 1} / ${LEVELS_DATA.length} 關`;
+      gameUI.levelTitle.textContent = level.title;
+      gameUI.targetCountText.textContent = level.diffCount;
+      updateHintButtonUI();
+      updateProgressUI();
+
+      // 生成左右兩張 SVG 圖畫
+      renderSceneSVG(gameUI.frameLeft, level, false);
+      renderSceneSVG(gameUI.frameRight, level, true);
+    }
+
+    function updateHintButtonUI() {
+      const hintBtn = document.getElementById('btn-hint');
+      const hintText = document.getElementById('hint-btn-text');
+      if (state.hintsRemaining > 0) {
+        hintBtn.disabled = false;
+        hintBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        hintText.textContent = `俾個提示我 (剩 ${state.hintsRemaining} 次)`;
+      } else {
+        hintBtn.disabled = true;
+        hintBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        hintText.textContent = '本關提示已用完';
+      }
+    }
+
+    // --- 渲染單側圖畫與互動熱區 ---
+    function renderSceneSVG(container, level, isRightSide) {
+      // 組合 SVG 字串
+      const diffLayers = level.differences
+        .map(diff => `<g id="svg-${isRightSide ? 'R' : 'L'}-${diff.id}">${diff.render(isRightSide)}</g>`)
+        .join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 800 600" preserveAspectRatio="none">
+          ${level.renderBase()}
+          ${diffLayers}
+        </svg>
+      `;
+
+      // 加入透明觸控熱區（方便長者點擊）
+      level.differences.forEach(diff => {
+        const hotspot = document.createElement('div');
+        hotspot.className = 'diff-hotspot';
+        hotspot.style.left = `${diff.x}%`;
+        hotspot.style.top = `${diff.y}%`;
+        hotspot.dataset.diffId = diff.id;
+        hotspot.setAttribute('role', 'button');
+        hotspot.setAttribute('aria-label', '差異點');
+
+        hotspot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleFoundDifference(diff.id);
+        });
+
+        container.appendChild(hotspot);
+      });
+
+      // 點擊背景（非差異處）給予溫和回饋
+      container.onclick = (e) => {
+        if (state.isLevelTransitioning) return;
+        const rect = container.getBoundingClientRect();
+        const clickX = ((e.clientX - rect.left) / rect.width) * 100;
+        const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+        showMissFeedback(container, clickX, clickY);
+      };
+    }
+
+    // --- 處理找到不同之處 ---
+    function handleFoundDifference(diffId) {
+      if (state.isLevelTransitioning) return;
+      if (state.foundIds.has(diffId)) return; // 已經找過
+
+      state.foundIds.add(diffId);
+      sfx.playFound();
+
+      // 加分（每找對一個加 10 分）
+      state.score += 10;
+      hud.score.textContent = `${state.score} 分`;
+
+      // 在左右兩邊的對應位置都畫上紅色明顯圓圈，並移除提示動畫
+      [gameUI.frameLeft, gameUI.frameRight].forEach(frame => {
+        const hotspot = frame.querySelector(`.diff-hotspot[data-diff-id="${diffId}"]`);
+        if (hotspot) {
+          hotspot.innerHTML = '<div class="found-ring"></div>';
+        }
+      });
+
+      updateProgressUI();
+
+      // 檢查是否本關全部找出
+      const currentLevel = LEVELS_DATA[state.currentLevelIndex];
+      if (state.foundIds.size >= currentLevel.diffCount) {
+        state.isLevelTransitioning = true;
+        setTimeout(() => {
+          onLevelComplete();
+        }, 650);
+      }
+    }
+
+    // --- 點錯時的扣分與文字泡泡回饋 ---
+    function showMissFeedback(container, xPercent, yPercent) {
+      sfx.playMiss();
+      state.score = Math.max(0, state.score - 3);
+      hud.score.textContent = `${state.score} 分`;
+
+      const marker = document.createElement('div');
+      marker.className = 'miss-marker';
+      marker.style.left = `${Math.min(Math.max(xPercent, 18), 82)}%`;
+      marker.style.top = `${Math.min(Math.max(yPercent, 12), 90)}%`;
+      marker.textContent = '點錯啦 -3 分！細心再睇 👀';
+      container.appendChild(marker);
+
+      setTimeout(() => {
+        if (marker.parentNode) {
+          marker.parentNode.removeChild(marker);
+        }
+      }, 950);
+    }
+
+    // --- 更新進度圓點與文字 ---
+    function updateProgressUI() {
+      const level = LEVELS_DATA[state.currentLevelIndex];
+      const foundCount = state.foundIds.size;
+      const totalCount = level.diffCount;
+
+      gameUI.foundCounter.textContent = `${foundCount} / ${totalCount}`;
+
+      gameUI.progressDots.innerHTML = '';
+      for (let i = 0; i < totalCount; i++) {
+        const dot = document.createElement('div');
+        dot.className = `progress-dot ${i < foundCount ? 'found' : ''}`;
+        dot.textContent = i < foundCount ? '✓' : (i + 1);
+        gameUI.progressDots.appendChild(dot);
+      }
+    }
+
+    // --- 提示功能 (Hints - 每關限用 2 次) ---
+    function triggerHint() {
+      if (state.isLevelTransitioning) return;
+      if (state.hintsRemaining <= 0) return;
+
+      const level = LEVELS_DATA[state.currentLevelIndex];
+      const unfound = level.differences.filter(d => !state.foundIds.has(d.id));
+      if (unfound.length === 0) return;
+
+      state.hintsRemaining--;
+      updateHintButtonUI();
+
+      // 隨機挑選一個尚未找到的差異點
+      const target = unfound[Math.floor(Math.random() * unfound.length)];
+      sfx.playHint();
+
+      [gameUI.frameLeft, gameUI.frameRight].forEach(frame => {
+        const hotspot = frame.querySelector(`.diff-hotspot[data-diff-id="${target.id}"]`);
+        if (hotspot && !state.foundIds.has(target.id)) {
+          hotspot.innerHTML = '<div class="hint-pulse"></div>';
+        }
+      });
+    }
+
+    // --- 單關完成處理 ---
+    function onLevelComplete() {
+      sfx.playLevelClear();
+      const isLastLevel = state.currentLevelIndex >= LEVELS_DATA.length - 1;
+
+      if (isLastLevel) {
+        stopTimer();
+        document.getElementById('final-score').textContent = `${state.score} 分`;
+        document.getElementById('final-time').textContent = formatTime(state.elapsedSeconds);
+        showScreen('victory');
+      } else {
+        const currentNum = state.currentLevelIndex + 1;
+        const nextLevel = LEVELS_DATA[state.currentLevelIndex + 1];
+        modals.levelClearTitle.textContent = `好眼力！完成第 ${currentNum} 關！`;
+        modals.levelClearDesc.innerHTML = `
+          你已經成功搵出全部 <strong>${LEVELS_DATA[state.currentLevelIndex].diffCount}</strong> 個不同之處！<br/>
+          下一關（第 ${currentNum + 1} 關）將會有 <span class="text-[#218C74] font-black text-2xl">${nextLevel.diffCount}</span> 個不同之處。
+        `;
+        modals.levelClear.classList.remove('hidden');
+      }
+    }
+
+    // --- 綁定所有按鈕事件 ---
+    document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      modals.levelClear.classList.add('hidden');
+      loadLevel(state.currentLevelIndex + 1);
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', triggerHint);
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('sound-icon').textContent = sfx.enabled ? '🔊' : '🔇';
+      document.getElementById('sound-text').textContent = sfx.enabled ? '音效：開' : '音效：關';
+      if (sfx.enabled) sfx.playHint();
+    });
+
+    document.getElementById('btn-restart-confirm').addEventListener('click', () => {
+      modals.confirmRestart.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-cancel-restart').addEventListener('click', () => {
+      modals.confirmRestart.classList.add('hidden');
+    });
+
+    document.getElementById('btn-do-restart').addEventListener('click', () => {
+      modals.confirmRestart.classList.add('hidden');
+      startNewGame();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+  </script>
+</body>
+</html>

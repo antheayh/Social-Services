@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>老香港情懷記憶之旅</title>
+  <!-- Load Google Fonts for clear, friendly Traditional Chinese typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- Load Tone.js for gentle, pleasant audio feedback without external files -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root {
+      --bg-warm: #FDF6E3;
+      --card-bg: #FFFDF7;
+      --primary-red: #C83E37;
+      --primary-red-hover: #A82E28;
+      --accent-gold: #D98A2B;
+      --accent-green: #2E7D5B;
+      --text-dark: #2C221E;
+      --text-muted: #5C4D46;
+      --border-warm: #E2CFAF;
+      --shadow-soft: 0 10px 25px rgba(44, 34, 30, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-warm);
+      background-image: radial-gradient(#E8D8B9 2px, transparent 2px);
+      background-size: 32px 32px;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.6;
+    }
+
+    /* Main Game Container */
+    .game-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card-bg);
+      border: 4px solid var(--border-warm);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Top Header / Status Bar */
+    .header-bar {
+      background: linear-gradient(135deg, #C83E37 0%, #A92D27 100%);
+      color: #FFFDF7;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 4px solid #8E221D;
+    }
+
+    .game-title-small {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-badges {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background-color: #EADBC2;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #D98A2B, #2E7D5B);
+      transition: width 0.5s ease-out;
+    }
+
+    /* Screen Sections */
+    .screen {
+      padding: 28px 24px 36px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Start Screen Styling */
+    .hero-illustration {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      margin: 10px 0 20px;
+      border-radius: 20px;
+      border: 3px solid var(--border-warm);
+      background: #E8F4F8;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+    }
+
+    .main-heading {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--primary-red);
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+
+    .sub-heading {
+      font-size: 24px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      max-width: 680px;
+      font-weight: 500;
+    }
+
+    .instruction-box {
+      background: #FBF1DC;
+      border: 3px solid #E5C896;
+      border-radius: 20px;
+      padding: 20px 26px;
+      margin-bottom: 28px;
+      max-width: 680px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .instruction-box h3 {
+      font-size: 26px;
+      color: #9C5A14;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .instruction-box ul {
+      list-style: none;
+      font-size: 22px;
+      color: var(--text-dark);
+    }
+
+    .instruction-box li {
+      margin-bottom: 8px;
+      padding-left: 32px;
+      position: relative;
+    }
+
+    .instruction-box li::before {
+      content: "✔";
+      position: absolute;
+      left: 0;
+      color: var(--accent-green);
+      font-weight: bold;
+    }
+
+    /* Elderly-Friendly Large Buttons */
+    .btn-large {
+      background: linear-gradient(180deg, #D84840 0%, #B83029 100%);
+      color: #FFFFFF;
+      border: 4px solid #8E221D;
+      border-radius: 60px;
+      padding: 20px 48px;
+      font-size: 30px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #7A1B17, 0 12px 20px rgba(0,0,0,0.2);
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: 260px;
+      margin: 8px;
+    }
+
+    .btn-large:hover {
+      background: linear-gradient(180deg, #E2544C 0%, #C43730 100%);
+      transform: translateY(-2px);
+    }
+
+    .btn-large:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #7A1B17, 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #36946B 0%, #267050 100%);
+      border-color: #1B523A;
+      box-shadow: 0 8px 0 #164430, 0 12px 20px rgba(0,0,0,0.2);
+    }
+
+    .btn-green:hover {
+      background: linear-gradient(180deg, #3FA679 0%, #2D805C 100%);
+    }
+
+    .btn-green:active {
+      box-shadow: 0 3px 0 #164430;
+    }
+
+    /* Level Screen Elements */
+    .era-tag {
+      background: #D98A2B;
+      color: #FFF;
+      font-size: 22px;
+      font-weight: 700;
+      padding: 6px 22px;
+      border-radius: 30px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .level-title {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--text-dark);
+      margin-bottom: 16px;
+    }
+
+    .scene-card {
+      width: 100%;
+      max-width: 660px;
+      background: #FFF;
+      border: 3px solid var(--border-warm);
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .scene-svg-container {
+      width: 100%;
+      height: 230px;
+      background: #EAF4F4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 3px solid var(--border-warm);
+    }
+
+    .story-text {
+      padding: 18px 24px;
+      font-size: 24px;
+      color: var(--text-dark);
+      text-align: left;
+      background: #FFFDF8;
+      font-weight: 500;
+    }
+
+    .question-prompt {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--primary-red);
+      margin-bottom: 20px;
+      background: #FDECEB;
+      padding: 14px 24px;
+      border-radius: 18px;
+      border: 2px dashed #E09F9B;
+      width: 100%;
+      max-width: 660px;
+    }
+
+    /* Answer Options Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 660px;
+    }
+
+    @media (min-width: 640px) {
+      .options-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .options-grid.three-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-btn {
+      background: #FFFFFF;
+      border: 4px solid #D5C1A1;
+      border-radius: 22px;
+      padding: 20px 22px;
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text-dark);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      transition: all 0.2s ease;
+      box-shadow: 0 5px 0 #C4AE8B;
+      min-height: 92px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #FFF6E5;
+      border-color: var(--accent-gold);
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #C4AE8B;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.75;
+    }
+
+    .option-btn.correct {
+      background: #E3F7EC !important;
+      border-color: #2E7D5B !important;
+      color: #1B523A !important;
+      box-shadow: 0 5px 0 #2E7D5B !important;
+      opacity: 1 !important;
+    }
+
+    .option-btn.wrong {
+      background: #FDECEA !important;
+      border-color: #C83E37 !important;
+      color: #8E221D !important;
+      box-shadow: 0 5px 0 #C83E37 !important;
+    }
+
+    .option-icon {
+      font-size: 40px;
+      flex-shrink: 0;
+    }
+
+    /* Gentle Feedback Modal / Banner */
+    .feedback-panel {
+      display: none;
+      margin-top: 24px;
+      width: 100%;
+      max-width: 660px;
+      background: #E8F6EF;
+      border: 4px solid #2E7D5B;
+      border-radius: 22px;
+      padding: 22px 26px;
+      text-align: left;
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .feedback-panel.try-again {
+      background: #FFF4E5;
+      border-color: #D98A2B;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .feedback-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feedback-panel.try-again .feedback-title {
+      color: #9C5A14;
+    }
+
+    .feedback-panel:not(.try-again) .feedback-title {
+      color: #1E5E43;
+    }
+
+    .feedback-desc {
+      font-size: 23px;
+      color: var(--text-dark);
+      margin-bottom: 18px;
+    }
+
+    .next-btn-container {
+      text-align: center;
+    }
+
+    /* Final Summary Screen */
+    .trophy-circle {
+      width: 130px;
+      height: 130px;
+      background: linear-gradient(135deg, #FFD56B, #E0912B);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 72px;
+      margin: 10px auto 20px;
+      border: 5px solid #FFF;
+      box-shadow: 0 8px 20px rgba(217, 138, 43, 0.35);
+    }
+
+    .final-score-box {
+      background: #FBF1DC;
+      border: 3px solid #E5C896;
+      border-radius: 22px;
+      padding: 22px 32px;
+      margin: 16px 0 28px;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .final-score-number {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--primary-red);
+      margin: 6px 0;
+    }
+
+    .memory-stamps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stamp {
+      background: #FFF;
+      border: 2px solid #D98A2B;
+      color: #8E510F;
+      padding: 8px 16px;
+      border-radius: 14px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Sound Toggle Button */
+    .sound-toggle {
+      background: rgba(255, 255, 255, 0.25);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      color: #FFF;
+      border-radius: 50px;
+      padding: 6px 14px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- Top Status Header -->
+    <header class="header-bar">
+      <div class="game-title-small">
+        <span>🏮</span>
+        <span>老香港情懷記憶之旅</span>
+      </div>
+      <div class="status-badges">
+        <div class="badge" id="level-badge">準備出發</div>
+        <div class="badge" id="score-badge">⭐ 積分：0</div>
+        <button class="sound-toggle" id="sound-btn" onclick="toggleSound()" aria-label="開關音效">🔊 音效：開</button>
+      </div>
+    </header>
+
+    <!-- Visual Progress Bar -->
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- SCREEN 1: START SCREEN -->
+    <section class="screen active" id="start-screen">
+      <h1 class="main-heading">重溫昔日香港好時光</h1>
+      <p class="sub-heading">歡迎各位老友記！一齊坐上時光機，遊歷六個充滿人情味嘅老香港經典場景，考考您嘅好記性！</p>
+
+      <!-- Custom 2D Cartoon Hero Illustration (SVG) -->
+      <svg class="hero-illustration" viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
+        <!-- Sky & Hills -->
+        <rect width="600" height="240" fill="#DDF0F7"/>
+        <path d="M0 160 Q120 70 260 140 T600 110 L600 240 L0 240 Z" fill="#8CC084"/>
+        <path d="M180 150 Q330 60 480 145 L600 130 L600 240 L180 240 Z" fill="#6DA865"/>
+        <!-- Victoria Harbour Water -->
+        <rect x="0" y="175" width="600" height="65" fill="#4FA3C7"/>
+        <path d="M20 195 Q50 188 80 195 T140 195" stroke="#A6DCF0" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M360 210 Q390 203 420 210 T480 210" stroke="#A6DCF0" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- Star Ferry Cartoon Boat -->
+        <g transform="translate(80, 138)">
+          <path d="M10 38 L150 38 L135 55 L25 55 Z" fill="#FFFFFF" stroke="#2C221E" stroke-width="3"/>
+          <rect x="18" y="38" width="124" height="7" fill="#2E7D5B"/>
+          <rect x="30" y="16" width="100" height="22" rx="4" fill="#FFFDF7" stroke="#2C221E" stroke-width="3"/>
+          <rect x="40" y="21" width="16" height="10" rx="2" fill="#87CEEB"/>
+          <rect x="64" y="21" width="16" height="10" rx="2" fill="#87CEEB"/>
+          <rect x="88" y="21" width="16" height="10" rx="2" fill="#87CEEB"/>
+          <rect x="110" y="21" width="12" height="10" rx="2" fill="#87CEEB"/>
+          <!-- Funnel -->
+          <rect x="70" y="2" width="18" height="14" fill="#F2C94C" stroke="#2C221E" stroke-width="3"/>
+          <rect x="70" y="2" width="18" height="5" fill="#2C221E"/>
+        </g>
+        <!-- Ding Ding Tram Cartoon -->
+        <g transform="translate(340, 88)">
+          <!-- Overhead Wire -->
+          <line x1="-340" y1="0" x2="260" y2="0" stroke="#555" stroke-width="2"/>
+          <path d="M65 20 L80 0 L95 20" stroke="#2C221E" stroke-width="3" fill="none"/>
+          <!-- Tram Body -->
+          <rect x="20" y="20" width="120" height="82" rx="14" fill="#2E7D5B" stroke="#2C221E" stroke-width="3.5"/>
+          <rect x="20" y="56" width="120" height="10" fill="#F2C94C"/>
+          <!-- Windows -->
+          <rect x="32" y="30" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <rect x="68" y="30" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <rect x="104" y="30" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <rect x="32" y="72" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <rect x="68" y="72" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <rect x="104" y="72" width="24" height="20" rx="4" fill="#FFF8DC" stroke="#2C221E" stroke-width="2.5"/>
+          <!-- Wheels -->
+          <circle cx="48" cy="105" r="9" fill="#333"/>
+          <circle cx="112" cy="105" r="9" fill="#333"/>
+        </g>
+        <!-- Warm Sun -->
+        <circle cx="530" cy="48" r="26" fill="#F6C945"/>
+      </svg>
+
+      <div class="instruction-box">
+        <h3>📖 遊戲玩法好簡單（大約 4 分鐘完成）：</h3>
+        <ul>
+          <li>遊戲一共有 <strong>6 個懷舊關卡</strong>，從 1950 年代走到 1980 年代。</li>
+          <li>每關都有一幅老香港卡通畫同一段小故事，唔限時間，慢慢睇。</li>
+          <li>用手指或者滑鼠，<strong>點選您認為啱嘅大按鈕</strong>就得啦！</li>
+          <li>揀錯咗都唔緊要，可以再試一次，最緊要玩得開心！</li>
+        </ul>
+      </div>
+
+      <button class="btn-large" onclick="startGame()">
+        <span>▶</span>
+        <span>開始懷舊之旅</span>
+      </button>
+    </section>
+
+    <!-- SCREEN 2: LEVEL GAMEPLAY SCREEN -->
+    <section class="screen" id="level-screen">
+      <div class="era-tag" id="era-tag">1950年代 • 維港風情</div>
+      <h2 class="level-title" id="level-title">第一關：過海好拍檔</h2>
+
+      <div class="scene-card">
+        <div class="scene-svg-container" id="scene-illustration">
+          <!-- Dynamic 2D Cartoon SVG injected by JS -->
+        </div>
+        <p class="story-text" id="story-text">
+          故事內容載入中...
+        </p>
+      </div>
+
+      <div class="question-prompt" id="question-prompt">
+        問題載入中...
+      </div>
+
+      <div class="options-grid" id="options-container">
+        <!-- Option buttons injected by JS -->
+      </div>
+
+      <!-- Feedback Box -->
+      <div class="feedback-panel" id="feedback-panel">
+        <div class="feedback-title" id="feedback-title">🎉 答啱啦！好犀利！</div>
+        <p class="feedback-desc" id="feedback-desc">解說文字...</p>
+        <div class="next-btn-container" id="next-btn-wrapper">
+          <button class="btn-large btn-green" id="next-level-btn" onclick="nextLevel()">
+            <span>下一關</span>
+            <span>➡</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: COMPLETION / PLAY AGAIN SCREEN -->
+    <section class="screen" id="end-screen">
+      <div class="trophy-circle">🏆</div>
+      <h1 class="main-heading">恭喜您完成所有關卡！</h1>
+      <p class="sub-heading">您對老香港嘅歷史同人情味真係瞭如指掌，記性一級棒！</p>
+
+      <div class="final-score-box">
+        <div style="font-size: 24px; font-weight: 700; color: #5C4D46;">您嘅總積分</div>
+        <div class="final-score-number" id="final-score-display">600 分</div>
+        <div style="font-size: 22px; color: #2E7D5B; font-weight: 700;" id="encouragement-msg">
+          🌟 榮獲「老香港活字典」美譽！
+        </div>
+        <div class="memory-stamps">
+          <span class="stamp">⛴️ 天星小輪</span>
+          <span class="stamp">🚃 叮叮電車</span>
+          <span class="stamp">🫖 懷舊茶樓</span>
+          <span class="stamp">📻 舊式涼茶舖</span>
+          <span class="stamp">🏢 屋邨情懷</span>
+          <span class="stamp">🚇 地鐵通車</span>
+        </div>
+      </div>
+
+      <button class="btn-large" onclick="startGame()">
+        <span>🔄</span>
+        <span>再玩一次</span>
+      </button>
+    </section>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. AUDIO SYSTEM (Gentle Tone.js chimes)
+    // ==========================================
+    let soundEnabled = true;
+    let synth = null;
+
+    function initAudio() {
+      if (!synth && typeof Tone !== 'undefined') {
+        synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.6 }
+        }).toDestination();
+        synth.volume.value = -8;
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-btn');
+      btn.textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const now = Tone.now();
+        if (type === 'click') {
+          synth.triggerAttackRelease("C5", "16n", now);
+        } else if (type === 'correct') {
+          // Warm ascending major chord arpeggio
+          synth.triggerAttackRelease("C5", "8n", now);
+          synth.triggerAttackRelease("E5", "8n", now + 0.12);
+          synth.triggerAttackRelease("G5", "8n", now + 0.24);
+          synth.triggerAttackRelease("C6", "4n", now + 0.36);
+        } else if (type === 'retry') {
+          // Gentle two-note reminder
+          synth.triggerAttackRelease("E4", "8n", now);
+          synth.triggerAttackRelease("D4", "8n", now + 0.18);
+        } else if (type === 'win') {
+          synth.triggerAttackRelease(["C5", "E5", "G5"], "4n", now);
+          synth.triggerAttackRelease(["F5", "A5", "C6"], "4n", now + 0.3);
+          synth.triggerAttackRelease(["G5", "B5", "D6"], "2n", now + 0.6);
+        }
+      } catch (e) {
+        // Ignore audio errors if browser blocks autoplay
+      }
+    }
+
+    // ==========================================
+    // 2. SIX LEVELS OF OLD HONG KONG HISTORY
+    // Designed for ~4 minutes total relaxed play
+    // ==========================================
+    const levelsData = [
+      {
+        era: "第一站 • 1950年代 維港兩岸",
+        title: "第一關：海風吹拂過維港",
+        stamp: "⛴️ 天星小輪",
+        story: "喺未有海底隧道之前，香港人要由九龍尖沙咀去香港島中環返工或者行街，一定要靠一種綠白色、煙囪畫住星星嘅經典交通工具，吹住海風慢慢過海。",
+        question: "請問呢種陪伴香港人過百年嘅渡海交通工具叫咩名？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#D4EEF9"/>
+            <!-- Clouds -->
+            <circle cx="90" cy="45" r="22" fill="#FFF"/>
+            <circle cx="115" cy="45" r="28" fill="#FFF"/>
+            <circle cx="140" cy="48" r="20" fill="#FFF"/>
+            <circle cx="380" cy="38" r="18" fill="#FFF"/>
+            <circle cx="402" cy="38" r="22" fill="#FFF"/>
+            <!-- Distant Mountain -->
+            <path d="M0 130 Q140 60 280 120 T500 95 L500 150 L0 150 Z" fill="#95C78E"/>
+            <!-- Sea -->
+            <rect x="0" y="140" width="500" height="60" fill="#3B97C0"/>
+            <!-- Star Ferry -->
+            <g transform="translate(130, 82)">
+              <path d="M10 55 L230 55 L205 78 L35 78 Z" fill="#FFF" stroke="#2C221E" stroke-width="3.5"/>
+              <rect x="22" y="55" width="196" height="10" fill="#2E7D5B"/>
+              <rect x="42" y="25" width="156" height="30" rx="6" fill="#FFFDF7" stroke="#2C221E" stroke-width="3.5"/>
+              <rect x="56" y="33" width="24" height="14" rx="3" fill="#87CEEB" stroke="#2C221E" stroke-width="2"/>
+              <rect x="92" y="33" width="24" height="14" rx="3" fill="#87CEEB" stroke="#2C221E" stroke-width="2"/>
+              <rect x="128" y="33" width="24" height="14" rx="3" fill="#87CEEB" stroke="#2C221E" stroke-width="2"/>
+              <rect x="164" y="33" width="20" height="14" rx="3" fill="#87CEEB" stroke="#2C221E" stroke-width="2"/>
+              <!-- Star Funnel -->
+              <rect x="106" y="2" width="26" height="23" fill="#F6C945" stroke="#2C221E" stroke-width="3.5"/>
+              <rect x="106" y="2" width="26" height="7" fill="#2C221E"/>
+              <text x="119" y="21" font-size="13" text-anchor="middle" fill="#2E7D5B">★</text>
+            </g>
+            <!-- Waves -->
+            <path d="M40 165 Q70 158 100 165 T160 165" stroke="#BBE7FA" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M310 175 Q340 168 370 175 T430 175" stroke="#BBE7FA" stroke-width="4" fill="none" stroke-linecap="round"/>
+          </svg>
+        `,
+        options: [
+          { text: "天星小輪", icon: "⛴️", correct: true },
+          { text: "山頂纜車", icon: "🚞", correct: false },
+          { text: "雙層巴士", icon: "🚌", correct: false },
+          { text: "人力黃包車", icon: "🛺", correct: false }
+        ],
+        explanation: "冇錯！就係「天星小輪」啦！當年坐下層只要一毫子，上層兩毫子，海風吹埋嚟真係好涼爽！"
+      },
+      {
+        era: "第二站 • 1950年代 港島大街",
+        title: "第二關：「叮叮」聲響遍港島",
+        stamp: "🚃 叮叮電車",
+        story: "喺港島區由堅尼地城到筲箕灣，有一種喺馬路中間路軌上面行嘅雙層車。每次想提醒前面行人讓路，司機就會用腳踩響車頭個銅鐘。",
+        question: "因為銅鐘發出清脆嘅響聲，香港人親切咁叫佢做咩車？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#FCE8C8"/>
+            <!-- Buildings background -->
+            <rect x="30" y="30" width="90" height="140" rx="6" fill="#E8B98A" stroke="#2C221E" stroke-width="3"/>
+            <rect x="380" y="20" width="95" height="150" rx="6" fill="#D99B78" stroke="#2C221E" stroke-width="3"/>
+            <!-- Road -->
+            <rect x="0" y="165" width="500" height="35" fill="#7D7875"/>
+            <line x1="0" y1="175" x2="500" y2="175" stroke="#CCC" stroke-width="3"/>
+            <!-- Overhead Cable -->
+            <line x1="0" y1="14" x2="500" y2="14" stroke="#444" stroke-width="2.5"/>
+            <!-- Ding Ding Tram -->
+            <g transform="translate(165, 36)">
+              <path d="M65 22 L85 0 L105 22" stroke="#2C221E" stroke-width="3.5" fill="none"/>
+              <rect x="15" y="22" width="140" height="102" rx="16" fill="#2E7D5B" stroke="#2C221E" stroke-width="4"/>
+              <rect x="15" y="68" width="140" height="12" fill="#F6C945"/>
+              <!-- Top Windows -->
+              <rect x="28" y="34" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <rect x="70" y="34" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <rect x="112" y="34" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <!-- Bottom Windows -->
+              <rect x="28" y="86" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <rect x="70" y="86" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <rect x="112" y="86" width="30" height="26" rx="4" fill="#FFFDF5" stroke="#2C221E" stroke-width="2.5"/>
+              <!-- Sound Waves -->
+              <text x="-48" y="65" font-size="24" font-weight="bold" fill="#C83E37">叮叮！</text>
+              <circle cx="50" cy="130" r="11" fill="#2C221E"/>
+              <circle cx="120" cy="130" r="11" fill="#2C221E"/>
+            </g>
+          </svg>
+        `,
+        options: [
+          { text: "叮叮車（電車）", icon: "🚃", correct: true },
+          { text: "火車（九廣鐵路）", icon: "🚂", correct: false },
+          { text: "紅色小巴", icon: "🚐", correct: false },
+          { text: "的士", icon: "🚕", correct: false }
+        ],
+        explanation: "答啱晒！就係「叮叮」啦！電車從 1904 年開始行駛，慢悠悠咁穿過熱鬧大街，係香港人最親切嘅集體回憶。"
+      },
+      {
+        era: "第三站 • 1960年代 飲茶文化",
+        title: "第三關：一盅兩件敘天倫",
+        stamp: "🫖 懷舊茶樓",
+        story: "以前去舊式大茶樓飲茶，好多人鍾意提住個雀籠去「嘆茶」。當時仲未有推車仔，夥計會喺頸上面掛住個大木盤，一邊行一邊大聲叫賣熱辣辣嘅點心！",
+        question: "請問舊式茶樓入面，一壺茶配兩籠點心通常叫咩？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#FFF1DC"/>
+            <!-- Red Pillars -->
+            <rect x="30" y="0" width="28" height="200" fill="#C83E37"/>
+            <rect x="442" y="0" width="28" height="200" fill="#C83E37"/>
+            <!-- Table -->
+            <ellipse cx="250" cy="175" rx="185" ry="45" fill="#D98A2B" stroke="#2C221E" stroke-width="3.5"/>
+            <!-- Teapot -->
+            <g transform="translate(135, 95)">
+              <ellipse cx="40" cy="38" rx="34" ry="28" fill="#FFFFFF" stroke="#2C221E" stroke-width="3"/>
+              <path d="M72 30 Q95 15 92 35 Q88 48 70 45" fill="#FFF" stroke="#2C221E" stroke-width="3"/>
+              <path d="M8 28 Q-12 28 -10 42 Q-8 52 10 48" fill="none" stroke="#2C221E" stroke-width="4"/>
+              <ellipse cx="40" cy="12" rx="16" ry="6" fill="#C83E37" stroke="#2C221E" stroke-width="2.5"/>
+              <text x="40" y="44" font-size="16" font-weight="bold" text-anchor="middle" fill="#C83E37">壽</text>
+            </g>
+            <!-- Bamboo Steamer with Dim Sum -->
+            <g transform="translate(260, 88)">
+              <rect x="0" y="34" width="110" height="32" rx="6" fill="#E3B36B" stroke="#2C221E" stroke-width="3"/>
+              <line x1="0" y1="45" x2="110" y2="45" stroke="#8E5B24" stroke-width="2.5"/>
+              <!-- Siu Mai & Har Gow -->
+              <circle cx="32" cy="28" r="16" fill="#FFFDF7" stroke="#2C221E" stroke-width="2.5"/>
+              <circle cx="76" cy="28" r="16" fill="#F6C945" stroke="#2C221E" stroke-width="2.5"/>
+              <circle cx="76" cy="20" r="5" fill="#C83E37"/>
+              <!-- Steam lines -->
+              <path d="M40 8 Q35 -4 42 -12" stroke="#AAA" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M72 8 Q67 -4 74 -12" stroke="#AAA" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+        `,
+        options: [
+          { text: "一盅兩件", icon: "🥟", correct: true },
+          { text: "三菜一湯", icon: "🍲", correct: false },
+          { text: "下午茶餐", icon: "🥪", correct: false },
+          { text: "打邊爐", icon: "🥘", correct: false }
+        ],
+        explanation: "好記性！「一盅兩件」就係一盅茶（或者焗盅茶）加兩籠點心，以前茶客仲會用「水滾茶靚」嚟讚茶樓服務好！"
+      },
+      {
+        era: "第四站 • 1960年代 街頭風味",
+        title: "第四關：涼茶舖聽收音機",
+        stamp: "📻 舊式涼茶舖",
+        story: "以前屋企未必部部都有電視機，黃昏食完飯，街坊鄰里最鍾意去街角嘅涼茶舖，花一毫子買碗廿四味或者五花茶，坐喺度一齊聽電台廣播劇或者睇黑白電視！",
+        question: "請問當年香港人唔舒服或者熱氣，最常去涼茶舖飲邊種傳統涼茶？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#F7E8D0"/>
+            <!-- Shop Signboard -->
+            <rect x="130" y="14" width="240" height="46" rx="8" fill="#C83E37" stroke="#F6C945" stroke-width="4"/>
+            <text x="250" y="45" font-size="26" font-weight="900" text-anchor="middle" fill="#FFFDF7" letter-spacing="4">傳統涼茶舖</text>
+            <!-- Big Brass Herbal Tea Urn (葫蘆大銅鼎) -->
+            <g transform="translate(115, 76)">
+              <ellipse cx="45" cy="78" rx="36" ry="30" fill="#E6B44C" stroke="#2C221E" stroke-width="3.5"/>
+              <ellipse cx="45" cy="36" rx="25" ry="22" fill="#F2C864" stroke="#2C221E" stroke-width="3.5"/>
+              <rect x="33" y="8" width="24" height="10" rx="3" fill="#C83E37" stroke="#2C221E" stroke-width="2.5"/>
+              <text x="45" y="85" font-size="18" font-weight="bold" text-anchor="middle" fill="#6E3B0E">涼茶</text>
+            </g>
+            <!-- Retro Radio -->
+            <g transform="translate(265, 92)">
+              <rect x="0" y="16" width="120" height="72" rx="12" fill="#8C5327" stroke="#2C221E" stroke-width="3.5"/>
+              <rect x="14" y="28" width="54" height="48" rx="6" fill="#F5DEC0" stroke="#2C221E" stroke-width="2"/>
+              <line x1="22" y1="38" x2="60" y2="38" stroke="#8C5327" stroke-width="3"/>
+              <line x1="22" y1="50" x2="60" y2="50" stroke="#8C5327" stroke-width="3"/>
+              <line x1="22" y1="62" x2="60" y2="62" stroke="#8C5327" stroke-width="3"/>
+              <circle cx="94" cy="42" r="11" fill="#F6C945" stroke="#2C221E" stroke-width="2.5"/>
+              <circle cx="94" cy="70" r="11" fill="#F6C945" stroke="#2C221E" stroke-width="2.5"/>
+              <line x1="20" y1="16" x2="85" y2="-4" stroke="#2C221E" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        `,
+        options: [
+          { text: "廿四味 / 五花茶", icon: "🍵", correct: true },
+          { text: "珍珠奶茶", icon: "🧋", correct: false },
+          { text: "冰鎮可樂", icon: "🥤", correct: false },
+          { text: "意式咖啡", icon: "☕", correct: false }
+        ],
+        explanation: "完全正確！大銅鼎入面熱辣辣嘅「廿四味」同「五花茶」，配埋點唱機同收音機嘅歌聲，係當年街坊最溫馨嘅聚腳點！"
+      },
+      {
+        era: "第五站 • 1970年代 屋邨鄰里",
+        title: "第五關：走廊飯香與跳飛機",
+        stamp: "🏢 屋邨情懷",
+        story: "1970年代好多家庭搬入公共屋邨，左鄰右里大家門常開。傍晚家家戶戶煮飯，成條長走廊都係炒菜香味；細路仔就喺走廊地上用粉筆畫格仔跳嚟跳去。",
+        question: "請問當年小朋友用粉筆喺地上畫一格格數字單腳跳嘅遊戲叫咩？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#E3F2E8"/>
+            <!-- Public Housing Estate Block -->
+            <rect x="60" y="15" width="380" height="125" rx="8" fill="#F7D794" stroke="#2C221E" stroke-width="3.5"/>
+            <!-- Corridor & Doors -->
+            <rect x="60" y="65" width="380" height="14" fill="#2E7D5B"/>
+            <rect x="95" y="25" width="32" height="40" fill="#8C5327" stroke="#2C221E" stroke-width="2.5"/>
+            <rect x="165" y="25" width="44" height="26" fill="#87CEEB" stroke="#2C221E" stroke-width="2.5"/>
+            <rect x="245" y="25" width="32" height="40" fill="#8C5327" stroke="#2C221E" stroke-width="2.5"/>
+            <rect x="315" y="25" width="44" height="26" fill="#87CEEB" stroke="#2C221E" stroke-width="2.5"/>
+            <!-- Ground & Hopscotch (跳飛機) -->
+            <rect x="0" y="140" width="500" height="60" fill="#B8B2A6"/>
+            <g transform="translate(155, 148)">
+              <rect x="0" y="10" width="36" height="28" fill="none" stroke="#FFF" stroke-width="3.5"/>
+              <text x="18" y="30" font-size="18" font-weight="bold" text-anchor="middle" fill="#FFF">1</text>
+              <rect x="36" y="10" width="36" height="28" fill="none" stroke="#FFF" stroke-width="3.5"/>
+              <text x="54" y="30" font-size="18" font-weight="bold" text-anchor="middle" fill="#FFF">2</text>
+              <rect x="72" y="-2" width="36" height="26" fill="none" stroke="#FFF" stroke-width="3.5"/>
+              <text x="90" y="17" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFF">3</text>
+              <rect x="72" y="24" width="36" height="26" fill="none" stroke="#FFF" stroke-width="3.5"/>
+              <text x="90" y="43" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFF">4</text>
+              <rect x="108" y="10" width="36" height="28" fill="none" stroke="#FFF" stroke-width="3.5"/>
+              <text x="126" y="30" font-size="18" font-weight="bold" text-anchor="middle" fill="#FFF">5</text>
+            </g>
+          </svg>
+        `,
+        options: [
+          { text: "跳飛機", icon: "✈️", correct: true },
+          { text: "打羽毛球", icon: "🏸", correct: false },
+          { text: "踢足球", icon: "⚽", correct: false },
+          { text: "游乾水", icon: "🏊", correct: false }
+        ],
+        explanation: "答得真準！就係「跳飛機」啦！以前唔使買貴價玩具，一支粉筆、一塊沙包，成班屋邨細路就可以喺走廊玩足成個下晝！"
+      },
+      {
+        era: "第六站 • 1979年 時代起飛",
+        title: "第六關：地底飛龍通車啦！",
+        stamp: "🚇 地鐵通車",
+        story: "1979年10月，香港交通史迎來大喜事！第一條地下鐵路（觀塘線，由石硤尾至觀塘）正式通車，過海同去九龍變得又快又涼爽，香港經濟從此騰飛！",
+        question: "請問當年啱啱通車時，大家入閘搭地鐵係用咩買飛入閘？",
+        svg: `
+          <svg viewBox="0 0 500 200" width="100%" height="100%">
+            <rect width="500" height="200" fill="#DCE9F5"/>
+            <!-- Tunnel Arch -->
+            <path d="M50 175 A 200 145 0 0 1 450 175 Z" fill="#4A5568"/>
+            <path d="M85 175 A 165 115 0 0 1 415 175 Z" fill="#2D3748"/>
+            <!-- MTR Train Cartoon -->
+            <g transform="translate(145, 55)">
+              <rect x="0" y="0" width="210" height="110" rx="22" fill="#E2E8F0" stroke="#2C221E" stroke-width="4"/>
+              <!-- Iconic Red Stripe -->
+              <rect x="0" y="54" width="210" height="18" fill="#C83E37"/>
+              <!-- Front Windows -->
+              <rect x="24" y="16" width="70" height="30" rx="6" fill="#2C3E50" stroke="#2C221E" stroke-width="2.5"/>
+              <rect x="116" y="16" width="70" height="30" rx="6" fill="#2C3E50" stroke="#2C221E" stroke-width="2.5"/>
+              <!-- Headlights -->
+              <circle cx="34" cy="90" r="9" fill="#F6C945" stroke="#2C221E" stroke-width="2"/>
+              <circle cx="176" cy="90" r="9" fill="#F6C945" stroke="#2C221E" stroke-width="2"/>
+              <!-- MTR Symbol -->
+              <circle cx="105" cy="90" r="14" fill="#C83E37"/>
+              <text x="105" y="96" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFF">米</text>
+            </g>
+            <!-- Platform -->
+            <rect x="0" y="165" width="500" height="35" fill="#CBD5E0"/>
+            <rect x="0" y="165" width="500" height="8" fill="#F6C945"/>
+          </svg>
+        `,
+        options: [
+          { text: "硬幣 / 磁性車票", icon: "🎫", correct: true },
+          { text: "手寫船票", icon: "📜", correct: false },
+          { text: "電子手錶", icon: "⌚", correct: false },
+          { text: "竹籤籌碼", icon: "🥢", correct: false }
+        ],
+        explanation: "太厲害啦！當年大家排隊用銀仔買「磁性車票」入閘，個個市民都特登去試搭呢條「地底飛龍」，覺得好新奇好威水！"
+      }
+    ];
+
+    // ==========================================
+    // 3. GAME STATE & NAVIGATION LOGIC
+    // ==========================================
+    let currentLevelIndex = 0;
+    let score = 0;
+    let attemptsOnCurrentLevel = 0;
+    let levelCompleted = false;
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeaderUI() {
+      const levelBadge = document.getElementById('level-badge');
+      const scoreBadge = document.getElementById('score-badge');
+      const progressFill = document.getElementById('progress-fill');
+
+      scoreBadge.textContent = `⭐ 積分：${score}`;
+
+      if (document.getElementById('start-screen').classList.contains('active')) {
+        levelBadge.textContent = '準備出發';
+        progressFill.style.width = '0%';
+      } else if (document.getElementById('end-screen').classList.contains('active')) {
+        levelBadge.textContent = '全部完成';
+        progressFill.style.width = '100%';
+      } else {
+        levelBadge.textContent = `第 ${currentLevelIndex + 1} / ${levelsData.length} 關`;
+        const percent = Math.round(((currentLevelIndex) / levelsData.length) * 100);
+        progressFill.style.width = `${percent}%`;
+      }
+    }
+
+    function startGame() {
+      playSound('click');
+      currentLevelIndex = 0;
+      score = 0;
+      showScreen('level-screen');
+      loadLevel(currentLevelIndex);
+    }
+
+    function loadLevel(index) {
+      const data = levelsData[index];
+      attemptsOnCurrentLevel = 0;
+      levelCompleted = false;
+
+      // Update text & SVG illustration
+      document.getElementById('era-tag').textContent = data.era;
+      document.getElementById('level-title').textContent = data.title;
+      document.getElementById('scene-illustration').innerHTML = data.svg;
+      document.getElementById('story-text').textContent = data.story;
+      document.getElementById('question-prompt').textContent = `❓ ${data.question}`;
+
+      // Hide feedback panel
+      const feedbackPanel = document.getElementById('feedback-panel');
+      feedbackPanel.style.display = 'none';
+      feedbackPanel.classList.remove('try-again');
+
+      // Render large option buttons
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      data.options.forEach((opt, optIdx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `
+          <span class="option-icon">${opt.icon}</span>
+          <span>${opt.text}</span>
+        `;
+        btn.onclick = () => handleOptionSelect(btn, opt, data);
+        optionsContainer.appendChild(btn);
+      });
+
+      updateHeaderUI();
+    }
+
+    function handleOptionSelect(clickedBtn, option, levelData) {
+      if (levelCompleted) return;
+
+      const feedbackPanel = document.getElementById('feedback-panel');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackDesc = document.getElementById('feedback-desc');
+      const nextBtnWrapper = document.getElementById('next-btn-wrapper');
+      const nextLevelBtn = document.getElementById('next-level-btn');
+
+      if (option.correct) {
+        // Correct Answer!
+        levelCompleted = true;
+        playSound('correct');
+
+        clickedBtn.classList.add('correct');
+        // Disable all buttons cleanly
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+        // Award points (100 first try, 80 second+ try so elders always feel rewarded)
+        const pointsEarned = attemptsOnCurrentLevel === 0 ? 100 : 80;
+        score += pointsEarned;
+
+        // Update progress bar immediately for current completion
+        const progressFill = document.getElementById('progress-fill');
+        progressFill.style.width = `${Math.round(((currentLevelIndex + 1) / levelsData.length) * 100)}%`;
+        document.getElementById('score-badge').textContent = `⭐ 積分：${score}`;
+
+        // Show warm encouraging explanation
+        feedbackPanel.classList.remove('try-again');
+        feedbackTitle.innerHTML = `🎉 答啱啦！（+${pointsEarned} 分）`;
+        feedbackDesc.textContent = levelData.explanation;
+
+        if (currentLevelIndex === levelsData.length - 1) {
+          nextLevelBtn.innerHTML = `<span>查看成績單</span> <span>🏆</span>`;
+        } else {
+          nextLevelBtn.innerHTML = `<span>繼續下一關</span> <span>➡</span>`;
+        }
+
+        nextBtnWrapper.style.display = 'block';
+        feedbackPanel.style.display = 'block';
+        feedbackPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      } else {
+        // Gentle retry prompt (never punishing)
+        attemptsOnCurrentLevel++;
+        playSound('retry');
+
+        clickedBtn.classList.add('wrong');
+        clickedBtn.disabled = true;
+
+        feedbackPanel.classList.add('try-again');
+        feedbackTitle.innerHTML = `💡 差少少咋，再諗諗！`;
+        feedbackDesc.textContent = `呢個唔係正確答案，唔緊要，睇真啲上面幅圖同故事提示，再揀另一個掣試吓啦！`;
+        nextBtnWrapper.style.display = 'none';
+        feedbackPanel.style.display = 'block';
+      }
+    }
+
+    function nextLevel() {
+      playSound('click');
+      currentLevelIndex++;
+      if (currentLevelIndex < levelsData.length) {
+        loadLevel(currentLevelIndex);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      playSound('win');
+      showScreen('end-screen');
+      updateHeaderUI();
+
+      document.getElementById('final-score-display').textContent = `${score} 分`;
+
+      const msgEl = document.getElementById('encouragement-msg');
+      if (score >= 560) {
+        msgEl.textContent = '🌟 榮獲「老香港活字典」最高榮譽！記性一級棒！';
+      } else {
+        msgEl.textContent = '🌟 榮獲「懷舊時光達人」稱號！多謝您一齊重溫好時光！';
+      }
+    }
+  </script>
+</body>
+</html>

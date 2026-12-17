@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>傳統點心大師 - 記憶配對樂</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for large, clear, friendly Traditional Chinese typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        /* Retro pixel rendering and custom styling */
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #fdf6e2;
+            color: #4a2e18;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .pixel-font {
+            font-family: 'ZCOOL KuaiLe', cursive, sans-serif;
+        }
+        /* Crisp pixel borders */
+        .pixel-border {
+            border: 4px solid #5c3a21;
+            box-shadow: 4px 4px 0px #b08968;
+        }
+        .pixel-border-sm {
+            border: 3px solid #5c3a21;
+            box-shadow: 3px 3px 0px #b08968;
+        }
+        .pixel-button {
+            border: 4px solid #5c3a21;
+            box-shadow: 4px 4px 0px #3d2314;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .pixel-button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #3d2314;
+        }
+        /* Card flip 3D effect */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .card-inner {
+            transition: transform 0.4s ease;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[#fdf6e2] text-[#4a2e18]">
+
+    <!-- Header Banner -->
+    <header class="bg-[#990000] text-[#fdf6e2] py-4 px-4 shadow-md border-b-4 border-[#5c3a21] text-center">
+        <h1 class="pixel-font text-3xl md:text-5xl tracking-wider text-[#ffeb3b] drop-shadow-[2px_2px_0px_#000]">🍵 傳統點心大師 🥟</h1>
+        <p class="text-lg md:text-xl mt-1 font-bold text-white">長者歡樂記憶配對</p>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4 max-w-4xl mx-auto w-full">
+
+        <!-- 1. START SCREEN -->
+        <div id="start-screen" class="w-full max-w-lg bg-[#fff8ed] p-6 md:p-8 rounded-2xl pixel-border text-center flex flex-col items-center space-y-6">
+            <div class="bg-[#d7ccc8] p-4 rounded-xl pixel-border-sm w-full">
+                <h2 class="pixel-font text-2xl md:text-3xl text-[#990000] mb-2">歡迎來到茶樓！</h2>
+                <p class="text-xl md:text-2xl font-bold leading-relaxed">
+                    請翻開竹籠，找出相同的美味點心！鍛鍊記憶，輕鬆健腦。
+                </p>
+            </div>
+            
+            <div class="flex flex-col space-y-4 w-full">
+                <button onclick="startGame()" class="pixel-button bg-[#4caf50] text-white text-2xl md:text-3xl font-bold py-4 px-8 rounded-xl hover:bg-[#43a047] active:bg-[#388e3c]">
+                    🟢 開始遊戲 (開始)
+                </button>
+                <button onclick="showInstructions()" class="pixel-button bg-[#ff9800] text-white text-xl md:text-2xl font-bold py-3 px-6 rounded-xl hover:bg-[#f57c00]">
+                    📖 遊戲玩法說明
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. INSTRUCTIONS MODAL / SECTION -->
+        <div id="instructions-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-[#fff8ed] max-w-lg w-full p-6 rounded-2xl pixel-border text-center flex flex-col space-y-4">
+                <h3 class="pixel-font text-3xl text-[#990000]">玩法指南</h3>
+                <div class="text-left text-lg md:text-xl font-bold space-y-3 bg-[#fff] p-4 rounded-xl pixel-border-sm">
+                    <p>1. 點擊竹籠，翻開裡面的點心。</p>
+                    <p>2. 每次翻開兩個竹籠，如果點心一樣，即可成功配對！</p>
+                    <p>3. 找出所有相同的點心對子即可過關。</p>
+                    <p>4. 共有 3 個關卡：第 1 關（3 對）、第 2 關（6 對）、第 3 關（9 對）。</p>
+                </div>
+                <button onclick="hideInstructions()" class="pixel-button bg-[#990000] text-white text-xl font-bold py-3 px-6 rounded-xl">
+                    知道了，返回
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. GAMEPLAY SCREEN -->
+        <div id="game-screen" class="hidden w-full flex flex-col items-center space-y-4">
+            <!-- Score & Progress Bar -->
+            <div class="w-full max-w-2xl bg-[#fff8ed] p-4 rounded-xl pixel-border flex flex-wrap justify-between items-center text-lg md:text-2xl font-bold">
+                <div class="flex items-center space-x-2">
+                    <span class="bg-[#990000] text-white px-3 py-1 rounded-lg pixel-border-sm" id="level-display">關卡: 第 1 關</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span>已配對: <strong id="matched-count" class="text-[#d32f2f]">0</strong>/<strong id="total-pairs">3</strong> 對</span>
+                    <span>步數: <strong id="moves-count">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Game Board Container -->
+            <div id="game-board" class="grid gap-3 md:gap-4 justify-center w-full max-w-2xl p-4 bg-[#f4ebd0] rounded-2xl pixel-border">
+                <!-- Dynamically generated cards go here -->
+            </div>
+        </div>
+
+        <!-- 4. WIN / COMPLETION SCREEN -->
+        <div id="win-screen" class="hidden w-full max-w-lg bg-[#fff8ed] p-6 md:p-8 rounded-2xl pixel-border text-center flex flex-col items-center space-y-6">
+            <div class="bg-[#fff9c4] p-4 rounded-xl pixel-border-sm w-full">
+                <h2 class="pixel-font text-3xl md:text-4xl text-[#d32f2f] mb-2" id="win-title">🎉 恭喜過關！</h2>
+                <p class="text-xl md:text-2xl font-bold text-[#3e2723]" id="win-message">
+                    您太厲害了！點心全部蒸好出爐！
+                </p>
+            </div>
+            
+            <div class="text-xl font-bold bg-white p-4 rounded-xl pixel-border-sm w-full space-y-2">
+                <p>總花費步數：<span id="final-moves" class="text-[#990000]">0</span> 步</p>
+                <p>記憶大師指數：⭐⭐⭐⭐⭐</p>
+            </div>
+
+            <div class="flex flex-col space-y-4 w-full">
+                <button id="next-level-btn" onclick="nextLevel()" class="pixel-button bg-[#4caf50] text-white text-2xl font-bold py-4 px-8 rounded-xl hover:bg-[#43a047]">
+                    🟢 下一關
+                </button>
+                <button onclick="returnToMenu()" class="pixel-button bg-[#795548] text-white text-xl font-bold py-3 px-6 rounded-xl hover:bg-[#6d4c41]">
+                    🏠 返回主選單
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 text-[#5c3a21] font-bold text-sm md:text-base bg-[#f4ebd0] border-t-2 border-[#d7ccc8]">
+        傳統點心大師 © 2026 ｜ 祝您茶福安康，動動腦筋身體好！
+    </footer>
+
+    <!-- Audio / Web Audio API setup and Game Logic -->
+    <script>
+        // Dim Sum Data (Traditional Chinese Name, SVG/Emoji representation, and description)
+        const dimSumList = [
+            { id: 1, name: "蝦餃", emoji: "🥟", desc: "晶瑩剔透蝦皇餃" },
+            { id: 2, name: "燒賣", emoji: "🟡", desc: "鮮香彈牙豬肉燒賣" },
+            { id: 3, name: "叉燒包", emoji: "🍞", desc: "香甜流汁叉燒包" },
+            { id: 4, name: "蛋撻", emoji: "🥧", desc: "外酥內嫩鮮蛋撻" },
+            { id: 5, name: "腸粉", emoji: "🥢", desc: "滑溜鮮蝦腸粉" },
+            { id: 6, name: "鳳爪", emoji: "🍗", desc: "醬汁濃郁豉汁鳳爪" },
+            { id: 7, name: "蘿蔔糕", emoji: "🥮", desc: "煎得金黃香口蘿蔔糕" },
+            { id: 8, name: "流沙包", emoji: "🟠", desc: "濃香流心奶黃包" },
+            { id: 9, name: "糯米雞", emoji: "🍃", desc: "荷葉清香糯米雞" }
+        ];
+
+        let currentLevel = 1;
+        let matchedPairs = 0;
+        let totalPairsNeeded = 3;
+        let moves = 0;
+        let firstCard = null;
+        let secondCard = null;
+        let isLocked = false;
+
+        // Web Audio API sound generator for pleasant elderly-friendly feedback
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'flip') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'match') {
+                    // Cheerful double chime
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'win') {
+                    // Victory melody
+                    const notes = [523.25, 587.33, 659.25, 698.46, 783.99];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        g.gain.setValueAtTime(0.2, now + idx * 0.12);
+                        g.gain.linearRampToValueAtTime(0.01, now + idx * 0.12 + 0.2);
+                        o.start(now + idx * 0.12);
+                        o.stop(now + idx * 0.12 + 0.2);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio not supported or blocked", e);
+            }
+        }
+
+        // Navigation and Screen Controls
+        function showScreen(screenId) {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showInstructions() {
+            document.getElementById('instructions-modal').classList.remove('hidden');
+        }
+
+        function hideInstructions() {
+            document.getElementById('instructions-modal').classList.add('hidden');
+        }
+
+        function returnToMenu() {
+            currentLevel = 1;
+            showScreen('start-screen');
+        }
+
+        // Start / Restart Game
+        function startGame() {
+            showScreen('game-screen');
+            setupLevel();
+        }
+
+        function setupLevel() {
+            matchedPairs = 0;
+            moves = 0;
+            firstCard = null;
+            secondCard = null;
+            isLocked = false;
+
+            // Determine pairs count based on level
+            if (currentLevel === 1) totalPairsNeeded = 3;
+            else if (currentLevel === 2) totalPairsNeeded = 6;
+            else if (currentLevel === 3) totalPairsNeeded = 9;
+
+            document.getElementById('level-display').innerText = `關卡: 第 ${currentLevel} 關`;
+            document.getElementById('matched-count').innerText = matchedPairs;
+            document.getElementById('total-pairs').innerText = totalPairsNeeded;
+            document.getElementById('moves-count').innerText = moves;
+
+            // Select items for this level
+            let selectedItems = [...dimSumList].sort(() => 0.5 - Math.random()).slice(0, totalPairsNeeded);
+            let deck = [...selectedItems, ...selectedItems]; // Duplicate for pairs
+            deck.sort(() => 0.5 - Math.random()); // Shuffle
+
+            // Adjust grid layout dynamically based on level pairs
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            
+            if (currentLevel === 1) {
+                board.className = "grid grid-cols-3 gap-3 md:gap-4 justify-center w-full max-w-xl p-4 bg-[#f4ebd0] rounded-2xl pixel-border";
+            } else if (currentLevel === 2) {
+                board.className = "grid grid-cols-4 gap-3 md:gap-4 justify-center w-full max-w-xl p-4 bg-[#f4ebd0] rounded-2xl pixel-border";
+            } else {
+                board.className = "grid grid-cols-6 gap-2 md:gap-3 justify-center w-full max-w-3xl p-4 bg-[#f4ebd0] rounded-2xl pixel-border";
+            }
+
+            // Build cards
+            deck.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `card perspective-1000 cursor-pointer h-24 md:h-32 rounded-xl`;
+                card.dataset.id = item.id;
+                card.dataset.name = item.name;
+
+                card.innerHTML = `
+                    <div class="card-inner relative w-full h-full text-center rounded-xl pixel-border-sm shadow-md transition-transform duration-300">
+                        <!-- Card Back (Bamboo Steamer Lid) -->
+                        <div class="card-front absolute inset-0 bg-[#a16207] rounded-xl flex flex-col items-center justify-center p-2 text-white">
+                            <span class="text-3xl md:text-4xl">🥢</span>
+                            <span class="text-sm md:text-base font-bold mt-1 text-[#ffeb3b]">點心籠</span>
+                        </div>
+                        <!-- Card Front (Dim Sum Revealed) -->
+                        <div class="card-back absolute inset-0 bg-[#fff9c4] rounded-xl flex flex-col items-center justify-center p-1 border-2 border-[#5c3a21]">
+                            <span class="text-3xl md:text-5xl">${item.emoji}</span>
+                            <span class="text-sm md:text-lg font-bold text-[#990000] mt-1">${item.name}</span>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => flipCard(card));
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (isLocked) return;
+            if (card === firstCard) return;
+            if (card.classList.contains('flipped')) return;
+
+            playSound('flip');
+            card.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = card;
+                return;
+            }
+
+            secondCard = card;
+            moves++;
+            document.getElementById('moves-count').innerText = moves;
+
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            const isMatch = firstCard.dataset.id === secondCard.dataset.id;
+
+            if (isMatch) {
+                disableCards();
+            } else {
+                unflipCards();
+            }
+        }
+
+        function disableCards() {
+            playSound('match');
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+
+            matchedPairs++;
+            document.getElementById('matched-count').innerText = matchedPairs;
+
+            resetBoard();
+
+            if (matchedPairs === totalPairsNeeded) {
+                setTimeout(handleWin, 500);
+            }
+        }
+
+        function unflipCards() {
+            isLocked = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 900); // Generous delay for elderly to see the mismatch
+        }
+
+        function resetBoard() {
+            [firstCard, secondCard] = [null, null];
+            isLocked = false;
+        }
+
+        function handleWin() {
+            playSound('win');
+            document.getElementById('final-moves').innerText = moves;
+            
+            const nextBtn = document.getElementById('next-level-btn');
+            if (currentLevel < 3) {
+                nextBtn.style.display = "block";
+                document.getElementById('win-title').innerText = `🎉 恭喜完成第 ${currentLevel} 關！`;
+                document.getElementById('win-message').innerText = "太棒了！熱騰騰的點心全數蒸好！準備好挑戰下一關了嗎？";
+            } else {
+                nextBtn.style.display = "none";
+                document.getElementById('win-title').innerText = "🏆 恭喜成為點心大師！";
+                document.getElementById('win-message').innerText = "您已經順利通過所有關卡！記憶力真是一流，福壽安康！";
+            }
+
+            showScreen('win-screen');
+        }
+
+        function nextLevel() {
+            if (currentLevel < 3) {
+                currentLevel++;
+                startGame();
+            }
+        }
+    </script>
+</body>
+</html>

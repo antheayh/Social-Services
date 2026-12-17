@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>飲茶貪食蛇 - 復古點心大冒險</title>
+  <!-- Load Google Fonts: Noto Serif TC & Noto Sans TC for clear, warm Traditional Chinese legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================================================
+       1. 1920s Warm Vintage Palette & Typography Variables
+       ========================================================================== */
+    :root {
+      --bg-paper: #F6EBD7;
+      --bg-paper-dark: #E8D5B5;
+      --bg-board: #FDF7EC;
+      --ink-brown: #3B2314;
+      --ink-brown-light: #63412B;
+      --terracotta: #C24B38;
+      --terracotta-dark: #9B3626;
+      --warm-gold: #D99B26;
+      --warm-gold-light: #F3C65F;
+      --jade-green: #4C7A5B;
+      --jade-green-dark: #365941;
+      --cream-white: #FFFDF8;
+      --shadow-vintage: 0 6px 0 #3B2314;
+      --shadow-vintage-sm: 0 4px 0 #3B2314;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-paper);
+      color: var(--ink-brown);
+      font-family: 'Noto Serif TC', 'Noto Sans TC', serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    /* ==========================================================================
+       2. 1920s Subtle Film Grain, Sepia Paper Texture & Soft Vignette Overlay
+       ========================================================================== */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      /* Soft warm vintage vignette */
+      background: radial-gradient(circle at center, transparent 58%, rgba(59, 35, 20, 0.22) 100%);
+    }
+
+    /* Subtle vintage paper speckles using CSS radial gradients */
+    .paper-texture {
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(rgba(99, 65, 43, 0.08) 1px, transparent 0),
+        radial-gradient(rgba(194, 75, 56, 0.05) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    /* ==========================================================================
+       3. Main Layout Container (Responsive & Elderly-Friendly High Contrast)
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 720px;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Vintage 1920s Tea House Header Banner */
+    .header-card {
+      width: 100%;
+      background: var(--cream-white);
+      border: 4px solid var(--ink-brown);
+      border-radius: 22px;
+      padding: 10px 16px;
+      box-shadow: var(--shadow-vintage-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      background: var(--terracotta);
+      color: var(--cream-white);
+      font-weight: 900;
+      font-size: 1rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink-brown);
+      letter-spacing: 1px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+      font-weight: 900;
+      color: var(--ink-brown);
+      letter-spacing: 1px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Elderly-Friendly Tactile Vintage Buttons */
+    .btn-vintage {
+      font-family: 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+      font-size: 1.05rem;
+      padding: 10px 16px;
+      border-radius: 16px;
+      border: 3px solid var(--ink-brown);
+      background: var(--warm-gold-light);
+      color: var(--ink-brown);
+      box-shadow: var(--shadow-vintage-sm);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+    }
+
+    .btn-vintage:hover {
+      background: var(--warm-gold);
+    }
+
+    .btn-vintage:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink-brown);
+    }
+
+    .btn-primary {
+      background: var(--terracotta);
+      color: var(--cream-white);
+      font-size: 1.35rem;
+      padding: 14px 28px;
+      border-radius: 20px;
+      box-shadow: var(--shadow-vintage);
+      min-height: 60px;
+    }
+
+    .btn-primary:hover {
+      background: var(--terracotta-dark);
+    }
+
+    .btn-jade {
+      background: var(--jade-green);
+      color: var(--cream-white);
+    }
+
+    .btn-jade:hover {
+      background: var(--jade-green-dark);
+    }
+
+    /* ==========================================================================
+       4. Status Bar (Level, Goal Progress, Score)
+       ========================================================================== */
+    .status-bar {
+      width: 100%;
+      background: var(--bg-paper-dark);
+      border: 3px solid var(--ink-brown);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 0.9fr;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-vintage-sm);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: var(--cream-white);
+      border: 2px solid var(--ink-brown);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink-brown-light);
+    }
+
+    .stat-value {
+      font-size: clamp(1.1rem, 3.5vw, 1.35rem);
+      font-weight: 900;
+      color: var(--ink-brown);
+    }
+
+    .stat-value.highlight-red {
+      color: var(--terracotta);
+    }
+
+    .stat-value.highlight-green {
+      color: var(--jade-green-dark);
+    }
+
+    /* ==========================================================================
+       5. Live Praise & Dim Sum Fact Ticker Banner
+       ========================================================================== */
+    .praise-banner {
+      width: 100%;
+      min-height: 52px;
+      background: var(--cream-white);
+      border: 3px dashed var(--terracotta);
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+      font-weight: 900;
+      color: var(--ink-brown);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .praise-pop {
+      transform: scale(1.03);
+      background: #FFF3D1;
+    }
+
+    /* ==========================================================================
+       6. Game Canvas Board & Overlays
+       ========================================================================== */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 1 / 1;
+      background: var(--bg-board);
+      border: 6px solid var(--ink-brown);
+      border-radius: 26px;
+      box-shadow: 0 8px 0 var(--ink-brown);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none; /* Enables smooth custom swipe detection */
+    }
+
+    /* Full-Board Modal Overlay (Start, Level Clear, Pause, Gentle Bump, Victory) */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(253, 247, 236, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .board-overlay.hidden {
+      display: none;
+    }
+
+    .overlay-title {
+      margin: 0;
+      font-size: clamp(1.55rem, 5vw, 2.1rem);
+      font-weight: 900;
+      color: var(--terracotta);
+      line-height: 1.25;
+      text-shadow: 1px 1px 0 rgba(59, 35, 20, 0.15);
+    }
+
+    .overlay-subtitle {
+      margin: 0;
+      font-size: clamp(1.05rem, 3.6vw, 1.25rem);
+      font-weight: 700;
+      color: var(--ink-brown);
+      line-height: 1.55;
+      max-width: 420px;
+    }
+
+    .instruction-card {
+      background: var(--bg-paper);
+      border: 3px solid var(--ink-brown);
+      border-radius: 18px;
+      padding: 12px 16px;
+      width: 100%;
+      max-width: 420px;
+      text-align: left;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      font-weight: 700;
+    }
+
+    .instruction-card p {
+      margin: 6px 0;
+    }
+
+    /* ==========================================================================
+       7. Oversized Elderly-Friendly On-Screen Directional Pad
+       ========================================================================== */
+    .controls-section {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .dpad-btn {
+      font-family: 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+      font-size: 1.35rem;
+      min-height: 68px;
+      border-radius: 20px;
+      border: 4px solid var(--ink-brown);
+      background: var(--cream-white);
+      color: var(--ink-brown);
+      box-shadow: var(--shadow-vintage);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      transition: transform 0.06s ease, background-color 0.1s ease;
+    }
+
+    .dpad-btn span.arrow-icon {
+      font-size: 1.5rem;
+      color: var(--terracotta);
+    }
+
+    .dpad-btn:active, .dpad-btn.active-press {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--ink-brown);
+      background: var(--warm-gold-light);
+    }
+
+    .dpad-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .dpad-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .dpad-down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .dpad-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .helper-footer {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-brown-light);
+      text-align: center;
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 440px) {
+      .app-shell {
+        padding: 8px 10px 18px;
+        gap: 8px;
+      }
+      .header-card {
+        padding: 8px 12px;
+      }
+      .dpad-btn {
+        min-height: 62px;
+        font-size: 1.2rem;
+      }
+      .status-bar {
+        padding: 8px 10px;
+      }
+    }
+  </style>
+</head>
+<body class="paper-texture">
+  <div class="app-shell">
+    <!-- Top 1920s Tea House Header -->
+    <header class="header-card">
+      <div class="title-group">
+        <span class="title-badge">一九二〇茶樓</span>
+        <h1 class="game-title">飲茶貪食蛇</h1>
+      </div>
+      <div class="top-actions">
+        <button id="btnAudioToggle" class="btn-vintage" aria-label="音效開關">
+          🔊 音效：開
+        </button>
+        <button id="btnPauseToggle" class="btn-vintage btn-jade" aria-label="暫停或繼續">
+          ⏸ 暫停
+        </button>
+      </div>
+    </header>
+
+    <!-- Level, Dim Sum Count & Score Status Bar -->
+    <section class="status-bar" aria-label="遊戲進度資訊">
+      <div class="stat-box">
+        <span class="stat-label">目前關卡</span>
+        <span id="uiLevelName" class="stat-value highlight-red">第一關：早茶時光</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">點心進度</span>
+        <span id="uiProgress" class="stat-value highlight-green">0 / 8 件</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">茶樓積分</span>
+        <span id="uiScore" class="stat-value">0 分</span>
+      </div>
+    </section>
+
+    <!-- Encouraging Praise & Dim Sum Cultural Trivia Banner -->
+    <div id="praiseBanner" class="praise-banner" role="status" aria-live="polite">
+      歡迎光臨懷舊茶樓！準備好同戴帽小蛇一齊嘆點心未？
+    </div>
+
+    <!-- Main Square Game Board -->
+    <main class="board-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Overlay Screen (Start / Level Transition / Pause / Self-Bump / Victory) -->
+      <div id="boardOverlay" class="board-overlay">
+        <div id="overlayMascot" style="font-size: 3.2rem; line-height: 1;">🐍🎩🥟</div>
+        <h2 id="overlayTitle" class="overlay-title">一九二〇懷舊茶樓<br>飲茶貪食蛇</h2>
+        <p id="overlaySubtitle" class="overlay-subtitle">
+          陪著戴報童帽的友善小蛇，品嚐蝦餃、燒賣、叉燒包同蛋撻，連闖三關成為「飲茶大贏家」！
+        </p>
+        <div id="overlayInstructions" class="instruction-card">
+          <p>🥢 <strong>操作好簡單：</strong>用鍵盤方向鍵、滑動畫面，或點擊下方<strong>「上、下、左、右」大按鈕</strong>控制小蛇。</p>
+          <p>🏮 <strong>貼心設計：</strong>撞到牆壁唔會輸，小蛇會從另一邊穿出來喔！節奏悠閒舒適。</p>
+          <p>🍵 <strong>三關挑戰：</strong>第一關（8件）、第二關（10件＋香片茶壺加分）、第三關（12件滿漢全席）。</p>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+          <button id="btnOverlayAction" class="btn-vintage btn-primary">
+            開始飲茶囉！
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Oversized On-Screen Directional Buttons for Seniors -->
+    <section class="controls-section" aria-label="方向控制按鈕">
+      <div class="dpad-grid">
+        <button id="btnUp" class="dpad-btn dpad-up" aria-label="向上移動">
+          <span class="arrow-icon">▲</span>
+          <span>上</span>
+        </button>
+        <button id="btnLeft" class="dpad-btn dpad-left" aria-label="向左移動">
+          <span class="arrow-icon">◀</span>
+          <span>左</span>
+        </button>
+        <button id="btnDown" class="dpad-btn dpad-down" aria-label="向下移動">
+          <span class="arrow-icon">▼</span>
+          <span>下</span>
+        </button>
+        <button id="btnRight" class="dpad-btn dpad-right" aria-label="向右移動">
+          <span class="arrow-icon">▶</span>
+          <span>右</span>
+        </button>
+      </div>
+      <div class="helper-footer">
+        提示：可點擊大按鈕、在棋盤上滑動手指，或按鍵盤方向鍵（W A S D）
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 飲茶貪食蛇 (1920s Retro Cartoon Dim Sum Snake for Elderly Players)
+     * Language: Traditional Chinese (繁體中文)
+     * Architecture:
+     *  - RetroAudioEngine: Gentle Web Audio API music-box & ragtime chimes
+     *  - DimSumRenderer: 1920s rubber-hose style vector canvas drawings
+     *  - GameController: Forgiving wrap-around snake logic, 3 paced levels (~3-5 mins)
+     * ==========================================================================
+     */
+
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------------
+         1. Game Configuration & 3-Level Progression (Target: ~3 to 5 minutes)
+         ------------------------------------------------------------------------ */
+      const GRID_SIZE = 14; // Larger grid cells (14x14) make visuals big & easy to see for seniors
+
+      const LEVELS = [
+        {
+          id: 1,
+          shortName: '第一關：早茶時光',
+          fullName: '第一關：早茶時光',
+          goal: 8,
+          stepIntervalMs: 360, // Relaxed, comfortable morning pace
+          hasTeaPotBonus: false,
+          themeAccent: '#4C7A5B',
+          introMsg: '早晨呀！茶樓啱啱開門，先食 8 件熱辣辣點心暖暖胃吧！',
+          clearTitle: '第一關完成！早茶好滋味',
+          clearMsg: '真係好眼界！您已經品嚐咗 8 件精緻點心。飲啖香茶，準備進入熱鬧午市啦！'
+        },
+        {
+          id: 2,
+          shortName: '第二關：午市熱鬧',
+          fullName: '第二關：午市熱鬧',
+          goal: 10,
+          stepIntervalMs: 315, // Slightly livelier noon rush pace
+          hasTeaPotBonus: true,
+          themeAccent: '#D99B26',
+          introMsg: '午市茶樓好熱鬧！今關仲有「金色香片茶壺」出現，食到額外加 30 分喔！',
+          clearTitle: '第二關完成！嘆茶高手',
+          clearMsg: '太厲害啦！午市點心一掃而空！最後一關「滿漢全席」即將上檯，加油！'
+        },
+        {
+          id: 3,
+          shortName: '第三關：滿漢全席',
+          fullName: '第三關：滿漢全席',
+          goal: 12,
+          stepIntervalMs: 280, // Festive grand banquet pace (still very comfortable & fair)
+          hasTeaPotBonus: true,
+          themeAccent: '#C24B38',
+          introMsg: '燈籠高掛滿漢全席！食齊最後 12 件點心，就可以榮獲「飲茶大贏家」美譽！',
+          clearTitle: '恭喜榮獲「飲茶大贏家」！',
+          clearMsg: '滿漢全席圓滿成功！您身手敏捷、眼明手快，堪稱一九二〇茶樓最尊貴嘅食神！'
+        }
+      ];
+
+      // Classic Dim Sum Items with Traditional Chinese names, points & encouraging phrases
+      const DIM_SUM_TYPES = [
+        {
+          key: 'hargow',
+          name: '蝦餃皇',
+          points: 10,
+          praise: '好味！晶瑩剔透「蝦餃皇」+10 分！皮薄餡靚真滋味！'
+        },
+        {
+          key: 'siumai',
+          name: '蟹籽燒賣',
+          points: 10,
+          praise: '正呀！彈牙多汁「蟹籽燒賣」+10 分！越食越精神！'
+        },
+        {
+          key: 'charsiubao',
+          name: '蜜汁叉燒包',
+          points: 15,
+          praise: '鬆軟香甜「蜜汁叉燒包」+15 分！笑口常開好福氣！'
+        },
+        {
+          key: 'eggtart',
+          name: '酥皮蛋撻',
+          points: 15,
+          praise: '香噴噴「酥皮蛋撻」+15 分！新鮮出爐甜入心！'
+        },
+        {
+          key: 'xiaolongbao',
+          name: '灌湯小籠包',
+          points: 20,
+          praise: '鮮美「灌湯小籠包」+20 分！小心燙口慢慢嘆！'
+        }
+      ];
+
+      const TEAPOT_BONUS = {
+        key: 'teapot',
+        name: '金色香片茶壺',
+        points: 30,
+        praise: '嘆番杯茶！「金色香片茶壺」+30 分！消滯解膩精神爽利！'
+      };
+
+      /* ------------------------------------------------------------------------
+         2. Gentle 1920s Music-Box & Ragtime Web Audio Engine (No External Files)
+         ------------------------------------------------------------------------ */
+      class RetroAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playTone(freq, duration = 0.14, type = 'triangle', gainVal = 0.12, delay = 0) {
+          try {
+            const ctx = this.ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (e) {
+            // Silently ignore audio errors on restricted devices
+          }
+        }
+
+        playTurn() {
+          // Soft wooden click / light ragtime pluck
+          this.playTone(330, 0.06, 'sine', 0.06, 0);
+        }
+
+        playEatDimSum() {
+          // Cheerful 1920s major triad arpeggio (C5 - E5 - G5)
+          this.playTone(523.25, 0.14, 'triangle', 0.14, 0);
+          this.playTone(659.25, 0.14, 'triangle', 0.14, 0.07);
+          this.playTone(783.99, 0.22, 'triangle', 0.15, 0.14);
+        }
+
+        playEatTeaPot() {
+          // Sparkling golden tea chime (G5 - B5 - D6 - G6)
+          this.playTone(783.99, 0.14, 'sine', 0.15, 0);
+          this.playTone(987.77, 0.14, 'sine', 0.15, 0.07);
+          this.playTone(1174.66, 0.16, 'sine', 0.15, 0.14);
+          this.playTone(1567.98, 0.28, 'triangle', 0.14, 0.21);
+        }
+
+        playGentleBump() {
+          // Gentle cartoon "boing" (not harsh or scary)
+          this.playTone(240, 0.18, 'sine', 0.12, 0);
+          this.playTone(196, 0.24, 'sine', 0.12, 0.12);
+        }
+
+        playLevelClear() {
+          // Festive 1920s ragtime cadence
+          const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+          const times = [0, 0.12, 0.24, 0.36, 0.54, 0.68];
+          notes.forEach((n, idx) => {
+            this.playTone(n, 0.24, 'triangle', 0.15, times[idx]);
+          });
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         3. 1920s Rubber-Hose Cartoon Canvas Renderer
+         ------------------------------------------------------------------------ */
+      class DimSumRenderer {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.cellSize = 36;
+          this.animTime = 0;
+        }
+
+        resize() {
+          const rect = this.canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = Math.floor(rect.width * dpr);
+          this.canvas.height = Math.floor(rect.height * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          this.cellSize = rect.width / GRID_SIZE;
+        }
+
+        draw(state, timestamp) {
+          this.animTime = timestamp * 0.004;
+          const ctx = this.ctx;
+          const size = this.canvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+          const cs = this.cellSize;
+
+          ctx.clearRect(0, 0, size, size);
+
+          // 1. Warm Tea House Tablecloth / Bamboo Mat Grid Background
+          this.drawVintageBoard(ctx, size, cs, state.levelIndex);
+
+          // 2. Festive 1920s Corner Lanterns on Level 3
+          if (state.levelIndex === 2) {
+            this.drawFestiveLanternCorners(ctx, size);
+          }
+
+          // 3. Draw Golden Tea Pot Bonus (if active)
+          if (state.bonusItem) {
+            this.drawDimSumItem(ctx, state.bonusItem, cs, true);
+          }
+
+          // 4. Draw Primary Dim Sum Dish
+          if (state.foodItem) {
+            this.drawDimSumItem(ctx, state.foodItem, cs, false);
+          }
+
+          // 5. Draw Cute 1920s Rubber-Hose Snake
+          this.drawCartoonSnake(ctx, state.snake, state.direction, cs);
+        }
+
+        drawVintageBoard(ctx, size, cs, levelIndex) {
+          // Base warm parchment cream
+          ctx.fillStyle = '#FDF7EC';
+          ctx.fillRect(0, 0, size, size);
+
+          // Subtle alternating vintage checkerboard tiles
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if ((r + c) % 2 === 0) {
+                ctx.fillStyle = levelIndex === 2 ? 'rgba(217, 155, 38, 0.09)' : 'rgba(232, 213, 181, 0.35)';
+                ctx.fillRect(c * cs, r * cs, cs, cs);
+              }
+            }
+          }
+
+          // Subtle 1920s inner decorative frame line
+          ctx.strokeStyle = 'rgba(59, 35, 20, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(6, 6, size - 12, size - 12);
+        }
+
+        drawFestiveLanternCorners(ctx, size) {
+          const swing = Math.sin(this.animTime * 1.2) * 3;
+          const corners = [
+            { x: 26, y: 26 },
+            { x: size - 26, y: 26 }
+          ];
+          corners.forEach(pt => {
+            ctx.save();
+            ctx.translate(pt.x + swing, pt.y);
+            // Red vintage palace lantern
+            ctx.fillStyle = '#C24B38';
+            ctx.strokeStyle = '#3B2314';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Gold caps & tassel
+            ctx.fillStyle = '#F3C65F';
+            ctx.fillRect(-8, -18, 16, 4);
+            ctx.fillRect(-8, 14, 16, 4);
+            ctx.beginPath();
+            ctx.moveTo(0, 18);
+            ctx.lineTo(0, 26);
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        drawDimSumItem(ctx, item, cs, isBonus) {
+          const cx = (item.x + 0.5) * cs;
+          const cy = (item.y + 0.5) * cs;
+          // Gentle 1920s cartoon bounce
+          const bounce = Math.sin(this.animTime * 2 + item.x) * (cs * 0.06);
+          const scale = isBonus ? 1.08 + Math.sin(this.animTime * 3) * 0.06 : 1.0;
+
+          ctx.save();
+          ctx.translate(cx, cy + bounce);
+          ctx.scale(scale, scale);
+
+          // Bamboo steamer coaster shadow underneath each dim sum
+          ctx.fillStyle = '#D7B482';
+          ctx.strokeStyle = '#3B2314';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, cs * 0.22, cs * 0.40, cs * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          const r = cs * 0.34;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#3B2314';
+
+          switch (item.type.key) {
+            case 'hargow': // 蝦餃皇 (Translucent pleated crescent dumpling with pink shrimp)
+              ctx.fillStyle = '#FFF9F0';
+              ctx.beginPath();
+              ctx.arc(0, 2, r, Math.PI, 0, false);
+              ctx.quadraticCurveTo(0, r * 0.55, -r, 2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Pink shrimp blush inside
+              ctx.fillStyle = '#F28B7D';
+              ctx.beginPath();
+              ctx.arc(0, -1, r * 0.52, Math.PI * 1.1, Math.PI * 1.9);
+              ctx.fill();
+
+              // Pleat lines
+              ctx.beginPath();
+              ctx.moveTo(-r * 0.4, -r * 0.5);
+              ctx.lineTo(-r * 0.25, -2);
+              ctx.moveTo(0, -r * 0.75);
+              ctx.lineTo(0, -2);
+              ctx.moveTo(r * 0.4, -r * 0.5);
+              ctx.lineTo(r * 0.25, -2);
+              ctx.stroke();
+              break;
+
+            case 'siumai': // 蟹籽燒賣 (Yellow open-top cup with orange crab roe)
+              ctx.fillStyle = '#F3C65F';
+              ctx.beginPath();
+              ctx.moveTo(-r * 0.72, -r * 0.45);
+              ctx.lineTo(r * 0.72, -r * 0.45);
+              ctx.lineTo(r * 0.58, r * 0.48);
+              ctx.lineTo(-r * 0.58, r * 0.48);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Meat filling top
+              ctx.fillStyle = '#E89B74';
+              ctx.beginPath();
+              ctx.ellipse(0, -r * 0.45, r * 0.72, r * 0.24, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Bright orange crab roe dot
+              ctx.fillStyle = '#D94E28';
+              ctx.beginPath();
+              ctx.arc(0, -r * 0.48, r * 0.24, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+
+            case 'charsiubao': // 蜜汁叉燒包 (Fluffy white split-top bun with red glaze)
+              ctx.fillStyle = '#FFFDF9';
+              ctx.beginPath();
+              ctx.arc(0, 2, r * 0.92, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Classic 3-petal split top revealing red char siu
+              ctx.fillStyle = '#C24B38';
+              ctx.beginPath();
+              ctx.arc(0, -r * 0.22, r * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.moveTo(0, -r * 0.22);
+              ctx.lineTo(-r * 0.42, -r * 0.55);
+              ctx.moveTo(0, -r * 0.22);
+              ctx.lineTo(r * 0.42, -r * 0.55);
+              ctx.moveTo(0, -r * 0.22);
+              ctx.lineTo(0, r * 0.28);
+              ctx.stroke();
+              break;
+
+            case 'eggtart': // 酥皮蛋撻 (Fluted golden crust with custard center)
+              ctx.fillStyle = '#C98A3C';
+              ctx.beginPath();
+              ctx.ellipse(0, 2, r * 0.96, r * 0.62, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Golden egg custard
+              ctx.fillStyle = '#F7C948';
+              ctx.beginPath();
+              ctx.ellipse(0, 0, r * 0.68, r * 0.40, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Little cartoon shine highlight
+              ctx.fillStyle = '#FFFDF8';
+              ctx.beginPath();
+              ctx.ellipse(-r * 0.25, -r * 0.1, r * 0.16, r * 0.08, -0.3, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+
+            case 'xiaolongbao': // 灌湯小籠包 (Twisted top soup dumpling)
+              ctx.fillStyle = '#F9EFE0';
+              ctx.beginPath();
+              ctx.moveTo(0, -r * 0.92);
+              ctx.quadraticCurveTo(r * 0.98, -r * 0.2, r * 0.85, r * 0.45);
+              ctx.quadraticCurveTo(0, r * 0.68, -r * 0.85, r * 0.45);
+              ctx.quadraticCurveTo(-r * 0.98, -r * 0.2, 0, -r * 0.92);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Swirl folds at top
+              ctx.beginPath();
+              ctx.moveTo(0, -r * 0.92);
+              ctx.lineTo(-r * 0.28, -r * 0.25);
+              ctx.moveTo(0, -r * 0.92);
+              ctx.lineTo(0, -r * 0.15);
+              ctx.moveTo(0, -r * 0.92);
+              ctx.lineTo(r * 0.28, -r * 0.25);
+              ctx.stroke();
+              break;
+
+            case 'teapot': // 金色香片茶壺 (1920s Golden Tea Pot Bonus)
+              // Golden aura ring
+              ctx.strokeStyle = 'rgba(217, 155, 38, 0.55)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.strokeStyle = '#3B2314';
+              ctx.lineWidth = 2.5;
+              // Spout & Handle
+              ctx.beginPath();
+              ctx.moveTo(r * 0.55, 0);
+              ctx.quadraticCurveTo(r * 1.15, -r * 0.2, r * 1.05, -r * 0.55);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(-r * 0.65, -r * 0.05, r * 0.35, Math.PI * 0.5, Math.PI * 1.5);
+              ctx.stroke();
+
+              // Teapot Body
+              ctx.fillStyle = '#F3C65F';
+              ctx.beginPath();
+              ctx.ellipse(0, 2, r * 0.72, r * 0.58, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Lid knob
+              ctx.fillStyle = '#C24B38';
+              ctx.beginPath();
+              ctx.arc(0, -r * 0.65, r * 0.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              break;
+          }
+
+          ctx.restore();
+        }
+
+        drawCartoonSnake(ctx, snake, direction, cs) {
+          if (!snake || snake.length === 0) return;
+
+          // Draw body segments from tail to neck
+          for (let i = snake.length - 1; i >= 1; i--) {
+            const seg = snake[i];
+            const cx = (seg.x + 0.5) * cs;
+            const cy = (seg.y + 0.5) * cs;
+            // Taper tail slightly for cute rubber-hose cartoon silhouette
+            const progress = i / snake.length;
+            const radius = cs * (0.41 - progress * 0.13);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Alternating vintage jade green & warm gold stripes
+            ctx.fillStyle = i % 2 === 0 ? '#5C8D6B' : '#7AA874';
+            ctx.strokeStyle = '#3B2314';
+            ctx.lineWidth = 2.8;
+
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle belly highlight spot
+            ctx.fillStyle = 'rgba(253, 247, 236, 0.35)';
+            ctx.beginPath();
+            ctx.arc(-radius * 0.22, -radius * 0.22, radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cute 1920s red bow tie on the neck segment (index 1)
+            if (i === 1) {
+              ctx.fillStyle = '#C24B38';
+              ctx.strokeStyle = '#3B2314';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(-cs * 0.22, -cs * 0.14);
+              ctx.lineTo(-cs * 0.22, cs * 0.14);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(cs * 0.22, -cs * 0.14);
+              ctx.lineTo(cs * 0.22, cs * 0.14);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+
+            ctx.restore();
+          }
+
+          // Draw Friendly Smiling Snake Head with 1920s Newsboy Cap & Pie-Eyes
+          const head = snake[0];
+          const hx = (head.x + 0.5) * cs;
+          const hy = (head.y + 0.5) * cs;
+          const hr = cs * 0.45;
+
+          ctx.save();
+          ctx.translate(hx, hy);
+
+          // Head circle
+          ctx.fillStyle = '#5C8D6B';
+          ctx.strokeStyle = '#3B2314';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, hr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Rosy vintage cheeks
+          ctx.fillStyle = '#E87A64';
+          ctx.beginPath();
+          ctx.arc(-hr * 0.55, hr * 0.18, hr * 0.18, 0, Math.PI * 2);
+          ctx.arc(hr * 0.55, hr * 0.18, hr * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Classic 1920s Pie-Cut Cartoon Eyes
+          const eyeOffsetX = direction.x * (hr * 0.16);
+          const eyeOffsetY = direction.y * (hr * 0.16);
+
+          [-1, 1].forEach(side => {
+            const ex = side * (hr * 0.34) + eyeOffsetX;
+            const ey = -hr * 0.12 + eyeOffsetY;
+            const er = hr * 0.26;
+
+            // White sclera
+            ctx.fillStyle = '#FFFDF8';
+            ctx.strokeStyle = '#3B2314';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(ex, ey, er, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pie-cut black pupil
+            ctx.fillStyle = '#3B2314';
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.arc(ex, ey, er * 0.58, 0.3, Math.PI * 1.85);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Warm happy smile
+          ctx.strokeStyle = '#3B2314';
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(eyeOffsetX, hr * 0.24 + eyeOffsetY * 0.5, hr * 0.32, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+
+          // 1920s Newsboy Flat Cap perched cutely on top of the head
+          ctx.save();
+          ctx.translate(0, -hr * 0.72);
+          ctx.rotate(-0.12);
+
+          // Cap crown
+          ctx.fillStyle = '#D99B26';
+          ctx.strokeStyle = '#3B2314';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, hr * 0.78, hr * 0.34, 0, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Cap visor brim
+          ctx.fillStyle = '#9B3626';
+          ctx.beginPath();
+          ctx.ellipse(hr * 0.22, 2, hr * 0.65, hr * 0.14, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Top button
+          ctx.fillStyle = '#3B2314';
+          ctx.beginPath();
+          ctx.arc(0, -hr * 0.34, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.restore();
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         4. Main Game Controller (Forgiving Rules & Elderly Accessibility)
+         ------------------------------------------------------------------------ */
+      class DimSumSnakeGame {
+        constructor() {
+          this.canvas = document.getElementById('gameCanvas');
+          this.renderer = new DimSumRenderer(this.canvas);
+          this.audio = new RetroAudioEngine();
+
+          // UI Elements
+          this.uiLevelName = document.getElementById('uiLevelName');
+          this.uiProgress = document.getElementById('uiProgress');
+          this.uiScore = document.getElementById('uiScore');
+          this.praiseBanner = document.getElementById('praiseBanner');
+
+          this.overlay = document.getElementById('boardOverlay');
+          this.overlayMascot = document.getElementById('overlayMascot');
+          this.overlayTitle = document.getElementById('overlayTitle');
+          this.overlaySubtitle = document.getElementById('overlaySubtitle');
+          this.overlayInstructions = document.getElementById('overlayInstructions');
+          this.btnOverlayAction = document.getElementById('btnOverlayAction');
+
+          this.btnAudioToggle = document.getElementById('btnAudioToggle');
+          this.btnPauseToggle = document.getElementById('btnPauseToggle');
+
+          // Game State
+          this.status = 'START'; // START | PLAYING | PAUSED | LEVEL_CLEAR | GENTLE_BUMP | VICTORY
+          this.levelIndex = 0;
+          this.score = 0;
+          this.eatenInLevel = 0;
+
+          this.snake = [];
+          this.direction = { x: 1, y: 0 };
+          this.directionQueue = [];
+          this.foodItem = null;
+          this.bonusItem = null;
+          this.bonusStepsLeft = 0;
+
+          this.lastStepTime = 0;
+          this.touchStart = null;
+
+          this.bindEvents();
+          this.renderer.resize();
+          this.initLevelEntities(0);
+          this.updateHUD();
+        }
+
+        bindEvents() {
+          window.addEventListener('resize', () => this.renderer.resize());
+
+          // Main Overlay CTA Button
+          this.btnOverlayAction.addEventListener('click', () => {
+            this.audio.ensureContext();
+            if (this.status === 'START') {
+              this.startLevel(0);
+            } else if (this.status === 'LEVEL_CLEAR') {
+              this.startLevel(this.levelIndex + 1);
+            } else if (this.status === 'PAUSED') {
+              this.resumeGame();
+            } else if (this.status === 'GENTLE_BUMP') {
+              // Forgiving retry of current level keeping total score intact!
+              this.startLevel(this.levelIndex);
+            } else if (this.status === 'VICTORY') {
+              this.score = 0;
+              this.startLevel(0);
+            }
+          });
+
+          // Audio Toggle
+          this.btnAudioToggle.addEventListener('click', () => {
+            this.audio.enabled = !this.audio.enabled;
+            this.btnAudioToggle.textContent = this.audio.enabled ? '🔊 音效：開' : '🔇 音效：關';
+            if (this.audio.enabled) {
+              this.audio.playTurn();
+            }
+          });
+
+          // Pause / Resume Toggle
+          this.btnPauseToggle.addEventListener('click', () => {
+            if (this.status === 'PLAYING') {
+              this.pauseGame();
+            } else if (this.status === 'PAUSED') {
+              this.resumeGame();
+            }
+          });
+
+          // Oversized On-Screen Directional Buttons (Pointerdown for instant touch/click response)
+          const dirButtons = [
+            { id: 'btnUp', dir: { x: 0, y: -1 } },
+            { id: 'btnDown', dir: { x: 0, y: 1 } },
+            { id: 'btnLeft', dir: { x: -1, y: 0 } },
+            { id: 'btnRight', dir: { x: 1, y: 0 } }
+          ];
+
+          dirButtons.forEach(({ id, dir }) => {
+            const btn = document.getElementById(id);
+            const triggerDir = (e) => {
+              e.preventDefault();
+              this.audio.ensureContext();
+              btn.classList.add('active-press');
+              setTimeout(() => btn.classList.remove('active-press'), 120);
+              this.queueDirection(dir.x, dir.y);
+            };
+            btn.addEventListener('pointerdown', triggerDir);
+          });
+
+          // Keyboard Arrow Keys & WASD
+          window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+              e.preventDefault();
+            }
+
+            if (key === 'arrowup' || key === 'w') this.queueDirection(0, -1);
+            else if (key === 'arrowdown' || key === 's') this.queueDirection(0, 1);
+            else if (key === 'arrowleft' || key === 'a') this.queueDirection(-1, 0);
+            else if (key === 'arrowright' || key === 'd') this.queueDirection(1, 0);
+            else if (key === ' ' || key === 'p') {
+              if (this.status === 'PLAYING') this.pauseGame();
+              else if (this.status === 'PAUSED') this.resumeGame();
+            }
+          });
+
+          // Touch Swipe Support directly on the Game Canvas
+          this.canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+              this.touchStart = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY
+              };
+            }
+          }, { passive: true });
+
+          this.canvas.addEventListener('touchend', (e) => {
+            if (!this.touchStart || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - this.touchStart.x;
+            const dy = e.changedTouches[0].clientY - this.touchStart.y;
+            const minSwipe = 22;
+
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > minSwipe) {
+              this.queueDirection(dx > 0 ? 1 : -1, 0);
+            } else if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > minSwipe) {
+              this.queueDirection(0, dy > 0 ? 1 : -1);
+            }
+            this.touchStart = null;
+          }, { passive: true });
+        }
+
+        queueDirection(dx, dy) {
+          if (this.status !== 'PLAYING') return;
+
+          // Determine reference direction (last queued direction or current moving direction)
+          const refDir = this.directionQueue.length > 0
+            ? this.directionQueue[this.directionQueue.length - 1]
+            : this.direction;
+
+          // Prevent 180-degree instant self-reversal
+          if (refDir.x + dx === 0 && refDir.y + dy === 0) return;
+          // Prevent duplicate consecutive turns
+          if (refDir.x === dx && refDir.y === dy) return;
+
+          if (this.directionQueue.length < 2) {
+            this.directionQueue.push({ x: dx, y: dy });
+            this.audio.playTurn();
+          }
+        }
+
+        initLevelEntities(levelIdx) {
+          this.levelIndex = levelIdx;
+          this.eatenInLevel = 0;
+          this.direction = { x: 1, y: 0 };
+          this.directionQueue = [];
+          this.bonusItem = null;
+          this.bonusStepsLeft = 0;
+
+          // Start snake in center-left with 3 segments
+          const startY = Math.floor(GRID_SIZE / 2);
+          this.snake = [
+            { x: 5, y: startY },
+            { x: 4, y: startY },
+            { x: 3, y: startY }
+          ];
+
+          this.spawnFood();
+        }
+
+        startLevel(levelIdx) {
+          this.initLevelEntities(levelIdx);
+          this.status = 'PLAYING';
+          this.lastStepTime = performance.now();
+          this.hideOverlay();
+          this.updateHUD();
+          this.btnPauseToggle.textContent = '⏸ 暫停';
+
+          const lvl = LEVELS[this.levelIndex];
+          this.showPraise(lvl.introMsg);
+        }
+
+        pauseGame() {
+          if (this.status !== 'PLAYING') return;
+          this.status = 'PAUSED';
+          this.btnPauseToggle.textContent = '▶ 繼續';
+          this.showOverlay({
+            mascot: '🍵😌',
+            title: '飲啖茶・休息一陣',
+            subtitle: '遊戲已經暫停。您可以慢慢飲啖茶、抖抖氣，隨時按下方按鈕繼續！',
+            showInstructions: false,
+            btnText: '繼續遊戲'
+          });
+        }
+
+        resumeGame() {
+          if (this.status !== 'PAUSED') return;
+          this.status = 'PLAYING';
+          this.lastStepTime = performance.now();
+          this.btnPauseToggle.textContent = '⏸ 暫停';
+          this.hideOverlay();
+        }
+
+        spawnFood() {
+          const pos = this.getRandomFreeCell();
+          const randomType = DIM_SUM_TYPES[Math.floor(Math.random() * DIM_SUM_TYPES.length)];
+          this.foodItem = {
+            x: pos.x,
+            y: pos.y,
+            type: randomType
+          };
+        }
+
+        maybeSpawnBonusTeaPot() {
+          const lvl = LEVELS[this.levelIndex];
+          if (!lvl.hasTeaPotBonus || this.bonusItem) return;
+
+          // 35% chance whenever a dim sum is eaten in Level 2 or 3
+          if (Math.random() < 0.35) {
+            const pos = this.getRandomFreeCell();
+            this.bonusItem = {
+              x: pos.x,
+              y: pos.y,
+              type: TEAPOT_BONUS
+            };
+            this.bonusStepsLeft = 28; // Plenty of generous steps for elderly players
+            this.showPraise('哇！「金色香片茶壺」出現啦！快啲去嘆番杯茶（+30分）！');
+          }
+        }
+
+        getRandomFreeCell() {
+          const occupied = new Set();
+          this.snake.forEach(s => occupied.add(`${s.x},${s.y}`));
+          if (this.foodItem) occupied.add(`${this.foodItem.x},${this.foodItem.y}`);
+          if (this.bonusItem) occupied.add(`${this.bonusItem.x},${this.bonusItem.y}`);
+
+          const freeCells = [];
+          for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+              if (!occupied.has(`${x},${y}`)) {
+                freeCells.push({ x, y });
+              }
+            }
+          }
+
+          if (freeCells.length === 0) return { x: 0, y: 0 };
+          return freeCells[Math.floor(Math.random() * freeCells.length)];
+        }
+
+        step() {
+          if (this.directionQueue.length > 0) {
+            this.direction = this.directionQueue.shift();
+          }
+
+          const head = this.snake[0];
+          // Forgiving Wrap-Around Walls! Crossing any edge wraps gently to the opposite side.
+          const nextX = (head.x + this.direction.x + GRID_SIZE) % GRID_SIZE;
+          const nextY = (head.y + this.direction.y + GRID_SIZE) % GRID_SIZE;
+
+          // Check self-collision (excluding the tail tip which moves out of the way unless growing)
+          const willEatFood = this.foodItem && nextX === this.foodItem.x && nextY === this.foodItem.y;
+          const willEatBonus = this.bonusItem && nextX === this.bonusItem.x && nextY === this.bonusItem.y;
+          const bodyCheckLength = willEatFood ? this.snake.length : this.snake.length - 1;
+
+          for (let i = 0; i < bodyCheckLength; i++) {
+            if (this.snake[i].x === nextX && this.snake[i].y === nextY) {
+              this.handleGentleSelfBump();
+              return;
+            }
+          }
+
+          // Move snake forward
+          const newHead = { x: nextX, y: nextY };
+          this.snake.unshift(newHead);
+
+          // Handle Bonus Teapot expiration timer
+          if (this.bonusItem && !willEatBonus) {
+            this.bonusStepsLeft--;
+            if (this.bonusStepsLeft <= 0) {
+              this.bonusItem = null;
+            }
+          }
+
+          // Check Bonus Teapot eaten
+          if (willEatBonus) {
+            this.score += TEAPOT_BONUS.points;
+            this.bonusItem = null;
+            this.audio.playEatTeaPot();
+            this.showPraise(TEAPOT_BONUS.praise);
+            this.updateHUD();
+          }
+
+          // Check Primary Dim Sum eaten
+          if (willEatFood) {
+            const eatenType = this.foodItem.type;
+            this.score += eatenType.points;
+            this.eatenInLevel += 1;
+            this.audio.playEatDimSum();
+            this.showPraise(eatenType.praise);
+            this.updateHUD();
+
+            const currentLevel = LEVELS[this.levelIndex];
+            if (this.eatenInLevel >= currentLevel.goal) {
+              this.handleLevelCompleted();
+              return;
+            } else {
+              this.spawnFood();
+              this.maybeSpawnBonusTeaPot();
+            }
+          } else {
+            // Remove tail segment when not growing from primary dim sum
+            this.snake.pop();
+          }
+        }
+
+        handleGentleSelfBump() {
+          this.status = 'GENTLE_BUMP';
+          this.audio.playGentleBump();
+          this.showOverlay({
+            mascot: '🐍💫🥟',
+            title: '哎呀，小蛇咬到自己條尾啦！',
+            subtitle: '唔緊要、唔緊要！總積分幫您好好保留住，我哋重新開始這一關就可以啦！',
+            showInstructions: false,
+            btnText: '再試一次這一關'
+          });
+        }
+
+        handleLevelCompleted() {
+          const lvl = LEVELS[this.levelIndex];
+          this.audio.playLevelClear();
+
+          if (this.levelIndex < LEVELS.length - 1) {
+            this.status = 'LEVEL_CLEAR';
+            this.showOverlay({
+              mascot: '🏮🎉🍵',
+              title: lvl.clearTitle,
+              subtitle: `${lvl.clearMsg}\n目前累積積分：${this.score} 分`,
+              showInstructions: false,
+              btnText: `進入${LEVELS[this.levelIndex + 1].shortName}`
+            });
+          } else {
+            this.status = 'VICTORY';
+            this.showOverlay({
+              mascot: '🏆🐍🥟🎉',
+              title: lvl.clearTitle,
+              subtitle: `${lvl.clearMsg}\n最終茶樓總積分：${this.score} 分！`,
+              showInstructions: false,
+              btnText: '再玩一次（由第一關開始）'
+            });
+          }
+        }
+
+        updateHUD() {
+          const lvl = LEVELS[this.levelIndex];
+          this.uiLevelName.textContent = lvl.shortName;
+          this.uiProgress.textContent = `${this.eatenInLevel} / ${lvl.goal} 件`;
+          this.uiScore.textContent = `${this.score} 分`;
+        }
+
+        showPraise(message) {
+          this.praiseBanner.textContent = message;
+          this.praiseBanner.classList.remove('praise-pop');
+          // Force reflow for subtle pop animation
+          void this.praiseBanner.offsetWidth;
+          this.praiseBanner.classList.add('praise-pop');
+        }
+
+        showOverlay({ mascot, title, subtitle, showInstructions, btnText }) {
+          this.overlayMascot.textContent = mascot;
+          this.overlayTitle.innerHTML = title.replace(/\n/g, '<br>');
+          this.overlaySubtitle.innerHTML = subtitle.replace(/\n/g, '<br>');
+          this.overlayInstructions.style.display = showInstructions ? 'block' : 'none';
+          this.btnOverlayAction.textContent = btnText;
+          this.overlay.classList.remove('hidden');
+        }
+
+        hideOverlay() {
+          this.overlay.classList.add('hidden');
+        }
+
+        loop(timestamp) {
+          if (this.status === 'PLAYING') {
+            const interval = LEVELS[this.levelIndex].stepIntervalMs;
+            if (timestamp - this.lastStepTime >= interval) {
+              this.lastStepTime = timestamp;
+              this.step();
+            }
+          }
+
+          this.renderer.draw(
+            {
+              snake: this.snake,
+              direction: this.direction,
+              foodItem: this.foodItem,
+              bonusItem: this.bonusItem,
+              levelIndex: this.levelIndex
+            },
+            timestamp
+          );
+
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         5. Bootstrap Application on Window Load
+         ------------------------------------------------------------------------ */
+      window.onload = function () {
+        const game = new DimSumSnakeGame();
+        requestAnimationFrame((ts) => game.loop(ts));
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>尋找你的最愛 | Find Your Love | あなたの愛を見つけて</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for warm readable typography in Chinese, Japanese, and English -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+JP:wght@600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --paper-bg: #FAF5EC;
+      --paper-card: #FFFDF9;
+      --ink-dark: #2E2620;
+      --ink-muted: #5C4E44;
+      --wc-terracotta: #C86D51;
+      --wc-teal: #4E7E79;
+      --wc-amber: #D49A42;
+      --wc-rose: #C97B84;
+      --wc-sage: #6E8B6B;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+      background-color: var(--paper-bg);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+      /* Soft watercolor wash background with subtle paper grain */
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(212, 154, 66, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(78, 126, 121, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(201, 123, 132, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(110, 139, 107, 0.15) 0%, transparent 42%);
+    }
+
+    .serif-title {
+      font-family: 'Noto Serif TC', 'Noto Serif JP', Georgia, serif;
+    }
+
+    /* Watercolor card aesthetic with soft layered border & gentle elevation */
+    .watercolor-card {
+      background: linear-gradient(145deg, rgba(255, 253, 249, 0.96), rgba(250, 243, 232, 0.94));
+      border: 3px solid rgba(182, 156, 126, 0.45);
+      box-shadow:
+        0 12px 30px rgba(74, 56, 40, 0.08),
+        inset 0 0 28px rgba(235, 219, 195, 0.45);
+      border-radius: 28px;
+    }
+
+    /* Senior-friendly tactile button styling */
+    .senior-btn {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.2s ease;
+      box-shadow: 0 5px 0 rgba(46, 38, 32, 0.22);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .senior-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(46, 38, 32, 0.25);
+    }
+
+    .senior-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(46, 38, 32, 0.22);
+    }
+
+    /* Watercolor artwork frame */
+    .art-frame {
+      background: radial-gradient(circle at center, #FFFDF8 58%, #F4E9D8 100%);
+      border: 4px solid rgba(168, 138, 104, 0.45);
+      box-shadow:
+        inset 0 0 24px rgba(196, 168, 132, 0.35),
+        0 8px 20px rgba(68, 52, 38, 0.08);
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Gentle fade-in animation */
+    @keyframes gentleFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-gentle {
+      animation: gentleFadeUp 0.45s ease-out forwards;
+    }
+
+    /* Floating soft watercolor blobs */
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(8px, -10px) scale(1.03); }
+    }
+
+    .blob-float {
+      animation: floatSlow 9s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-stone-900">
+
+  <!-- SVG Filters for authentic Watercolor Edge Bleed & Paper Texture -->
+  <svg width="0" height="0" class="hidden" aria-hidden="true">
+    <defs>
+      <filter id="watercolor-bleed" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+        <feGaussianBlur in="displaced" stdDeviation="0.6" result="blurred" />
+        <feMerge>
+          <feMergeNode in="blurred" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Main Container -->
+  <div id="app" class="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+
+    <!-- Top Navigation & Accessibility Bar -->
+    <header class="watercolor-card px-4 sm:px-6 py-4 mb-6 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- Game Brand Title -->
+      <div class="flex items-center gap-3 text-center lg:text-left">
+        <div class="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-400/60 flex items-center justify-center text-3xl shadow-inner shrink-0" aria-hidden="true">
+          🏮
+        </div>
+        <div>
+          <h1 id="header-title" class="serif-title text-2xl sm:text-3xl font-bold text-stone-800 tracking-wide">
+            尋找你的最愛
+          </h1>
+          <p id="header-subtitle" class="text-base sm:text-lg text-stone-600 font-medium">
+            懷舊香港水彩記憶之旅
+          </p>
+        </div>
+      </div>
+
+      <!-- Language Switcher & Sound Toggle -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3" role="group" aria-label="Language and Audio Controls">
+        <button onclick="setLanguage('zh')" id="lang-zh"
+          class="senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold border-2 transition-colors">
+          繁體中文
+        </button>
+        <button onclick="setLanguage('en')" id="lang-en"
+          class="senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold border-2 transition-colors">
+          English
+        </button>
+        <button onclick="setLanguage('ja')" id="lang-ja"
+          class="senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold border-2 transition-colors">
+          日本語
+        </button>
+        <button onclick="toggleSound()" id="sound-btn"
+          class="senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold bg-stone-100 border-2 border-stone-300 text-stone-800"
+          aria-label="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Bar (Visible during gameplay) -->
+    <div id="status-bar" class="hidden watercolor-card px-5 py-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 animate-gentle">
+      <!-- Level Progress -->
+      <div class="flex items-center gap-3">
+        <span id="level-badge" class="px-5 py-2 rounded-2xl bg-teal-700 text-white text-xl sm:text-2xl font-bold shadow-sm">
+          第 1 / 5 關
+        </span>
+        <div id="progress-dots" class="flex items-center gap-2" aria-hidden="true">
+          <!-- Dots populated by JS -->
+        </div>
+      </div>
+
+      <!-- Gentle 3-Minute Timer -->
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <div id="timer-box" class="flex items-center gap-2 px-5 py-2 rounded-2xl bg-amber-100/90 border-2 border-amber-400/70 text-stone-900">
+          <span class="text-2xl" aria-hidden="true">⏳</span>
+          <span id="timer-label" class="text-lg sm:text-xl font-bold text-stone-700">剩餘時間:</span>
+          <span id="timer-display" class="text-2xl sm:text-3xl font-bold tabular-nums text-amber-900">03:00</span>
+        </div>
+        <button onclick="togglePause()" id="pause-btn"
+          class="senior-btn px-4 py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 border-2 border-stone-400 text-stone-800 text-lg sm:text-xl font-bold">
+          ⏸ 暫停
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: WELCOME / START SCREEN -->
+    <main id="screen-welcome" class="watercolor-card p-6 sm:p-10 flex-1 flex flex-col items-center justify-center text-center animate-gentle">
+      <!-- Decorative Old Hong Kong Watercolor Banner -->
+      <div class="w-full max-w-2xl mb-6 p-4 art-frame">
+        <svg viewBox="0 0 600 220" class="w-full h-auto rounded-xl" role="img" aria-label="Old Hong Kong Harbor Watercolor">
+          <!-- Soft Sky Wash -->
+          <defs>
+            <linearGradient id="skyWash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F6DFC0" />
+              <stop offset="55%" stop-color="#F9ECE0" />
+              <stop offset="100%" stop-color="#DCEAE7" />
+            </linearGradient>
+            <linearGradient id="seaWash" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#8BB5B0" stop-opacity="0.65" />
+              <stop offset="50%" stop-color="#6A9C97" stop-opacity="0.75" />
+              <stop offset="100%" stop-color="#96BEB9" stop-opacity="0.65" />
+            </linearGradient>
+          </defs>
+          <rect width="600" height="220" fill="url(#skyWash)" />
+          <!-- Warm Setting Sun -->
+          <circle cx="460" cy="68" r="38" fill="#E39B6D" opacity="0.45" filter="url(#watercolor-bleed)" />
+          <circle cx="460" cy="68" r="24" fill="#DC7F56" opacity="0.55" />
+          <!-- Distant Lion Rock / Victoria Peak Silhouette -->
+          <path d="M0,135 Q90,72 195,108 Q285,62 390,104 Q495,78 600,120 L600,145 L0,145 Z"
+                fill="#8DA69B" opacity="0.55" filter="url(#watercolor-bleed)" />
+          <path d="M0,145 Q130,98 250,126 Q380,92 510,122 L600,135 L600,152 L0,152 Z"
+                fill="#6A8982" opacity="0.45" />
+          <!-- Victoria Harbour Water -->
+          <rect x="0" y="145" width="600" height="75" fill="url(#seaWash)" />
+          <!-- Gentle Water Ripples -->
+          <path d="M40,168 Q110,162 180,168 T320,168 T460,168" stroke="#FFFDF8" stroke-width="2.5" fill="none" opacity="0.55" stroke-linecap="round"/>
+          <path d="M90,190 Q170,184 250,190 T410,190 T540,190" stroke="#FFFDF8" stroke-width="2" fill="none" opacity="0.45" stroke-linecap="round"/>
+          <!-- Iconic Red Sail Junk Boat -->
+          <g transform="translate(220, 92)" filter="url(#watercolor-bleed)">
+            <path d="M15,62 L85,62 L73,76 L24,76 Z" fill="#6E4735" />
+            <path d="M44,12 L44,62 L18,56 Q26,30 44,12 Z" fill="#C95B48" opacity="0.88" />
+            <path d="M48,6 L48,62 L82,54 Q72,24 48,6 Z" fill="#B84A39" opacity="0.92" />
+            <line x1="22" y1="36" x2="44" y2="36" stroke="#5A3324" stroke-width="1.5" />
+            <line x1="48" y1="28" x2="74" y2="28" stroke="#5A3324" stroke-width="1.5" />
+            <line x1="48" y1="44" x2="79" y2="44" stroke="#5A3324" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+
+      <h2 id="welcome-heading" class="serif-title text-3xl sm:text-5xl font-bold text-stone-800 mb-4 leading-snug">
+        重溫舊日香港的美好時光
+      </h2>
+      <p id="welcome-desc" class="text-xl sm:text-2xl text-stone-700 max-w-3xl leading-relaxed mb-8">
+        看看五幅充滿水彩溫度的老香港懷舊畫作，寫出或選出它們的名字。最後，請選出您心中最珍愛的一件舊物！
+      </p>
+
+      <!-- Key Highlights Pills -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl mb-8">
+        <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300/80 flex flex-col items-center">
+          <span class="text-3xl mb-1" aria-hidden="true">🎨</span>
+          <span id="feat-1" class="text-xl font-bold text-stone-800">5 件懷舊珍藏</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-teal-50 border-2 border-teal-300/80 flex flex-col items-center">
+          <span class="text-3xl mb-1" aria-hidden="true">⏳</span>
+          <span id="feat-2" class="text-xl font-bold text-stone-800">約 3 分鐘輕鬆體驗</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-rose-50 border-2 border-rose-300/80 flex flex-col items-center">
+          <span class="text-3xl mb-1" aria-hidden="true">❤️</span>
+          <span id="feat-3" class="text-xl font-bold text-stone-800">選出您的最愛</span>
+        </div>
+      </div>
+
+      <button onclick="startGame()" id="start-btn"
+        class="senior-btn px-10 py-5 rounded-3xl bg-teal-700 hover:bg-teal-800 text-white text-2xl sm:text-3xl font-bold border-2 border-teal-900 tracking-wide">
+        開始懷舊之旅 ▶
+      </button>
+    </main>
+
+    <!-- SCREEN 2: GAMEPLAY LEVEL SCREEN -->
+    <main id="screen-game" class="hidden flex-1 flex flex-col gap-6 animate-gentle">
+      <div class="watercolor-card p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+
+        <!-- Left Column: Watercolor Illustration -->
+        <div class="lg:col-span-6 flex flex-col items-center">
+          <div id="item-artwork-container" class="art-frame w-full max-w-md aspect-square flex items-center justify-center p-4">
+            <!-- Dynamic Watercolor SVG Illustration injected here -->
+          </div>
+          <p id="art-caption" class="mt-3 text-lg sm:text-xl text-stone-600 font-medium italic">
+            老香港水彩手繪插畫
+          </p>
+        </div>
+
+        <!-- Right Column: Prompt, Input & Senior Helper Controls -->
+        <div class="lg:col-span-6 flex flex-col justify-between gap-5">
+          <div>
+            <span id="prompt-badge" class="inline-block px-4 py-1.5 rounded-xl bg-amber-200/80 text-amber-950 text-lg sm:text-xl font-bold mb-3">
+              懷舊記憶提示
+            </span>
+            <h2 id="item-question" class="serif-title text-2xl sm:text-3xl font-bold text-stone-800 mb-3 leading-snug">
+              請問這件老香港物品叫什麼名字？
+            </h2>
+            <p id="item-hint" class="text-xl sm:text-2xl text-stone-700 bg-stone-100/90 p-4 rounded-2xl border-2 border-stone-200 leading-relaxed">
+              提示載入中...
+            </p>
+          </div>
+
+          <!-- Answer Input Section -->
+          <div id="input-area" class="flex flex-col gap-4">
+            <label for="answer-input" id="input-label" class="text-xl font-bold text-stone-800">
+              請輸入物品名稱：
+            </label>
+            <input
+              type="text"
+              id="answer-input"
+              autocomplete="off"
+              class="w-full px-5 py-4 rounded-2xl text-2xl sm:text-3xl font-bold text-stone-900 bg-white border-3 border-stone-400 focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-200 shadow-inner"
+              placeholder="在此寫下名字..."
+            />
+
+            <!-- Primary Submit & Helper Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button onclick="checkTypedAnswer()" id="submit-btn"
+                class="senior-btn px-6 py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-xl sm:text-2xl font-bold border-2 border-teal-900">
+                ✓ 確認答案
+              </button>
+              <button onclick="toggleWordCards()" id="helper-btn"
+                class="senior-btn px-6 py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xl sm:text-2xl font-bold border-2 border-amber-700">
+                💡 顯示字卡提示
+              </button>
+            </div>
+
+            <!-- Multiple Choice Word Cards (For Seniors who prefer tapping instead of typing) -->
+            <div id="word-cards-box" class="hidden mt-2 p-4 rounded-2xl bg-amber-50/95 border-2 border-amber-300 animate-gentle">
+              <p id="word-cards-title" class="text-lg sm:text-xl font-bold text-amber-950 mb-3">
+                請點選正確的名稱字卡：
+              </p>
+              <div id="word-cards-grid" class="grid grid-cols-1 gap-3">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Gentle Feedback Message Box (Replaces alert()) -->
+            <div id="feedback-box" class="hidden p-4 rounded-2xl text-xl sm:text-2xl font-bold border-2 animate-gentle" role="status" aria-live="polite">
+            </div>
+          </div>
+
+          <!-- Level Completed Memory Story & Next Button -->
+          <div id="memory-reveal-box" class="hidden p-5 rounded-2xl bg-emerald-50/95 border-2 border-emerald-400/80 flex flex-col gap-4 animate-gentle">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl" aria-hidden="true">🌸</span>
+              <h3 id="revealed-item-name" class="serif-title text-2xl sm:text-3xl font-bold text-emerald-950">
+                紅白藍膠袋
+              </h3>
+            </div>
+            <p id="revealed-memory-text" class="text-xl sm:text-2xl text-stone-800 leading-relaxed">
+              回憶故事...
+            </p>
+            <button onclick="nextLevel()" id="next-level-btn"
+              class="senior-btn w-full py-4 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-2xl font-bold border-2 border-teal-900 mt-1">
+              下一關 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 3: CHOOSE YOUR LOVE (FINAL SELECTION) -->
+    <main id="screen-choose" class="hidden watercolor-card p-6 sm:p-10 flex-1 flex flex-col items-center animate-gentle">
+      <span class="text-4xl mb-2" aria-hidden="true">💖</span>
+      <h2 id="choose-heading" class="serif-title text-3xl sm:text-4xl font-bold text-stone-800 text-center mb-3">
+        哪一件最觸動您的心？請選出您的「最愛」
+      </h2>
+      <p id="choose-subtitle" class="text-xl sm:text-2xl text-stone-700 text-center max-w-3xl mb-8">
+        這五件老香港舊物都承載著歲月的故事。請輕按一張卡片，選出您最喜歡、最懷念的那一件：
+      </p>
+
+      <div id="choose-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+        <!-- 5 Item Cards populated dynamically -->
+      </div>
+    </main>
+
+    <!-- SCREEN 4: KEEPSAKE CELEBRATION ("YOUR LOVE") -->
+    <main id="screen-keepsake" class="hidden watercolor-card p-6 sm:p-10 flex-1 flex flex-col items-center text-center animate-gentle">
+      <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-rose-100 border-2 border-rose-300 text-rose-900 text-xl font-bold mb-4">
+        <span>❤️</span>
+        <span id="keepsake-badge">您的老香港最愛紀念卡</span>
+      </div>
+
+      <h2 id="keepsake-item-title" class="serif-title text-3xl sm:text-5xl font-bold text-stone-800 mb-6">
+        天星小輪
+      </h2>
+
+      <!-- Chosen Item Large Watercolor Keepsake Frame -->
+      <div id="keepsake-art" class="art-frame w-full max-w-sm aspect-square p-4 mb-6">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Poetic Nostalgic Reflection -->
+      <div class="max-w-3xl p-6 sm:p-8 rounded-3xl bg-amber-50/90 border-2 border-amber-300/80 mb-6 shadow-sm">
+        <p id="keepsake-poetic-msg" class="serif-title text-2xl sm:text-3xl text-stone-800 leading-relaxed mb-4">
+          詩意祝福語...
+        </p>
+        <p id="keepsake-summary" class="text-xl text-stone-600 font-medium">
+          完成摘要
+        </p>
+      </div>
+
+      <button onclick="resetGame()" id="play-again-btn"
+        class="senior-btn px-10 py-5 rounded-3xl bg-rose-700 hover:bg-rose-800 text-white text-2xl sm:text-3xl font-bold border-2 border-rose-950">
+        🔄 再玩一次
+      </button>
+    </main>
+
+    <!-- PAUSE OVERLAY MODAL -->
+    <div id="pause-modal" class="hidden fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="watercolor-card max-w-lg w-full p-8 text-center animate-gentle">
+        <div class="text-5xl mb-4" aria-hidden="true">🍵</div>
+        <h3 id="pause-title" class="serif-title text-3xl sm:text-4xl font-bold text-stone-800 mb-3">
+          休息一下，喝口茶
+        </h3>
+        <p id="pause-desc" class="text-xl sm:text-2xl text-stone-700 mb-8 leading-relaxed">
+          計時已暫停。準備好時，隨時可以繼續欣賞老香港畫作。
+        </p>
+        <div class="flex flex-col gap-4">
+          <button onclick="togglePause()" id="resume-btn"
+            class="senior-btn w-full py-4 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-2xl font-bold border-2 border-teal-900">
+            ▶ 繼續遊戲
+          </button>
+          <button onclick="addExtraMinute()" id="add-time-btn"
+            class="senior-btn w-full py-4 px-6 rounded-2xl bg-amber-200 hover:bg-amber-300 text-stone-900 text-xl font-bold border-2 border-amber-500">
+            ➕ 增加 1 分鐘時間
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIME UP GENTLE MODAL -->
+    <div id="timeup-modal" class="hidden fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="watercolor-card max-w-xl w-full p-8 text-center animate-gentle">
+        <div class="text-5xl mb-4" aria-hidden="true">🕰️</div>
+        <h3 id="timeup-title" class="serif-title text-3xl sm:text-4xl font-bold text-stone-800 mb-3">
+          三分鐘時間到囉！
+        </h3>
+        <p id="timeup-desc" class="text-xl sm:text-2xl text-stone-700 mb-8 leading-relaxed">
+          您想多加一分鐘慢慢欣賞，還是直接前往最後一關選出您的「最愛」呢？
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <button onclick="continueAfterTimeUp()" id="timeup-more-btn"
+            class="senior-btn flex-1 py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xl sm:text-2xl font-bold border-2 border-amber-700">
+            ➕ 再加 1 分鐘
+          </button>
+          <button onclick="goToChooseLove()" id="timeup-choose-btn"
+            class="senior-btn flex-1 py-4 px-5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-xl sm:text-2xl font-bold border-2 border-rose-950">
+            ❤️ 選出我的最愛
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. MULTI-LANGUAGE CONTENT & NOSTALGIC OLD HONG KONG DATASET
+     * =========================================================================
+     */
+    const UI_TEXT = {
+      zh: {
+        headerTitle: "尋找你的最愛",
+        headerSubtitle: "懷舊香港水彩記憶之旅",
+        levelBadge: (curr, total) => `第 ${curr} / ${total} 關`,
+        timerLabel: "剩餘時間:",
+        pauseBtn: "⏸ 暫停",
+        resumeBtn: "▶ 繼續遊戲",
+        addTimeBtn: "➕ 增加 1 分鐘時間",
+        pauseTitle: "休息一下，喝口茶",
+        pauseDesc: "計時已暫停。準備好時，隨時可以繼續欣賞老香港畫作。",
+        welcomeHeading: "重溫舊日香港的美好時光",
+        welcomeDesc: "看看五幅充滿水彩溫度的老香港懷舊畫作，寫出或選出它們的名字。最後，請選出您心中最珍愛的一件舊物！",
+        feat1: "5 件懷舊珍藏",
+        feat2: "約 3 分鐘輕鬆體驗",
+        feat3: "選出您的最愛",
+        startBtn: "開始懷舊之旅 ▶",
+        artCaption: "老香港水彩手繪插畫",
+        promptBadge: "懷舊記憶提示",
+        itemQuestion: "請問這件老香港物品叫什麼名字？",
+        inputLabel: "請輸入物品名稱：",
+        inputPlaceholder: "在此寫下名字...",
+        submitBtn: "✓ 確認答案",
+        helperBtnShow: "💡 顯示字卡提示",
+        helperBtnHide: "🙈 隱藏字卡提示",
+        wordCardsTitle: "請點選正確的名稱字卡：",
+        tryAgainMsg: "差一點點！再想一想，或按「顯示字卡提示」幫忙喔 😊",
+        emptyInputMsg: "請先輸入名字，或點選下方的「顯示字卡提示」來選擇喔！",
+        correctMsg: "答對了！真是好記性！👏",
+        nextLevelBtn: "下一關 ➔",
+        lastLevelBtn: "前往選出我的最愛 ❤️",
+        chooseHeading: "哪一件最觸動您的心？請選出您的「最愛」",
+        chooseSubtitle: "這五件老香港舊物都承載著歲月的故事。請輕按一張卡片，選出您最喜歡、最懷念的那一件：",
+        chooseCardAction: "❤️ 選為我的最愛",
+        keepsakeBadge: "您的老香港最愛紀念卡",
+        keepsakeSummary: (solved, timeUsed) => `您在這次懷舊之旅中認出了 ${solved} / 5 件老香港珍藏，共用了 ${timeUsed}。`,
+        playAgainBtn: "🔄 再玩一次",
+        timeupTitle: "三分鐘時間到囉！",
+        timeupDesc: "您想多加一分鐘慢慢欣賞，還是直接前往最後一關選出您的「最愛」呢？",
+        timeupMoreBtn: "➕ 再加 1 分鐘",
+        timeupChooseBtn: "❤️ 選出我的最愛",
+        secondsUnit: "秒",
+        minutesUnit: "分"
+      },
+      en: {
+        headerTitle: "Find Your Love",
+        headerSubtitle: "Old Hong Kong Watercolor Memory Journey",
+        levelBadge: (curr, total) => `Level ${curr} / ${total}`,
+        timerLabel: "Time Left:",
+        pauseBtn: "⏸ Pause",
+        resumeBtn: "▶ Resume Game",
+        addTimeBtn: "➕ Add 1 Extra Minute",
+        pauseTitle: "Take a Rest & Sip Some Tea",
+        pauseDesc: "The timer is paused. Whenever you feel ready, tap below to continue.",
+        welcomeHeading: "Relive the Warm Memories of Old Hong Kong",
+        welcomeDesc: "Look at five soft watercolor paintings of classic Old Hong Kong treasures and write or tap their names. At the end, choose the one closest to your heart!",
+        feat1: "5 Nostalgic Treasures",
+        feat2: "Gentle 3-Minute Pace",
+        feat3: "Choose Your Favorite",
+        startBtn: "Start Journey ▶",
+        artCaption: "Hand-painted Watercolor Illustration",
+        promptBadge: "Nostalgic Clue",
+        itemQuestion: "What is the name of this Old Hong Kong item?",
+        inputLabel: "Write the item's name:",
+        inputPlaceholder: "Type the name here...",
+        submitBtn: "✓ Check Answer",
+        helperBtnShow: "💡 Show Word Cards",
+        helperBtnHide: "🙈 Hide Word Cards",
+        wordCardsTitle: "Tap the matching name card:",
+        tryAgainMsg: "Almost there! Try again or tap 'Show Word Cards' for a gentle hint 😊",
+        emptyInputMsg: "Please type a name first, or tap 'Show Word Cards' to pick one!",
+        correctMsg: "Wonderful! You remembered it! 👏",
+        nextLevelBtn: "Next Level ➔",
+        lastLevelBtn: "Choose My Love ❤️",
+        chooseHeading: "Which One Touches Your Heart Most? Choose Your Love",
+        chooseSubtitle: "Each of these five Old Hong Kong treasures holds warm memories. Tap the one you cherish most:",
+        chooseCardAction: "❤️ Choose as My Love",
+        keepsakeBadge: "Your Old Hong Kong Keepsake",
+        keepsakeSummary: (solved, timeUsed) => `You recognized ${solved} out of 5 Old Hong Kong treasures in ${timeUsed}.`,
+        playAgainBtn: "🔄 Play Again",
+        timeupTitle: "Three Minutes Are Up!",
+        timeupDesc: "Would you like one extra minute to finish, or go straight to choosing your favorite treasure?",
+        timeupMoreBtn: "➕ Add 1 Minute",
+        timeupChooseBtn: "❤️ Choose My Love",
+        secondsUnit: "s",
+        minutesUnit: "m "
+      },
+      ja: {
+        headerTitle: "あなたの愛を見つけて",
+        headerSubtitle: "懐かしい香港・水彩メモリーの旅",
+        levelBadge: (curr, total) => `第 ${curr} / ${total} 問`,
+        timerLabel: "残り時間:",
+        pauseBtn: "⏸ 一時停止",
+        resumeBtn: "▶ ゲームを再開",
+        addTimeBtn: "➕ 1分延長する",
+        pauseTitle: "お茶を飲んでひと休み",
+        pauseDesc: "タイマーは一時停止中です。準備ができたら、いつでも再開できます。",
+        welcomeHeading: "古き良き香港の思い出をたどろう",
+        welcomeDesc: "やさしい水彩画で描かれた5つの懐かしい香港の品々を見て、名前を入力または選んでください。最後に、あなたの心に一番残る「最愛の品」を選びましょう！",
+        feat1: "5つの懐かしい宝物",
+        feat2: "約3分のゆったり体験",
+        feat3: "あなたの最愛を選択",
+        startBtn: "思い出の旅へ ▶",
+        artCaption: "オールド香港・水彩イラスト",
+        promptBadge: "思い出のヒント",
+        itemQuestion: "この懐かしい香港の品物の名前は何でしょう？",
+        inputLabel: "名前を入力してください：",
+        inputPlaceholder: "ここに名前を入力...",
+        submitBtn: "✓ 答え合わせ",
+        helperBtnShow: "💡 ヒントカードを表示",
+        helperBtnHide: "🙈 ヒントカードを隠す",
+        wordCardsTitle: "正しい名前のカードを選んでください：",
+        tryAgainMsg: "おしいです！もう一度考えるか、「ヒントカードを表示」を押してみてください 😊",
+        emptyInputMsg: "名前を入力するか、「ヒントカードを表示」から選んでくださいね！",
+        correctMsg: "大正解です！素晴らしい記憶力ですね！👏",
+        nextLevelBtn: "次の問題へ ➔",
+        lastLevelBtn: "最愛の品を選ぶ ❤️",
+        chooseHeading: "一番心に残るのはどれですか？あなたの「最愛」を選んでください",
+        chooseSubtitle: "5つの懐かしい香港の品々には、温かい物語が詰まっています。一番好きなものを1つ選んでください：",
+        chooseCardAction: "❤️ これを最愛に選ぶ",
+        keepsakeBadge: "あなたのオールド香港記念カード",
+        keepsakeSummary: (solved, timeUsed) => `今回の旅で 5つ中 ${solved}つの懐かしい宝物を当てました（所要時間：${timeUsed}）。`,
+        playAgainBtn: "🔄 もう一度遊ぶ",
+        timeupTitle: "3分が経ちました！",
+        timeupDesc: "もう1分ゆっくり続けますか？それとも最後に「最愛の品」を選びますか？",
+        timeupMoreBtn: "➕ 1分追加する",
+        timeupChooseBtn: "❤️ 最愛の品を選ぶ",
+        secondsUnit: "秒",
+        minutesUnit: "分"
+      }
+    };
+
+    const ITEMS_DATA = [
+      {
+        id: "rwb_bag",
+        name: {
+          zh: "紅白藍膠袋",
+          en: "Red-White-Blue Bag",
+          ja: "紅白青バッグ"
+        },
+        acceptedAnswers: [
+          "紅白藍", "紅白藍膠袋", "紅白藍袋", "尼龍袋", "紅白藍尼龍袋",
+          "red white blue", "red-white-blue", "red white blue bag", "nylon bag", "rwb bag",
+          "紅白青", "紅白青バッグ", "ナイロンバッグ", "こうはくあお"
+        ],
+        distractors: {
+          zh: ["紅白藍膠袋", "藤編菜籃", "鐵皮信箱"],
+          en: ["Red-White-Blue Bag", "Rattan Basket", "Green Postbox"],
+          ja: ["紅白青バッグ", "籐の買い物かご", "緑の郵便ポスト"]
+        },
+        hint: {
+          zh: "由紅、白、藍三色尼龍帆布編織而成，堅固耐用，象徵香港人刻苦耐勞、靈活變通的精神，以前回鄉探親或搬屋總少不了它。",
+          en: "Woven from sturdy red, white, and blue striped nylon canvas. It symbolizes Hong Kong's resilient spirit and was used for family visits and moving homes.",
+          ja: "赤・白・青のストライプの丈夫なナイロン製バッグ。香港の人々の勤勉さとたくましさを象徴し、帰省や引っ越しに欠かせませんでした。"
+        },
+        memory: {
+          zh: "紅白藍膠袋誕生於六、七十年代，輕便又防水，承載著無數家庭探親訪友的溫暖心意，也是香港獨有的設計經典。",
+          en: "Born in the 1960s and 70s, this lightweight, waterproof bag carried gifts for relatives and remains a beloved Hong Kong design icon.",
+          ja: "1960〜70年代に生まれ、軽くて丈夫なこのバッグは、親戚への贈り物や家族の思い出をたくさん運んだ香港の象徴です。"
+        },
+        keepsakePoem: {
+          zh: "「一袋紅白藍，裝滿半生情。」您選擇了堅韌而溫暖的紅白藍膠袋——它見證了香港人攜手打拚、互相關懷的黃金歲月。",
+          en: "“Stripes of red, white, and blue, carrying a lifetime of love.” You chose the resilient Red-White-Blue Bag—a timeless symbol of warmth, family, and perseverance.",
+          ja: "「赤・白・青の縞模様に、半生の温もりを詰めて。」あなたが選んだ紅白青バッグは、家族への愛情と支え合いの日々を映し出しています。"
+        }
+      },
+      {
+        id: "rooster_bowl",
+        name: {
+          zh: "公雞碗",
+          en: "Rooster Bowl",
+          ja: "鶏の絵柄の茶碗"
+        },
+        acceptedAnswers: [
+          "公雞碗", "雞公碗", "大公雞碗", "花碗", "瓷碗",
+          "rooster bowl", "chicken bowl", "cock bowl", "porcelain bowl",
+          "鶏の絵柄の茶碗", "鶏茶碗", "にわとり茶碗", "公鶏碗"
+        ],
+        distractors: {
+          zh: ["公雞碗", "瓦煲仔", "玻璃汽水樽"],
+          en: ["Rooster Bowl", "Clay Pot", "Glass Soda Bottle"],
+          ja: ["鶏の絵柄の茶碗", "土鍋", "ガラスのソーダ瓶"]
+        },
+        hint: {
+          zh: "白底瓷碗上手繪著一隻昂首啼鳴的紅冠黑尾大公雞，旁邊還有芭蕉葉與紅花，寓意「起家」與吉祥，常出現在舊日家庭飯桌和電影裡。",
+          en: "A traditional white porcelain rice bowl hand-painted with a proud red-crested rooster, banana leaves, and peonies—symbolizing family prosperity.",
+          ja: "白い磁器に赤いトサカの雄鶏と芭蕉の葉が手描きされた伝統的なお茶碗。「一家の繁栄」を願う縁起物として食卓で親しまれました。"
+        },
+        memory: {
+          zh: "「雞」與「家」諧音，公雞碗寓意「有家、發家」。一家人圍坐在一起，端起公雞碗吃熱騰騰的米飯，是最平實也最幸福的滋味。",
+          en: "In Cantonese, 'rooster' sounds like 'family/home.' Gathering around the dinner table holding a warm Rooster Bowl is the sweetest taste of home.",
+          ja: "広東語で「鶏」は「家」と同じ響きを持ち、家庭円満の象徴です。家族みんなで温かいご飯を囲んだ食卓の記憶がよみがえります。"
+        },
+        keepsakePoem: {
+          zh: "「一碗家常飯，暖透歲月心。」您選擇了充滿人情味的公雞碗——願您的每一天都如團圓飯桌般溫暖、富足而安康。",
+          en: "“A simple bowl of rice, warming the heart through the years.” You chose the Rooster Bowl—may your days always be filled with the warmth of home.",
+          ja: "「一杯の温かいご飯が、歳月を超えて心を照らす。」あなたが選んだ鶏の茶碗のように、日々の暮らしが温もりと幸せに満ちていますように。"
+        }
+      },
+      {
+        id: "star_ferry",
+        name: {
+          zh: "天星小輪",
+          en: "Star Ferry",
+          ja: "スターフェリー"
+        },
+        acceptedAnswers: [
+          "天星小輪", "天星", "渡輪", "小輪", "過海小輪", "渡海小輪",
+          "star ferry", "ferry", "victoria harbour ferry", "hong kong ferry",
+          "スターフェリー", "フェリー", "渡し船", "天星小輪"
+        ],
+        distractors: {
+          zh: ["天星小輪", "人力車", "山頂纜車"],
+          en: ["Star Ferry", "Rickshaw", "Peak Tram"],
+          ja: ["スターフェリー", "人力車", "ピークトラム"]
+        },
+        hint: {
+          zh: "白綠相間的船身、煙囪上印著星星標誌，伴隨著木製長椅與陣陣海風，百多年來緩緩穿梭於維多利亞港兩岸。",
+          en: "With its iconic white-and-green hull, star-marked funnel, and reversible wooden benches, it has gently crossed Victoria Harbour for over a century.",
+          ja: "白と緑の船体に星のマークの煙突、木製のベンチが魅力の渡し船。100年以上にわたりビクトリア・ハーバーの海風とともに人々を運んでいます。"
+        },
+        memory: {
+          zh: "在未有海底隧道的年代，天星小輪是連接九龍與港島的重要橋樑。倚在船邊吹著海風，看兩岸燈火閃爍，是老香港最浪漫的回憶。",
+          en: "Before cross-harbour tunnels existed, the Star Ferry connected Kowloon and Hong Kong Island. Feeling the sea breeze on deck remains pure magic.",
+          ja: "海底トンネルができる前、九龍と香港島を結ぶ大切な足でした。デッキで潮風を感じながら眺めた夜景は、オールド香港のロマンそのものです。"
+        },
+        keepsakePoem: {
+          zh: "「海風輕拂面，渡船載流年。」您選擇了悠然詩意的天星小輪——願維港的微風與星光，永遠陪伴您從容前行。",
+          en: "“Gentle harbour breezes carrying timeless memories.” You chose the Star Ferry—may calm waters and starlight always accompany your journey.",
+          ja: "「潮風が頬をなで、船は思い出を運ぶ。」あなたが選んだスターフェリーのように、穏やかな海風と星明かりがいつも寄り添いますように。"
+        }
+      },
+      {
+        id: "pineapple_bun",
+        name: {
+          zh: "菠蘿包",
+          en: "Pineapple Bun",
+          ja: "パイナップルパン"
+        },
+        acceptedAnswers: [
+          "菠蘿包", "菠蘿油", "麵包", "港式麵包", "酥皮包",
+          "pineapple bun", "bo lo bao", "pineapple bread", "hong kong bun",
+          "パイナップルパン", "ボーローバウ", "メロンパン", "菠蘿包"
+        ],
+        distractors: {
+          zh: ["菠蘿包", "蛋撻", "雞尾包"],
+          en: ["Pineapple Bun", "Egg Tart", "Cocktail Bun"],
+          ja: ["パイナップルパン", "エッグタルト", "カクテルパン"]
+        },
+        hint: {
+          zh: "名字裡有水果，其實裡面並沒有水果！金黃酥脆的格紋糖皮烤得香氣四溢，配上一杯香滑絲襪奶茶，就是最經典的茶餐廳下午茶。",
+          en: "Named after a tropical fruit though it contains none! Its golden, crunchy sugar crust fresh from the bakery pairs wonderfully with Hong Kong milk tea.",
+          ja: "果物の名前がついていますが、実は果物は入っていません！黄金色のサクサクしたクッキー生地が香ばしい、茶餐廳（チャーチャンテン）の定番パンです。"
+        },
+        memory: {
+          zh: "下午三點三，走進街角熟悉的冰室或茶餐廳，點一個剛出爐的熱菠蘿包，酥皮掉滿碟子，滿滿都是鄰里街坊的親切人情。",
+          en: "At 3:15 PM afternoon tea time, stepping into a neighborhood cafe for a warm, crusty Pineapple Bun brings back the cozy chatter of old friends.",
+          ja: "午後3時のおやつ時、街角の喫茶店で焼きたてのパイナップルパンを頬張るひとときは、気さくな隣人たちとの温かい日常の記憶です。"
+        },
+        keepsakePoem: {
+          zh: "「金黃酥皮香，甜暖在心頭。」您選擇了香氣撲鼻的菠蘿包——願您的生活如剛出爐的麵包般，處處洋溢甜蜜與幸福。",
+          en: "“Golden, sweet, and fresh from the oven.” You chose the beloved Pineapple Bun—may your days always be filled with sweetness and good company.",
+          ja: "「黄金色の香ばしさが、心を甘く満たす。」あなたが選んだパイナップルパンのように、毎日が焼きたての幸せと笑顔であふれますように。"
+        }
+      },
+      {
+        id: "hong_kong_tram",
+        name: {
+          zh: "電車（叮叮）",
+          en: "Hong Kong Tram",
+          ja: "路面電車（トラム）"
+        },
+        acceptedAnswers: [
+          "電車", "叮叮", "叮叮車", "香港電車", "雙層電車", "有軌電車",
+          "tram", "hong kong tram", "ding ding", "tramway", "double decker tram",
+          "路面電車", "トラム", "香港トラム", "ディンディン", "電車"
+        ],
+        distractors: {
+          zh: ["電車（叮叮）", "雙層巴士", "九廣鐵路火車"],
+          en: ["Hong Kong Tram", "Double-Decker Bus", "KCR Train"],
+          ja: ["路面電車（トラム）", "二階建てバス", "九広鉄道の列車"]
+        },
+        hint: {
+          zh: "自 1904 年起沿著香港島北岸行駛的雙層有軌交通工具，行駛時會發出清脆悅耳的「叮叮」聲，慢悠悠地穿過繁華街道。",
+          en: "Running along Hong Kong Island since 1904, this charming double-decker vehicle rings a cheerful 'ding-ding' bell as it glides unhurriedly through the streets.",
+          ja: "1904年から香港島の街並みを走る二階建ての乗り物。「ディンディン」と愛らしい鐘の音を鳴らしながら、ゆったりと街を進みます。"
+        },
+        memory: {
+          zh: "坐在電車上層靠窗的位置，聽著熟悉的「叮叮」聲，看著街邊招牌與行人緩緩掠過，不急不躁，正是老香港最悠閒的生活節奏。",
+          en: "Sitting by the upper-deck window listening to the familiar 'ding-ding' bell while watching the city drift by captures Old Hong Kong's unhurried charm.",
+          ja: "二階の窓際に座り、おなじみの「ディンディン」という鐘の音を聞きながら街の景色を眺める時間は、オールド香港のゆったりとしたリズムそのものです。"
+        },
+        keepsakePoem: {
+          zh: "「叮叮聲清脆，慢賞人間景。」您選擇了陪伴香港百年的電車——願您的人生旅途從容自在，沿途盡是溫暖風景。",
+          en: "“A cheerful ding-ding bell echoing through the streets.” You chose the Hong Kong Tram—may you always enjoy life's scenery at a peaceful, joyful pace.",
+          ja: "「ディンディンと軽やかな鐘の音とともに。」あなたが選んだ路面電車のように、これからも穏やかで心地よい景色をゆっくりと楽しめますように。"
+        }
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. CUSTOM HAND-PAINTED WATERCOLOR SVG ARTWORKS FOR EACH OLD HK ITEM
+     * =========================================================================
+     */
+    function getWatercolorArtwork(itemId) {
+      switch (itemId) {
+        case "rwb_bag":
+          return `
+            <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="Red-White-Blue Bag Watercolor">
+              <!-- Soft Watercolor Backdrop Wash -->
+              <circle cx="180" cy="185" r="145" fill="#F2E2CE" opacity="0.7" filter="url(#watercolor-bleed)" />
+              <ellipse cx="180" cy="312" rx="115" ry="18" fill="#8C7A6B" opacity="0.28" filter="url(#watercolor-bleed)" />
+
+              <!-- Bag Handles -->
+              <path d="M125,112 C122,55 152,48 162,110" fill="none" stroke="#2D5A9E" stroke-width="11" stroke-linecap="round" opacity="0.88" filter="url(#watercolor-bleed)" />
+              <path d="M235,112 C238,55 208,48 198,110" fill="none" stroke="#C84638" stroke-width="11" stroke-linecap="round" opacity="0.88" filter="url(#watercolor-bleed)" />
+
+              <!-- Main Bag Body with Classic Red-White-Blue Stripes -->
+              <g filter="url(#watercolor-bleed)">
+                <!-- Base Cream White Canvas -->
+                <path d="M72,112 L288,112 L302,292 C302,302 294,308 282,308 L78,308 C66,308 58,302 58,292 Z"
+                      fill="#FAF8F5" stroke="#6E7B8B" stroke-width="2.5" />
+
+                <!-- Vertical & Horizontal Woven Stripes -->
+                <clipPath id="bagClip">
+                  <path d="M72,112 L288,112 L302,292 C302,302 294,308 282,308 L78,308 C66,308 58,302 58,292 Z" />
+                </clipPath>
+
+                <g clip-path="url(#bagClip)">
+                  <!-- Blue Stripes -->
+                  <rect x="60" y="110" width="38" height="200" fill="#2B5B9E" opacity="0.82" />
+                  <rect x="136" y="110" width="38" height="200" fill="#2B5B9E" opacity="0.82" />
+                  <rect x="212" y="110" width="38" height="200" fill="#2B5B9E" opacity="0.82" />
+                  <rect x="284" y="110" width="25" height="200" fill="#2B5B9E" opacity="0.82" />
+
+                  <!-- Red Stripes -->
+                  <rect x="98" y="110" width="38" height="200" fill="#C94538" opacity="0.82" />
+                  <rect x="174" y="110" width="38" height="200" fill="#C94538" opacity="0.82" />
+                  <rect x="250" y="110" width="34" height="200" fill="#C94538" opacity="0.82" />
+
+                  <!-- White Highlight Stripes for Authentic Tri-Color Look -->
+                  <rect x="94" y="110" width="8" height="200" fill="#FFFDF9" opacity="0.92" />
+                  <rect x="132" y="110" width="8" height="200" fill="#FFFDF9" opacity="0.92" />
+                  <rect x="170" y="110" width="8" height="200" fill="#FFFDF9" opacity="0.92" />
+                  <rect x="208" y="110" width="8" height="200" fill="#FFFDF9" opacity="0.92" />
+                  <rect x="246" y="110" width="8" height="200" fill="#FFFDF9" opacity="0.92" />
+
+                  <!-- Subtle Woven Cross-Bands -->
+                  <rect x="55" y="155" width="250" height="10" fill="#FFFDF9" opacity="0.35" />
+                  <rect x="55" y="215" width="250" height="10" fill="#FFFDF9" opacity="0.35" />
+                  <rect x="55" y="270" width="250" height="10" fill="#FFFDF9" opacity="0.35" />
+
+                  <!-- Top Zipper Seam -->
+                  <rect x="65" y="112" width="230" height="14" fill="#23487E" opacity="0.9" />
+                  <line x1="70" y1="119" x2="290" y2="119" stroke="#F4D37E" stroke-width="2.5" stroke-dasharray="5,4" />
+                </g>
+
+                <!-- Zipper Pull Tab -->
+                <rect x="174" y="117" width="12" height="22" rx="4" fill="#D9A74A" stroke="#7A5A22" stroke-width="1.5" />
+              </g>
+            </svg>
+          `;
+
+        case "rooster_bowl":
+          return `
+            <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="Rooster Bowl Watercolor">
+              <!-- Warm Sage & Cream Backdrop -->
+              <circle cx="180" cy="180" r="142" fill="#E6EFE4" opacity="0.75" filter="url(#watercolor-bleed)" />
+              <ellipse cx="180" cy="296" rx="95" ry="16" fill="#7D7267" opacity="0.28" filter="url(#watercolor-bleed)" />
+
+              <!-- Pair of Wooden Chopsticks Resting Behind -->
+              <line x1="65" y1="115" x2="305" y2="145" stroke="#9C6B3E" stroke-width="7" stroke-linecap="round" opacity="0.85" />
+              <line x1="70" y1="130" x2="302" y2="154" stroke="#B58250" stroke-width="6.5" stroke-linecap="round" opacity="0.85" />
+
+              <!-- Porcelain Bowl Body -->
+              <g filter="url(#watercolor-bleed)">
+                <!-- Bowl Foot -->
+                <path d="M132,265 L228,265 L220,288 L140,288 Z" fill="#F3EFE6" stroke="#8C837A" stroke-width="2" />
+                <!-- Main Bowl Curve -->
+                <path d="M62,145 C62,225 108,268 180,268 C252,268 298,225 298,145 Z"
+                      fill="#FFFDF8" stroke="#7A736B" stroke-width="2.5" />
+                <!-- Inner Rim Shadow -->
+                <ellipse cx="180" cy="145" rx="118" ry="20" fill="#EFE8DC" stroke="#7A736B" stroke-width="2" />
+                <!-- Traditional Blue Rim Line -->
+                <path d="M68,158 Q180,178 292,158" fill="none" stroke="#3D6B99" stroke-width="3" opacity="0.8" />
+                <path d="M126,256 Q180,266 234,256" fill="none" stroke="#3D6B99" stroke-width="2.5" opacity="0.8" />
+
+                <!-- Hand-Painted Green Banana Leaves (Left) -->
+                <path d="M102,222 Q88,185 122,175 Q118,205 112,225 Z" fill="#5A8F5E" opacity="0.85" />
+                <path d="M115,228 Q114,192 142,188 Q132,212 122,228 Z" fill="#73A872" opacity="0.85" />
+
+                <!-- Hand-Painted Pink Peony Flower (Right) -->
+                <circle cx="238" cy="205" r="16" fill="#D96B78" opacity="0.85" />
+                <circle cx="232" cy="199" r="9" fill="#E8929C" opacity="0.8" />
+                <circle cx="242" cy="208" r="5" fill="#E6B44C" />
+                <path d="M222,220 Q238,226 254,216" stroke="#4F8254" stroke-width="4" fill="none" stroke-linecap="round" />
+
+                <!-- Iconic Rooster Centerpiece -->
+                <!-- Rooster Tail Feathers (Dark Teal/Black) -->
+                <path d="M158,210 Q132,190 128,215 Q142,212 155,220 Z" fill="#2C3E42" opacity="0.9" />
+                <path d="M156,216 Q130,208 134,228 Q145,222 158,224 Z" fill="#3B5358" opacity="0.9" />
+                <!-- Rooster Body -->
+                <ellipse cx="176" cy="216" rx="22" ry="15" fill="#D47E3A" opacity="0.9" />
+                <!-- Wing Detail -->
+                <path d="M166,213 Q178,205 190,216 Q178,224 166,213 Z" fill="#B8532A" opacity="0.9" />
+                <!-- Neck & Head -->
+                <path d="M188,212 Q196,192 192,182 Q204,185 202,208 Z" fill="#E09448" />
+                <!-- Red Comb & Wattle -->
+                <path d="M188,181 Q192,171 198,176 Q203,172 204,181 Z" fill="#C93B32" />
+                <circle cx="199" cy="191" r="4" fill="#C93B32" />
+                <!-- Beak & Legs -->
+                <polygon points="203,183 212,186 203,189" fill="#E6B44C" />
+                <path d="M174,230 L171,244 M184,230 L187,244" stroke="#B87A28" stroke-width="2.5" stroke-linecap="round" />
+              </g>
+            </svg>
+          `;
+
+        case "star_ferry":
+          return `
+            <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="Star Ferry Watercolor">
+              <!-- Soft Harbour Sky & Water -->
+              <circle cx="180" cy="180" r="145" fill="#E3F0EE" opacity="0.85" filter="url(#watercolor-bleed)" />
+              <!-- Victoria Harbour Waves -->
+              <path d="M35,232 Q180,224 325,232 L315,285 Q180,315 45,285 Z" fill="#6FA39E" opacity="0.72" filter="url(#watercolor-bleed)" />
+              <path d="M60,256 Q130,248 200,256 T305,256" stroke="#FFFDF8" stroke-width="3" fill="none" opacity="0.65" stroke-linecap="round" />
+              <path d="M85,274 Q165,268 245,274" stroke="#FFFDF8" stroke-width="2.5" fill="none" opacity="0.5" stroke-linecap="round" />
+
+              <!-- Star Ferry Boat -->
+              <g filter="url(#watercolor-bleed)">
+                <!-- Smokestack / Funnel with Gold Star -->
+                <rect x="166" y="96" width="28" height="38" rx="3" fill="#E8C66A" stroke="#6E5A28" stroke-width="2" />
+                <rect x="166" y="96" width="28" height="9" fill="#2E4A3E" />
+                <!-- Star Emblem on Funnel -->
+                <polygon points="180,109 183,116 190,116 184,121 186,128 180,124 174,128 176,121 170,116 177,116"
+                         fill="#2E6B4E" />
+
+                <!-- Upper Deck Roof -->
+                <path d="M78,136 Q180,126 282,136 L276,144 Q180,135 84,144 Z" fill="#FAF7F0" stroke="#5A6E63" stroke-width="2" />
+
+                <!-- Upper Deck Cabin -->
+                <rect x="86" y="142" width="188" height="38" rx="4" fill="#FFFDF8" stroke="#4D6E5D" stroke-width="2" />
+                <!-- Upper Deck Windows -->
+                <g fill="#7BA8A3" opacity="0.75">
+                  <rect x="98" y="150" width="20" height="18" rx="3" />
+                  <rect x="126" y="150" width="20" height="18" rx="3" />
+                  <rect x="154" y="150" width="20" height="18" rx="3" />
+                  <rect x="186" y="150" width="20" height="18" rx="3" />
+                  <rect x="214" y="150" width="20" height="18" rx="3" />
+                  <rect x="242" y="150" width="20" height="18" rx="3" />
+                </g>
+
+                <!-- Lower Deck (Classic Star Ferry Forest Green & Cream) -->
+                <path d="M54,182 L306,182 L292,226 L68,226 Z" fill="#2E6B4E" stroke="#1E4734" stroke-width="2.5" />
+                <!-- Cream Mid-Stripe -->
+                <rect x="64" y="184" width="232" height="14" fill="#FAF6EC" />
+                <!-- Lower Deck Portholes & Windows -->
+                <circle cx="96" cy="208" r="6" fill="#E8F3F1" />
+                <circle cx="128" cy="208" r="6" fill="#E8F3F1" />
+                <circle cx="160" cy="208" r="6" fill="#E8F3F1" />
+                <circle cx="200" cy="208" r="6" fill="#E8F3F1" />
+                <circle cx="232" cy="208" r="6" fill="#E8F3F1" />
+                <circle cx="264" cy="208" r="6" fill="#E8F3F1" />
+
+                <!-- Red Waterline Hull Base -->
+                <path d="M68,226 L292,226 L286,236 L74,236 Z" fill="#B5493A" />
+              </g>
+            </svg>
+          `;
+
+        case "pineapple_bun":
+          return `
+            <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="Pineapple Bun and Milk Tea Watercolor">
+              <!-- Warm Bakery Peach & Cream Wash -->
+              <circle cx="180" cy="182" r="142" fill="#F9E8D2" opacity="0.8" filter="url(#watercolor-bleed)" />
+              <ellipse cx="180" cy="292" rx="125" ry="18" fill="#8C735B" opacity="0.25" filter="url(#watercolor-bleed)" />
+
+              <!-- Classic Cha Chaan Teng Cup & Saucer in Back Right -->
+              <g transform="translate(185, 82)" filter="url(#watercolor-bleed)">
+                <ellipse cx="62" cy="126" rx="52" ry="12" fill="#FAF6EE" stroke="#8C7E70" stroke-width="2" />
+                <path d="M26,64 L98,64 L90,118 C88,125 36,125 34,118 Z" fill="#FFFDF8" stroke="#8C7E70" stroke-width="2.5" />
+                <!-- Hong Kong Milk Tea Surface -->
+                <ellipse cx="62" cy="66" rx="34" ry="8" fill="#B86B35" />
+                <!-- Cup Handle -->
+                <path d="M96,74 C116,74 116,106 92,106" fill="none" stroke="#8C7E70" stroke-width="6" stroke-linecap="round" />
+                <!-- Classic Red/Green Cafe Stripe on Cup -->
+                <path d="M29,82 Q62,90 95,82" fill="none" stroke="#C84B3C" stroke-width="3.5" />
+              </g>
+
+              <!-- Ceramic Plate -->
+              <g filter="url(#watercolor-bleed)">
+                <ellipse cx="158" cy="264" rx="112" ry="26" fill="#FFFDF9" stroke="#8E8275" stroke-width="2.5" />
+                <ellipse cx="158" cy="262" rx="86" ry="17" fill="none" stroke="#6E948E" stroke-width="2" opacity="0.7" />
+
+                <!-- Soft Fluffy Bun Base -->
+                <path d="M74,234 C74,186 110,162 158,162 C206,162 242,186 242,234 C242,250 218,258 158,258 C98,258 74,250 74,234 Z"
+                      fill="#E5A95C" stroke="#9E6224" stroke-width="2" />
+
+                <!-- Golden Crispy Pineapple-Patterned Sugar Crust Top -->
+                <path d="M82,216 C86,174 118,156 158,156 C198,156 230,174 234,216 C214,224 192,218 158,222 C124,218 102,224 82,216 Z"
+                      fill="#D47E2A" opacity="0.92" />
+
+                <!-- Signature Criss-Cross Diamond Cookie Crust Lines -->
+                <g stroke="#F6D08A" stroke-width="3.5" stroke-linecap="round" opacity="0.88">
+                  <path d="M112,172 L152,214" />
+                  <path d="M138,162 L186,214" />
+                  <path d="M168,162 L212,208" />
+                  <path d="M204,172 L162,214" />
+                  <path d="M178,162 L130,214" />
+                  <path d="M148,162 L104,208" />
+                </g>
+
+                <!-- Optional Slab of Cold Butter Peeking Out (Bo Lo Yau charm!) -->
+                <path d="M134,224 L196,220 L204,233 L142,238 Z" fill="#FBE580" stroke="#C9A836" stroke-width="1.5" />
+              </g>
+            </svg>
+          `;
+
+        case "hong_kong_tram":
+        default:
+          return `
+            <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="Hong Kong Double-Decker Tram Watercolor">
+              <!-- Warm Nostalgic Streetlight Wash -->
+              <circle cx="180" cy="180" r="145" fill="#F4E7D4" opacity="0.8" filter="url(#watercolor-bleed)" />
+              <!-- Tram Tracks on Cobblestone Street -->
+              <line x1="40" y1="305" x2="320" y2="305" stroke="#6E655F" stroke-width="4" />
+              <line x1="55" y1="316" x2="305" y2="316" stroke="#8C827A" stroke-width="3" />
+
+              <!-- Overhead Electric Pantograph / Trolley Pole -->
+              <line x1="40" y1="44" x2="320" y2="44" stroke="#6B645E" stroke-width="2" opacity="0.7" />
+              <path d="M180,82 L162,56 L198,56 Z" fill="none" stroke="#5A534D" stroke-width="3.5" />
+              <line x1="154" y1="46" x2="206" y2="46" stroke="#4A443F" stroke-width="4" stroke-linecap="round" />
+
+              <!-- Classic Double-Decker Green & Cream Hong Kong Tram -->
+              <g filter="url(#watercolor-bleed)">
+                <!-- Upper Deck Body -->
+                <rect x="104" y="82" width="152" height="96" rx="16" fill="#2F6B49" stroke="#1E4730" stroke-width="2.5" />
+                <!-- Cream Roof Accent -->
+                <path d="M114,82 L246,82 C252,82 256,88 256,94 L104,94 C104,88 108,82 114,82 Z" fill="#FAF5E8" />
+                <!-- Destination Signboard -->
+                <rect x="142" y="96" width="76" height="18" rx="4" fill="#26221E" />
+                <text x="180" y="109" text-anchor="middle" fill="#F6D57E" font-size="11" font-weight="bold">堅尼地城</text>
+
+                <!-- Upper Deck Front Windows -->
+                <rect x="116" y="120" width="38" height="44" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+                <rect x="161" y="120" width="38" height="44" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+                <rect x="206" y="120" width="38" height="44" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+
+                <!-- Mid Cream Waistband -->
+                <rect x="102" y="176" width="156" height="16" rx="3" fill="#FAF5E8" stroke="#1E4730" stroke-width="2" />
+
+                <!-- Lower Deck Body -->
+                <rect x="104" y="192" width="152" height="96" rx="10" fill="#2F6B49" stroke="#1E4730" stroke-width="2.5" />
+
+                <!-- Lower Deck Windows -->
+                <rect x="118" y="202" width="36" height="42" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+                <rect x="162" y="202" width="36" height="42" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+                <rect x="206" y="202" width="36" height="42" rx="5" fill="#DCECE9" stroke="#1E4730" stroke-width="2" />
+
+                <!-- Classic Warm Round Headlight -->
+                <circle cx="180" cy="264" r="13" fill="#FBE38A" stroke="#7A5E24" stroke-width="3" />
+                <circle cx="180" cy="264" r="7" fill="#FFFDF5" />
+
+                <!-- Front Bumper / Cowcatcher -->
+                <rect x="112" y="286" width="136" height="12" rx="4" fill="#4A4540" />
+                <line x1="126" y1="298" x2="126" y2="306" stroke="#3A3530" stroke-width="5" />
+                <line x1="234" y1="298" x2="234" y2="306" stroke="#3A3530" stroke-width="5" />
+              </g>
+            </svg>
+          `;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. GENTLE WEB AUDIO API CHIMES (NO EXTERNAL AUDIO FILES REQUIRED)
+     * =========================================================================
+     */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playGentleChime(type = "success") {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const notes =
+          type === "success"
+            ? [523.25, 659.25, 783.99] // C5 - E5 - G5 warm major triad
+            : type === "celebrate"
+            ? [523.25, 659.25, 783.99, 1046.5] // C5 - E5 - G5 - C6
+            : [440, 493.88]; // Soft A4 - B4 gentle prompt
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.12 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.7);
+        });
+      } catch (e) {
+        // Ignore audio restrictions silently
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("sound-btn");
+      btn.textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) playGentleChime("tap");
+    }
+
+    /**
+     * =========================================================================
+     * 4. GAME STATE & CORE CONTROLLER
+     * =========================================================================
+     */
+    const TOTAL_INITIAL_SECONDS = 180; // 3 minutes
+    let currentLang = "zh"; // 'zh', 'en', 'ja'
+    let currentLevelIndex = 0;
+    let levelSolved = false;
+    let solvedCount = 0;
+    let remainingSeconds = TOTAL_INITIAL_SECONDS;
+    let totalAllocatedSeconds = TOTAL_INITIAL_SECONDS;
+    let timerInterval = null;
+    let isPaused = false;
+    let wordCardsVisible = false;
+    let chosenLoveId = null;
+    let currentScreen = "welcome"; // 'welcome' | 'game' | 'choose' | 'keepsake'
+
+    // Allow pressing Enter in input field to submit answer
+    document.getElementById("answer-input").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !levelSolved) {
+        checkTypedAnswer();
+      }
+    });
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      updateLanguageButtons();
+      renderCurrentScreenText();
+    }
+
+    function updateLanguageButtons() {
+      ["zh", "en", "ja"].forEach((code) => {
+        const btn = document.getElementById(`lang-${code}`);
+        if (code === currentLang) {
+          btn.className =
+            "senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold border-2 bg-teal-700 text-white border-teal-900";
+        } else {
+          btn.className =
+            "senior-btn px-4 py-3 rounded-2xl text-lg sm:text-xl font-bold border-2 bg-stone-100 text-stone-800 border-stone-300 hover:bg-amber-50";
+        }
+      });
+    }
+
+    function renderCurrentScreenText() {
+      const t = UI_TEXT[currentLang];
+
+      // Header
+      document.getElementById("header-title").textContent = t.headerTitle;
+      document.getElementById("header-subtitle").textContent = t.headerSubtitle;
+
+      // Status Bar
+      document.getElementById("level-badge").textContent = t.levelBadge(
+        currentLevelIndex + 1,
+        ITEMS_DATA.length
+      );
+      document.getElementById("timer-label").textContent = t.timerLabel;
+      document.getElementById("pause-btn").textContent = t.pauseBtn;
+
+      // Pause & Timeup Modals
+      document.getElementById("pause-title").textContent = t.pauseTitle;
+      document.getElementById("pause-desc").textContent = t.pauseDesc;
+      document.getElementById("resume-btn").textContent = t.resumeBtn;
+      document.getElementById("add-time-btn").textContent = t.addTimeBtn;
+      document.getElementById("timeup-title").textContent = t.timeupTitle;
+      document.getElementById("timeup-desc").textContent = t.timeupDesc;
+      document.getElementById("timeup-more-btn").textContent = t.timeupMoreBtn;
+      document.getElementById("timeup-choose-btn").textContent = t.timeupChooseBtn;
+
+      // Welcome Screen
+      document.getElementById("welcome-heading").textContent = t.welcomeHeading;
+      document.getElementById("welcome-desc").textContent = t.welcomeDesc;
+      document.getElementById("feat-1").textContent = t.feat1;
+      document.getElementById("feat-2").textContent = t.feat2;
+      document.getElementById("feat-3").textContent = t.feat3;
+      document.getElementById("start-btn").textContent = t.startBtn;
+
+      // Gameplay Screen
+      if (currentScreen === "game") {
+        renderLevelContent();
+      }
+
+      // Choose Love Screen
+      if (currentScreen === "choose") {
+        renderChooseScreen();
+      }
+
+      // Keepsake Screen
+      if (currentScreen === "keepsake" && chosenLoveId) {
+        renderKeepsakeScreen(chosenLoveId);
+      }
+    }
+
+    function showScreen(screenName) {
+      currentScreen = screenName;
+      ["welcome", "game", "choose", "keepsake"].forEach((name) => {
+        document.getElementById(`screen-${name}`).classList.add("hidden");
+      });
+      document.getElementById(`screen-${screenName}`).classList.remove("hidden");
+
+      const statusBar = document.getElementById("status-bar");
+      if (screenName === "game") {
+        statusBar.classList.remove("hidden");
+      } else {
+        statusBar.classList.add("hidden");
+      }
+    }
+
+    function startGame() {
+      playGentleChime("success");
+      currentLevelIndex = 0;
+      solvedCount = 0;
+      remainingSeconds = TOTAL_INITIAL_SECONDS;
+      totalAllocatedSeconds = TOTAL_INITIAL_SECONDS;
+      isPaused = false;
+      chosenLoveId = null;
+
+      updateTimerDisplay();
+      startTimer();
+      showScreen("game");
+      loadLevel(0);
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (isPaused || currentScreen !== "game") return;
+
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          document.getElementById("timeup-modal").classList.remove("hidden");
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(remainingSeconds / 60);
+      const secs = remainingSeconds % 60;
+      const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      const display = document.getElementById("timer-display");
+      const box = document.getElementById("timer-box");
+      display.textContent = formatted;
+
+      // Gentle warm amber highlight when under 30 seconds (no stressful flashing)
+      if (remainingSeconds <= 30) {
+        box.classList.remove("bg-amber-100/90", "border-amber-400/70");
+        box.classList.add("bg-rose-100", "border-rose-400");
+        display.classList.remove("text-amber-900");
+        display.classList.add("text-rose-900");
+      } else {
+        box.classList.add("bg-amber-100/90", "border-amber-400/70");
+        box.classList.remove("bg-rose-100", "border-rose-400");
+        display.classList.add("text-amber-900");
+        display.classList.remove("text-rose-900");
+      }
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      const modal = document.getElementById("pause-modal");
+      if (isPaused) {
+        modal.classList.remove("hidden");
+      } else {
+        modal.classList.add("hidden");
+      }
+    }
+
+    function addExtraMinute() {
+      remainingSeconds += 60;
+      totalAllocatedSeconds += 60;
+      updateTimerDisplay();
+      isPaused = false;
+      document.getElementById("pause-modal").classList.add("hidden");
+      playGentleChime("tap");
+    }
+
+    function continueAfterTimeUp() {
+      remainingSeconds = 60;
+      totalAllocatedSeconds += 60;
+      updateTimerDisplay();
+      document.getElementById("timeup-modal").classList.add("hidden");
+      startTimer();
+      playGentleChime("tap");
+    }
+
+    function goToChooseLove() {
+      clearInterval(timerInterval);
+      document.getElementById("timeup-modal").classList.add("hidden");
+      document.getElementById("pause-modal").classList.add("hidden");
+      showScreen("choose");
+      renderChooseScreen();
+    }
+
+    function loadLevel(index) {
+      currentLevelIndex = index;
+      levelSolved = false;
+      wordCardsVisible = false;
+
+      const input = document.getElementById("answer-input");
+      input.value = "";
+      input.disabled = false;
+
+      document.getElementById("input-area").classList.remove("hidden");
+      document.getElementById("memory-reveal-box").classList.add("hidden");
+      document.getElementById("feedback-box").classList.add("hidden");
+      document.getElementById("word-cards-box").classList.add("hidden");
+
+      renderProgressDots();
+      renderLevelContent();
+    }
+
+    function renderProgressDots() {
+      const container = document.getElementById("progress-dots");
+      container.innerHTML = "";
+      ITEMS_DATA.forEach((_, idx) => {
+        const dot = document.createElement("span");
+        if (idx < currentLevelIndex) {
+          dot.className = "w-4 h-4 rounded-full bg-teal-700 inline-block";
+        } else if (idx === currentLevelIndex) {
+          dot.className = "w-5 h-5 rounded-full bg-amber-500 ring-4 ring-amber-200 inline-block";
+        } else {
+          dot.className = "w-4 h-4 rounded-full bg-stone-300 inline-block";
+        }
+        container.appendChild(dot);
+      });
+    }
+
+    function renderLevelContent() {
+      const t = UI_TEXT[currentLang];
+      const item = ITEMS_DATA[currentLevelIndex];
+
+      document.getElementById("level-badge").textContent = t.levelBadge(
+        currentLevelIndex + 1,
+        ITEMS_DATA.length
+      );
+      document.getElementById("item-artwork-container").innerHTML = getWatercolorArtwork(item.id);
+      document.getElementById("art-caption").textContent = t.artCaption;
+      document.getElementById("prompt-badge").textContent = t.promptBadge;
+      document.getElementById("item-question").textContent = t.itemQuestion;
+      document.getElementById("item-hint").textContent = item.hint[currentLang];
+      document.getElementById("input-label").textContent = t.inputLabel;
+      document.getElementById("answer-input").placeholder = t.inputPlaceholder;
+      document.getElementById("submit-btn").textContent = t.submitBtn;
+      document.getElementById("helper-btn").textContent = wordCardsVisible
+        ? t.helperBtnHide
+        : t.helperBtnShow;
+      document.getElementById("word-cards-title").textContent = t.wordCardsTitle;
+
+      // Render word cards in current language
+      renderWordCards(item);
+
+      // Update revealed memory box if already solved on this level
+      if (levelSolved) {
+        document.getElementById("revealed-item-name").textContent = item.name[currentLang];
+        document.getElementById("revealed-memory-text").textContent = item.memory[currentLang];
+        document.getElementById("next-level-btn").textContent =
+          currentLevelIndex === ITEMS_DATA.length - 1 ? t.lastLevelBtn : t.nextLevelBtn;
+      }
+    }
+
+    function renderWordCards(item) {
+      const grid = document.getElementById("word-cards-grid");
+      grid.innerHTML = "";
+
+      // Deterministic shuffle per level so order stays stable when toggling language
+      const options = [...item.distractors[currentLang]];
+      if (currentLevelIndex % 3 === 1) {
+        options.reverse();
+      } else if (currentLevelIndex % 3 === 2) {
+        options.push(options.shift());
+      }
+
+      const correctName = item.name[currentLang];
+
+      options.forEach((optText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "senior-btn w-full text-left px-5 py-4 rounded-2xl bg-white hover:bg-teal-50 border-2 border-stone-300 hover:border-teal-600 text-xl sm:text-2xl font-bold text-stone-800 flex items-center justify-between";
+        btn.innerHTML = `<span>${optText}</span><span class="text-teal-700 text-2xl">➔</span>`;
+        btn.onclick = () => {
+          document.getElementById("answer-input").value = optText;
+          if (optText === correctName) {
+            handleCorrectAnswer();
+          } else {
+            showFeedback(UI_TEXT[currentLang].tryAgainMsg, "warning");
+            playGentleChime("tap");
+          }
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function toggleWordCards() {
+      wordCardsVisible = !wordCardsVisible;
+      const box = document.getElementById("word-cards-box");
+      const btn = document.getElementById("helper-btn");
+      const t = UI_TEXT[currentLang];
+
+      if (wordCardsVisible) {
+        box.classList.remove("hidden");
+        btn.textContent = t.helperBtnHide;
+      } else {
+        box.classList.add("hidden");
+        btn.textContent = t.helperBtnShow;
+      }
+      playGentleChime("tap");
+    }
+
+    function normalizeString(str) {
+      return str
+        .toLowerCase()
+        .replace(/[\s\-_（）()・、。,.!！?？]/g, "")
+        .trim();
+    }
+
+    function checkTypedAnswer() {
+      const t = UI_TEXT[currentLang];
+      const rawVal = document.getElementById("answer-input").value.trim();
+
+      if (!rawVal) {
+        showFeedback(t.emptyInputMsg, "warning");
+        // Automatically open word cards if user pressed submit with empty box for extra kindness
+        if (!wordCardsVisible) {
+          toggleWordCards();
+        }
+        return;
+      }
+
+      const normalizedInput = normalizeString(rawVal);
+      const item = ITEMS_DATA[currentLevelIndex];
+
+      const isMatch = item.acceptedAnswers.some((ans) => {
+        const normAns = normalizeString(ans);
+        return (
+          normalizedInput === normAns ||
+          (normalizedInput.length >= 2 && normAns.includes(normalizedInput)) ||
+          (normAns.length >= 2 && normalizedInput.includes(normAns))
+        );
+      });
+
+      if (isMatch) {
+        handleCorrectAnswer();
+      } else {
+        showFeedback(t.tryAgainMsg, "warning");
+        playGentleChime("tap");
+      }
+    }
+
+    function showFeedback(message, type) {
+      const box = document.getElementById("feedback-box");
+      box.textContent = message;
+      box.classList.remove(
+        "hidden",
+        "bg-amber-100",
+        "border-amber-400",
+        "text-amber-950",
+        "bg-emerald-100",
+        "border-emerald-400",
+        "text-emerald-950"
+      );
+
+      if (type === "success") {
+        box.classList.add("bg-emerald-100", "border-emerald-400", "text-emerald-950");
+      } else {
+        box.classList.add("bg-amber-100", "border-amber-400", "text-amber-950");
+      }
+    }
+
+    function handleCorrectAnswer() {
+      if (levelSolved) return;
+      levelSolved = true;
+      solvedCount++;
+
+      const t = UI_TEXT[currentLang];
+      const item = ITEMS_DATA[currentLevelIndex];
+
+      playGentleChime("success");
+      document.getElementById("answer-input").value = item.name[currentLang];
+      document.getElementById("answer-input").disabled = true;
+
+      // Hide input controls & show warm memory reveal
+      document.getElementById("input-area").classList.add("hidden");
+      const revealBox = document.getElementById("memory-reveal-box");
+      revealBox.classList.remove("hidden");
+
+      document.getElementById("revealed-item-name").textContent = `${t.correctMsg} — ${item.name[currentLang]}`;
+      document.getElementById("revealed-memory-text").textContent = item.memory[currentLang];
+      document.getElementById("next-level-btn").textContent =
+        currentLevelIndex === ITEMS_DATA.length - 1 ? t.lastLevelBtn : t.nextLevelBtn;
+    }
+
+    function nextLevel() {
+      playGentleChime("tap");
+      if (currentLevelIndex < ITEMS_DATA.length - 1) {
+        loadLevel(currentLevelIndex + 1);
+      } else {
+        clearInterval(timerInterval);
+        showScreen("choose");
+        renderChooseScreen();
+      }
+    }
+
+    function renderChooseScreen() {
+      const t = UI_TEXT[currentLang];
+      document.getElementById("choose-heading").textContent = t.chooseHeading;
+      document.getElementById("choose-subtitle").textContent = t.chooseSubtitle;
+
+      const grid = document.getElementById("choose-grid");
+      grid.innerHTML = "";
+
+      ITEMS_DATA.forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className =
+          "senior-btn watercolor-card p-5 flex flex-col items-center text-center hover:border-rose-400 hover:bg-rose-50/40 focus:outline-none focus:ring-4 focus:ring-rose-200";
+        card.innerHTML = `
+          <div class="art-frame w-44 h-44 sm:w-48 sm:h-48 p-3 mb-4">
+            ${getWatercolorArtwork(item.id)}
+          </div>
+          <h3 class="serif-title text-2xl sm:text-3xl font-bold text-stone-800 mb-3">
+            ${item.name[currentLang]}
+          </h3>
+          <span class="w-full py-3 px-4 rounded-2xl bg-rose-700 text-white text-xl font-bold shadow-sm">
+            ${t.chooseCardAction}
+          </span>
+        `;
+        card.onclick = () => selectYourLove(item.id);
+        grid.appendChild(card);
+      });
+    }
+
+    function selectYourLove(itemId) {
+      chosenLoveId = itemId;
+      playGentleChime("celebrate");
+      showScreen("keepsake");
+      renderKeepsakeScreen(itemId);
+    }
+
+    function renderKeepsakeScreen(itemId) {
+      const t = UI_TEXT[currentLang];
+      const item = ITEMS_DATA.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const elapsedSeconds = Math.max(1, totalAllocatedSeconds - remainingSeconds);
+      const mins = Math.floor(elapsedSeconds / 60);
+      const secs = elapsedSeconds % 60;
+      const timeUsedStr =
+        mins > 0
+          ? `${mins}${t.minutesUnit}${secs}${t.secondsUnit}`
+          : `${secs}${t.secondsUnit}`;
+
+      document.getElementById("keepsake-badge").textContent = t.keepsakeBadge;
+      document.getElementById("keepsake-item-title").textContent = item.name[currentLang];
+      document.getElementById("keepsake-art").innerHTML = getWatercolorArtwork(item.id);
+      document.getElementById("keepsake-poetic-msg").textContent = item.keepsakePoem[currentLang];
+      document.getElementById("keepsake-summary").textContent = t.keepsakeSummary(
+        solvedCount,
+        timeUsedStr
+      );
+      document.getElementById("play-again-btn").textContent = t.playAgainBtn;
+    }
+
+    function resetGame() {
+      playGentleChime("tap");
+      clearInterval(timerInterval);
+      showScreen("welcome");
+      renderCurrentScreenText();
+    }
+
+    // Initialize default view on window load
+    window.onload = function () {
+      setLanguage("zh");
+      showScreen("welcome");
+    };
+  </script>
+</body>
+</html>

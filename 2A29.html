@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>陽光城市賽車 — 溫暖2D卡通休閒遊戲</title>
+    <style>
+        /* ==========================================================================
+           基礎與適老化無障礙樣式（高對比度、暖色調、超大字體）
+           ========================================================================== */
+        :root {
+            --bg-cream: #FFF8EC;
+            --card-bg: #FFFDF9;
+            --text-dark: #2C1E16;
+            --text-muted: #5C4436;
+            --accent-orange: #E86F2C;
+            --accent-orange-hover: #D45B1A;
+            --accent-gold: #F5B027;
+            --accent-green: #3A8E5E;
+            --accent-green-hover: #2E754D;
+            --border-warm: #E6CFAF;
+            --shadow-soft: 0 10px 25px rgba(74, 46, 26, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #F6DFB8;
+            font-family: "PingFang TC", "Microsoft JhengHei", "Hiragino Sans CNS", "Heiti TC", sans-serif;
+            color: var(--text-dark);
+        }
+
+        /* 全屏主容器 */
+        #app-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* 游戏画布 */
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        /* ==========================================================================
+           顶部信息栏（高对比度、超大数字与进度条）
+           ========================================================================== */
+        #hud-bar {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 920px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .hud-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: rgba(255, 253, 249, 0.96);
+            border: 3px solid var(--border-warm);
+            border-radius: 20px;
+            padding: 10px 18px;
+            box-shadow: var(--shadow-soft);
+            pointer-events: auto;
+        }
+
+        .hud-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: clamp(20px, 3vw, 26px);
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+
+        .hud-level-name {
+            font-size: clamp(16px, 2.3vw, 20px);
+            font-weight: 700;
+            color: var(--accent-orange);
+            display: block;
+        }
+
+        .star-counter {
+            background: #FFF3D1;
+            border: 2px solid var(--accent-gold);
+            padding: 6px 16px;
+            border-radius: 16px;
+            color: #7A4B00;
+        }
+
+        #sound-btn {
+            background: #F4E6D2;
+            border: 3px solid #D8BC98;
+            border-radius: 16px;
+            padding: 8px 14px;
+            font-size: clamp(18px, 2.5vw, 21px);
+            font-weight: 800;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.1s ease, background 0.2s ease;
+        }
+
+        #sound-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 全程2分钟进度条 */
+        .progress-container {
+            width: 100%;
+            height: 26px;
+            background: rgba(255, 253, 249, 0.95);
+            border: 3px solid var(--border-warm);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #F5B027, #E86F2C);
+            border-radius: 10px;
+            transition: width 0.2s linear;
+        }
+
+        #progress-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-dark);
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.95);
+            white-space: nowrap;
+        }
+
+        /* ==========================================================================
+           底部适老化超大触控按钮
+           ========================================================================== */
+        #controls-bar {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 840px;
+            padding: 12px 18px 20px 18px;
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+            pointer-events: auto;
+        }
+
+        .drive-btn {
+            flex: 1;
+            min-height: 86px;
+            background: linear-gradient(180deg, #FFFDF9 0%, #F7E5C8 100%);
+            border: 4px solid #C89B68;
+            border-bottom-width: 8px;
+            border-radius: 26px;
+            font-size: clamp(24px, 4vw, 32px);
+            font-weight: 900;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(44, 30, 22, 0.22);
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+
+        .drive-btn:active, .drive-btn.pressed {
+            transform: translateY(4px);
+            border-bottom-width: 4px;
+            background: #FFE5B8;
+        }
+
+        /* ==========================================================================
+           弹窗界面（开始画面、关卡过渡横幅、完赛庆祝画面）
+           ========================================================================== */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: rgba(44, 30, 22, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            background: var(--card-bg);
+            border: 5px solid var(--accent-gold);
+            border-radius: 32px;
+            padding: clamp(22px, 4vw, 38px);
+            max-width: 660px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(34, 20, 10, 0.35);
+            animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .game-title {
+            font-size: clamp(34px, 5.8vw, 50px);
+            font-weight: 900;
+            color: var(--accent-orange);
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .game-subtitle {
+            font-size: clamp(20px, 3.2vw, 24px);
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .instruction-box {
+            background: #FFF4E0;
+            border: 3px solid #EBD0A5;
+            border-radius: 22px;
+            padding: 18px 20px;
+            margin-bottom: 24px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .instruction-header {
+            font-size: clamp(22px, 3.2vw, 26px);
+            font-weight: 900;
+            color: var(--accent-orange);
+            margin-bottom: 2px;
+        }
+
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: clamp(20px, 2.8vw, 23px);
+            font-weight: 700;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        .instruction-icon {
+            font-size: 28px;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            background: #FFFDF9;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #E6CFAF;
+        }
+
+        .primary-btn {
+            width: 100%;
+            min-height: 78px;
+            background: linear-gradient(180deg, #49A870 0%, #348455 100%);
+            border: 4px solid #25633E;
+            border-bottom-width: 8px;
+            border-radius: 24px;
+            color: #FFFFFF;
+            font-size: clamp(28px, 4.2vw, 36px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(46, 117, 77, 0.35);
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.05);
+        }
+
+        .primary-btn:active {
+            transform: translateY(4px);
+            border-bottom-width: 4px;
+        }
+
+        /* 关卡切换与温和提示横幅 */
+        #level-banner {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            background: rgba(255, 253, 249, 0.97);
+            border: 5px solid var(--accent-gold);
+            border-radius: 28px;
+            padding: 18px 30px;
+            text-align: center;
+            box-shadow: 0 14px 36px rgba(44, 30, 22, 0.28);
+            pointer-events: none;
+            width: 90%;
+            max-width: 520px;
+        }
+
+        #level-banner h2 {
+            font-size: clamp(26px, 4.5vw, 36px);
+            color: var(--accent-green);
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        #level-banner p {
+            font-size: clamp(20px, 3vw, 24px);
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        /* 最终得分展示框 */
+        .score-highlight {
+            background: #FFF3D1;
+            border: 4px solid var(--accent-gold);
+            border-radius: 24px;
+            padding: 20px;
+            margin: 18px 0 24px 0;
+        }
+
+        .score-big-num {
+            font-size: clamp(44px, 7vw, 64px);
+            font-weight: 900;
+            color: #B86B00;
+            line-height: 1.15;
+            margin: 6px 0;
+        }
+
+        .score-label {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        .praise-text {
+            font-size: clamp(22px, 3.2vw, 26px);
+            font-weight: 800;
+            color: var(--accent-green);
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-wrapper">
+    <!-- 全螢幕溫暖2D卡通畫布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 頂部資訊欄：關卡、得分、音效開關與進度條 -->
+    <header id="hud-bar">
+        <div class="hud-top-row">
+            <div>
+                <div class="hud-badge" id="hud-level-text">第 1 / 3 關</div>
+                <span class="hud-level-name" id="hud-level-subtitle">清晨陽光大道</span>
+            </div>
+
+            <div class="hud-badge star-counter" aria-live="polite">
+                <span>⭐</span>
+                <span id="hud-score">得分：0</span>
+            </div>
+
+            <button id="sound-btn" type="button" aria-label="切換音效開關">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-text">音效：開</span>
+            </button>
+        </div>
+
+        <div class="progress-container" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
+            <div id="progress-fill"></div>
+            <div id="progress-label">剩餘時間：120秒</div>
+        </div>
+    </header>
+
+    <!-- 關卡過渡與友好提示橫幅 -->
+    <div id="level-banner" class="hidden" aria-live="polite">
+        <h2 id="banner-title">太棒了！進入第2關</h2>
+        <p id="banner-subtitle">熱鬧市中心街</p>
+    </div>
+
+    <!-- 底部適老化超大觸控按鈕 -->
+    <footer id="controls-bar">
+        <button id="btn-left" class="drive-btn" type="button" aria-label="向左轉">
+            <span>⬅️ 向左轉</span>
+        </button>
+        <button id="btn-right" class="drive-btn" type="button" aria-label="向右轉">
+            <span>向右轉 ➡️</span>
+        </button>
+    </footer>
+
+    <!-- 開始畫面 -->
+    <section id="start-screen" class="overlay-screen">
+        <div class="modal-card">
+            <h1 class="game-title">🚗 陽光城市賽車</h1>
+            <p class="game-subtitle">溫暖2D卡通城市 · 輕鬆愉快的2分鐘駕駛之旅</p>
+
+            <div class="instruction-box">
+                <div class="instruction-header">📖 遊戲說明</div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">👆</div>
+                    <div>點擊下方<strong>【向左轉】</strong>或<strong>【向右轉】</strong>按鈕變換車道（也可直接點擊車道）。</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">⭐</div>
+                    <div>收集金色星星得分，避開其他車輛。</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">🏁</div>
+                    <div>共有3個關卡，每關40秒，全程輕鬆愉快約2分鐘！</div>
+                </div>
+            </div>
+
+            <button id="start-btn" class="primary-btn" type="button">開始駕駛</button>
+        </div>
+    </section>
+
+    <!-- 完賽慶祝畫面 -->
+    <section id="end-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+            <h1 class="game-title">🎉 恭喜順利完賽！</h1>
+            <p class="game-subtitle">您已安全駛過全部3條陽光大道！</p>
+
+            <div class="score-highlight">
+                <div class="score-label">本局總得分</div>
+                <div class="score-big-num" id="final-score">0 ⭐</div>
+                <div class="praise-text">您的反應真棒！</div>
+            </div>
+
+            <button id="play-again-btn" class="primary-btn" type="button">再玩一次</button>
+        </div>
+    </section>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 陽光城市賽車 (Sunny City Drive) — 適老化溫暖2D卡通賽車遊戲
+ * ============================================================================
+ * 專為長者玩家設計：大字體高對比度介面、超大左右轉向按鈕與直接點擊車道、
+ * 寬容無挫敗碰撞機制（輕輕碰一下安全繼續）、全程2分鐘（3關×40秒）舒緩節奏。
+ */
+
+(function () {
+    'use strict';
+
+    // ------------------------------------------------------------------------
+    // 1. 柔和音效引擎（Web Audio API 清脆悦耳风铃音，无刺耳噪音）
+    // ------------------------------------------------------------------------
+    // 2. 關卡配置（每關40秒，共3關 = 120秒 / 2分鐘）
+    // ------------------------------------------------------------------------
+    const LEVELS = [
+        {
+            number: 1,
+            name: '清晨陽光大道',
+            transitionTitle: '',
+            duration: 40, // 40秒
+            speed: 245,   // 舒緩巡航速度
+            spawnInterval: 1.85,
+            starChance: 0.78,
+            carChance: 0.65,
+            skyTop: '#FFE4A3',
+            skyBottom: '#FFF6DC',
+            grassColor: '#98C973',
+            sidewalkColor: '#F3DFC1',
+            roadColor: '#666362',
+            buildingPalette: ['#F7B267', '#F4845F', '#F9C784', '#E5989B']
+        },
+        {
+            number: 2,
+            name: '熱鬧市中心街',
+            transitionTitle: '太棒了！進入第2關',
+            duration: 40, // 40秒
+            speed: 300,   // 略微加快，豐富有趣
+            spawnInterval: 1.50,
+            starChance: 0.82,
+            carChance: 0.78,
+            skyTop: '#FFD28A',
+            skyBottom: '#FFF0CE',
+            grassColor: '#86BE68',
+            sidewalkColor: '#EED6B5',
+            roadColor: '#5D5A59',
+            buildingPalette: ['#E07A5F', '#F2CC8F', '#81B29A', '#F4A261']
+        },
+        {
+            number: 3,
+            name: '金色夕陽大獎賽',
+            transitionTitle: '真厲害！進入第3關',
+            duration: 40, // 40秒
+            speed: 350,   // 歡快夕陽衝刺，獎勵星星更多
+            spawnInterval: 1.28,
+            starChance: 0.88,
+            carChance: 0.82,
+            skyTop: '#FF9E6D',
+            skyBottom: '#FFE1A8',
+            grassColor: '#77B05D',
+            sidewalkColor: '#E8CCA8',
+            roadColor: '#54504F',
+            buildingPalette: ['#D96B43', '#E88D4F', '#F2B866', '#C86D51']
+        }
+    ];
+
+    const TOTAL_GAME_DURATION = LEVELS.reduce((acc, lvl) => acc + lvl.duration, 0); // 120秒
+    // 音效開關按鈕
+    soundBtn.addEventListener('click', () => {
+        sound.init();
+        sound.muted = !sound.muted;
+        soundIcon.textContent = sound.muted ? '🔇' : '🔊';
+        soundText.textContent = sound.muted ? '音效：關' : '音效：開';
+    });
+
+    // 键盘左右方向键支持
+        // 檢查40秒關卡進度切換
+        if (state.levelTimer >= lvl.duration) {
+            if (state.levelIndex < LEVELS.length - 1) {
+                state.levelIndex++;
+                state.levelTimer = 0;
+                sound.playLevelUp();
+
+                const nextLvl = LEVELS[state.levelIndex];
+                showBanner(nextLvl.transitionTitle, nextLvl.name, 3.5);
+            } else {
+                // 完成全部3關（120秒）！
+                state.totalElapsed = TOTAL_GAME_DURATION;
+                updateHUD();
+                state.mode = 'END';
+                sound.playLevelUp();
+                finalScoreEl.textContent = `${state.score} ⭐`;
+                endScreen.classList.remove('hidden');
+                levelBanner.classList.add('hidden');
+                return;
+            }
+        }
+
+        // 自动隐藏提示横幅
+        if (state.bannerTimer > 0) {
+            state.bannerTimer -= dt;
+            if (state.bannerTimer <= 0) {
+                levelBanner.classList.add('hidden');
+            }
+        }
+
+        // 碰撞后的温和保护闪烁计时
+        if (state.invulnerableTimer > 0) state.invulnerableTimer -= dt;
+        if (state.slowdownTimer > 0) state.slowdownTimer -= dt;
+
+        // 轻碰后短暂放缓车速，从容调整方向
+        const speedMultiplier = state.slowdownTimer > 0 ? 0.6 : 1.0;
+        const currentSpeed = lvl.speed * speedMultiplier;
+
+        // 滚动道路标线与两侧街景
+        state.roadOffset = (state.roadOffset + currentSpeed * dt) % 80;
+
+        const height = window.innerHeight;
+        for (let i = 0; i < state.scenery.length; i++) {
+            const item = state.scenery[i];
+            item.y += currentSpeed * dt;
+            if (item.y > height + 120) {
+                Object.assign(item, createSceneryRow(road.horizonY - 90));
+            }
+        }
+
+        // 平滑顺畅地转向目标车道
+        const targetX = getLaneCenterX(state.playerLane);
+        state.playerX += (targetX - state.playerX) * Math.min(1, dt * 10);
+        state.playerTilt *= Math.pow(0.05, dt);
+
+        // 定时生成星星与车辆
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+            spawnWave();
+            state.spawnTimer = lvl.spawnInterval;
+        }
+
+        // 更新实体位置与宽容碰撞检测
+        const carWidth = Math.min(road.laneWidth * 0.56, 68);
+        const carHeight = carWidth * 1.55;
+
+        for (let i = state.entities.length - 1; i >= 0; i--) {
+            const ent = state.entities[i];
+            const entSpeed = ent.type === 'car'
+                ? currentSpeed * (1 - ent.speedFactor)
+                : currentSpeed;
+
+            ent.y += entSpeed * dt;
+
+            const entX = getLaneCenterX(ent.lane);
+            const dx = Math.abs(entX - state.playerX);
+            const dy = Math.abs(ent.y - state.playerY);
+
+            if (ent.type === 'star') {
+                // 宽裕的拾取判定范围，轻松收集星星
+                if (dx < carWidth * 0.88 && dy < carHeight * 0.78) {
+                    const points = ent.isBonus ? 15 : 10;
+                    state.score += points;
+                    sound.playStar();
+                    addFloatingText(entX, ent.y - 20, `+${points} ⭐`, '#D97706');
+                    state.entities.splice(i, 1);
+                    updateHUD();
+                    continue;
+                }
+            } else if (ent.type === 'car') {
+                // 溫和無挫敗碰撞：不結束遊戲，僅扣除少許分數並彈出暖心安撫提示
+                if (dx < carWidth * 0.70 && dy < carHeight * 0.70 && state.invulnerableTimer <= 0) {
+                    sound.playGentleBump();
+                    state.score = Math.max(0, state.score - 5);
+                    state.invulnerableTimer = 1.8;
+                    state.slowdownTimer = 1.1;
+                    addFloatingText(state.playerX, state.playerY - 45, '-5分', '#E86F2C');
+                    showBanner('輕輕碰了一下，安全繼續！', '已開啟短暫保護，請放心駕駛', 2.2);
+                    updateHUD();
+                }
+            }
+
+            // 移除离开屏幕底部的对象
+            if (ent.y > height + 120) {
+                state.entities.splice(i, 1);
+            }
+        }
+
+        // 更新飘字特效
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            const p = state.particles[i];
+            p.y -= 55 * dt;
+            p.life -= dt * 1.1;
+            if (p.life <= 0) {
+                state.particles.splice(i, 1);
+            }
+        }
+
+        updateHUD();
+    }
+
+    function updateHUD() {
+        const lvl = LEVELS[state.levelIndex];
+        hudLevelText.textContent = `第 ${lvl.number} / 3 關`;
+        hudLevelSubtitle.textContent = lvl.name;
+        hudScore.textContent = `得分：${state.score}`;
+
+        const pct = Math.min(100, (state.totalElapsed / TOTAL_GAME_DURATION) * 100);
+        progressFill.style.width = `${pct}%`;
+
+        const remaining = Math.max(0, Math.ceil(TOTAL_GAME_DURATION - state.totalElapsed));
+        progressLabel.textContent = `剩餘時間：${remaining}秒`;
+    }
+
+    // ------------------------------------------------------------------------
+        // 8. 浮動得分提示文字
+        for (let i = 0; i < state.particles.length; i++) {
+            const p = state.particles[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.font = '900 28px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#FFFDF9';
+            ctx.strokeText(p.text, p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.restore();
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 10. 主动画循环
+    // ------------------------------------------------------------------------
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+        resizeCanvas();
+        initScenery();
+        updateHUD();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>

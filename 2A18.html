@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Golden Paws: 3D Pet Explorer</title>
+    <!-- Google Fonts: Atkinson Hyperlegible & Inter for maximum elderly readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-cream: #FFFDF7;
+            --bg-card: #FFFFFF;
+            --text-dark: #1A2421;
+            --text-muted: #3D4F49;
+            --primary-green: #1E6B4B;
+            --primary-green-hover: #144D35;
+            --accent-gold: #D97706;
+            --accent-gold-bg: #FEF3C7;
+            --accent-blue: #1D4ED8;
+            --border-strong: #2C3E38;
+            --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Atkinson Hyperlegible', sans-serif;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1A2421;
+            color: var(--text-dark);
+            font-size: 20px;
+        }
+
+        #game-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        /* Overlay Screens (Start, Instructions, Victory, Collection) */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(20, 30, 26, 0.85);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            background: var(--bg-cream);
+            border: 4px solid var(--border-strong);
+            border-radius: 24px;
+            max-width: 820px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 32px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.45);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: clamp(34px, 5vw, 48px);
+            margin: 0 0 12px 0;
+            color: var(--primary-green);
+            line-height: 1.15;
+            font-weight: 700;
+        }
+
+        h2 {
+            font-size: clamp(28px, 4vw, 36px);
+            margin: 0 0 16px 0;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        p {
+            font-size: 22px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            margin: 0 0 20px 0;
+        }
+
+        /* Large Elderly-Friendly Buttons */
+        .btn-large {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 700;
+            padding: 18px 34px;
+            border-radius: 18px;
+            border: 3px solid var(--border-strong);
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 5px 0 var(--border-strong);
+            min-height: 68px;
+        }
+
+        .btn-large:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--border-strong);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-green);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-green-hover);
+        }
+
+        .btn-gold {
+            background-color: #F59E0B;
+            color: #1A1200;
+        }
+
+        .btn-gold:hover {
+            background-color: #D97706;
+            color: #FFFFFF;
+        }
+
+        .btn-secondary {
+            background-color: #E2E8F0;
+            color: var(--text-dark);
+        }
+
+        .btn-secondary:hover {
+            background-color: #CBD5E1;
+        }
+
+        .btn-disabled {
+            background-color: #D1D5DB !important;
+            color: #6B7280 !important;
+            border-color: #9CA3AF !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+            transform: none !important;
+        }
+
+        /* Instructions Grid */
+        .guide-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            text-align: left;
+            margin: 20px 0 28px 0;
+        }
+
+        .guide-item {
+            background: #FFFFFF;
+            border: 3px solid #CBD5E1;
+            border-radius: 16px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .guide-icon {
+            font-size: 36px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .guide-text strong {
+            display: block;
+            font-size: 22px;
+            color: var(--text-dark);
+            margin-bottom: 4px;
+        }
+
+        .guide-text span {
+            font-size: 19px;
+            color: var(--text-muted);
+            line-height: 1.35;
+            display: block;
+        }
+
+        /* Step-by-Step Numbered Badges & Voice Read-Aloud Styling */
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background-color: var(--primary-green);
+            color: #FFFFFF;
+            font-size: 21px;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .step-card-highlight {
+            border-color: #1E6B4B;
+            background: #F0FDF4;
+        }
+
+        .voice-bar {
+            background: #FEF3C7;
+            border: 3px solid #D97706;
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: left;
+        }
+
+        /* IN-GAME HUD */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px;
+        }
+
+        .hud-interactive {
+            pointer-events: auto;
+        }
+
+        /* Top HUD Bar */
+        .hud-top {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .hud-stats-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .stat-pill {
+            background: var(--bg-cream);
+            border: 3px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 10px 18px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 23px;
+            font-weight: 700;
+        }
+
+        .stat-pill .sub-rate {
+            font-size: 18px;
+            color: var(--primary-green);
+            background: #DCFCE7;
+            padding: 2px 10px;
+            border-radius: 10px;
+            border: 2px solid #86EFAC;
+        }
+
+        .hud-actions-top {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn-hud {
+            background: var(--bg-cream);
+            border: 3px solid var(--border-strong);
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-dark);
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--border-strong);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-hud:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--border-strong);
+        }
+
+        .btn-hud.active-map {
+            background: var(--primary-green);
+            color: #FFFFFF;
+        }
+
+        /* Map Selector Bar */
+        .map-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+            align-items: center;
+        }
+
+        /* Center Notification Toast */
+        #toast-banner {
+            position: fixed;
+            top: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            background: #FEF3C7;
+            border: 4px solid #B45309;
+            color: #451A03;
+            padding: 14px 28px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 90vw;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+        }
+
+        #toast-banner.toast-hidden {
+            opacity: 0;
+            transform: translate(-50%, -15px);
+        }
+
+        /* Nearby Pet Callout Prompt */
+        #nearby-pet-box {
+            align-self: center;
+            background: #FFFFFF;
+            border: 4px solid #D97706;
+            border-radius: 22px;
+            padding: 14px 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 10px;
+            animation: pulseBorder 1.5s infinite;
+        }
+
+        @keyframes pulseBorder {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        /* Bottom HUD: Upgrades & Controls */
+        .hud-bottom {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 14px;
+        }
+
+        .upgrade-panel {
+            background: var(--bg-cream);
+            border: 3px solid var(--border-strong);
+            border-radius: 20px;
+            padding: 12px 16px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .upgrade-card {
+            background: #FFFFFF;
+            border: 2px solid #94A3B8;
+            border-radius: 14px;
+            padding: 10px 14px;
+            min-width: 195px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .upgrade-desc {
+            font-size: 16px;
+            color: var(--text-muted);
+        }
+
+        .btn-upgrade {
+            background: var(--accent-gold);
+            color: #FFFFFF;
+            border: 2px solid #78350F;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 19px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .btn-upgrade:hover:not(.btn-disabled) {
+            background: #B45309;
+        }
+
+        /* Camera & Movement Controls for Easy One-Handed / Tablet Use */
+        .controls-pad {
+            background: var(--bg-cream);
+            border: 3px solid var(--border-strong);
+            border-radius: 20px;
+            padding: 12px 16px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-control {
+            background: #F1F5F9;
+            border: 3px solid var(--border-strong);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-dark);
+            cursor: pointer;
+            min-height: 58px;
+        }
+
+        .btn-control:active {
+            background: #CBD5E1;
+        }
+
+        .btn-sprint-active {
+            background: #DBEAFE !important;
+            border-color: #1D4ED8 !important;
+            color: #1E3A8A !important;
+        }
+
+        /* Pet Collection Grid inside Modal */
+        .pet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .pet-card {
+            background: #FFFFFF;
+            border: 3px solid #CBD5E1;
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .pet-card.found {
+            border-color: var(--primary-green);
+            background: #F0FDF4;
+        }
+
+        .rarity-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .rarity-Common { background: #E2E8F0; color: #1E293B; }
+        .rarity-Uncommon { background: #DCFCE7; color: #166534; }
+        .rarity-Rare { background: #DBEAFE; color: #1E40AF; }
+        .rarity-Epic { background: #F3E8FF; color: #6B21A8; }
+        .rarity-Legendary { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+
+        @media (max-width: 900px) {
+            .upgrade-card {
+                min-width: 155px;
+                padding: 8px 10px;
+            }
+            .stat-pill {
+                font-size: 19px;
+                padding: 8px 12px;
+            }
+            .btn-hud {
+                font-size: 17px;
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="toast-hidden">Welcome to Golden Paws!</div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="modal-card" style="max-width: 900px;">
+            <div style="font-size: 54px; margin-bottom: 6px;">🐾🌳🏙️🛍️</div>
+            <h1>Golden Paws: 3D Pet Explorer</h1>
+            <p style="font-size: 23px; color: #1A2421; font-weight: 700; margin-bottom: 14px;">
+                Welcome! Follow these 4 simple steps to explore 3D worlds and collect 15 adorable pets at your own relaxed pace:
+            </p>
+
+            <!-- Voice-Friendly Audio Read-Aloud Bar -->
+            <div class="voice-bar">
+                <div style="font-size: 20px; font-weight: 700; color: #451A03;">
+                    🗣️ Prefer listening? Tap to hear the instructions spoken aloud:
+                </div>
+                <button id="btn-read-instructions-start" class="btn-hud" style="background: #FFFFFF; border-color: #B45309; color: #451A03;">
+                    🔊 Read Instructions Aloud
+                </button>
+            </div>
+
+            <!-- Numbered 4-Step Beginner Guide directly on Start Screen -->
+            <div class="guide-grid" style="margin-top: 10px; margin-bottom: 24px;">
+                <div class="guide-item">
+                    <div class="step-badge">1</div>
+                    <div class="guide-text">
+                        <strong>👆 Step 1: How to Move Around</strong>
+                        <span>Tap or click anywhere on the ground to walk there automatically, or use the <b>Arrow / WASD keys</b> and on-screen <b>Turn Left / Right</b> buttons.</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="step-badge">2</div>
+                    <div class="guide-text">
+                        <strong>🐕 Step 2: Find &amp; Call Pets</strong>
+                        <span>Walk close to any sparkling pet and tap the big golden <b>"Call Pet"</b> button (or press <b>Spacebar</b>). Every pet follows you and earns coins every second!</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="step-badge">3</div>
+                    <div class="guide-text">
+                        <strong>⬆️ Step 3: Upgrade Your Skills</strong>
+                        <span>Spend your earned coins at the bottom left to boost <b>Agility</b> (walk faster), <b>Strength</b> (wider reach &amp; bonus coins), and <b>Stamina</b> (brisk walk &amp; extra income).</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="step-badge">4</div>
+                    <div class="guide-text">
+                        <strong>🗺️ Step 4: Unlock New Worlds</strong>
+                        <span>Begin in the <b>Sunlit Forest</b> (6 pets), then unlock the <b>City Park</b> (5 rare pets) and the <b>Grand Shopping Mall</b> (4 legendary pets). No time limit!</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;">
+                <button id="btn-start-game" class="btn-large btn-primary">
+                    ▶ START EXPLORING
+                </button>
+                <button id="btn-open-walkthrough-start" class="btn-large btn-gold">
+                    📖 STEP-BY-STEP GUIDE
+                </button>
+                <button id="btn-toggle-sound-start" class="btn-large btn-secondary">
+                    🔊 Sound: ON
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE STEP-BY-STEP HOW TO PLAY MODAL -->
+    <div id="help-modal" class="overlay-screen hidden">
+        <div class="modal-card" style="max-width: 860px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                <h2 style="margin: 0;">📖 Step-by-Step Guide (<span id="step-indicator-text">Step 1 of 4</span>)</h2>
+                <button id="btn-read-current-step" class="btn-hud" style="background: #FEF3C7; border-color: #D97706;">
+                    🗣️ Read This Step Aloud
+                </button>
+            </div>
+
+            <!-- Interactive Single-Step Spotlight Card -->
+            <div id="interactive-step-spotlight" style="background: #FFFFFF; border: 4px solid var(--primary-green); border-radius: 20px; padding: 24px; margin: 14px 0 20px 0; text-align: left;">
+                <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 12px;">
+                    <div id="spotlight-icon" style="font-size: 52px; line-height: 1;">👆</div>
+                    <div>
+                        <div id="spotlight-badge" style="font-size: 18px; font-weight: 700; color: var(--primary-green); text-transform: uppercase;">Step 1 of 4</div>
+                        <div id="spotlight-title" style="font-size: 28px; font-weight: 700; color: var(--text-dark);">How to Move Around</div>
+                    </div>
+                </div>
+                <p id="spotlight-desc" style="font-size: 23px; color: var(--text-dark); margin-bottom: 12px; line-height: 1.5;">
+                    Simply tap or click anywhere on the ground, grass, or walkway and your explorer will walk there automatically!
+                </p>
+                <div id="spotlight-tip" style="background: #F0FDF4; border-left: 6px solid var(--primary-green); padding: 12px 16px; border-radius: 10px; font-size: 20px; color: #14532D; font-weight: 700;">
+                    💡 Helpful Tip: You can also use Arrow / WASD keys or the big "Turn Left" and "Turn Right" buttons at the bottom right.
+                </div>
+            </div>
+
+            <!-- Step Navigation Buttons -->
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-bottom: 14px;">
+                <button id="btn-prev-step" class="btn-large btn-secondary">⬅ Previous Step</button>
+                <button id="btn-next-step" class="btn-large btn-gold">Next Step ➡</button>
+                <button id="btn-close-help" class="btn-large btn-primary">✔ READY TO PLAY</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PET COLLECTION MODAL -->
+    <div id="collection-modal" class="overlay-screen hidden">
+        <div class="modal-card" style="max-width: 920px;">
+            <h2>🐾 Your Discovered Pet Friends (<span id="modal-pet-count">0/15</span>)</h2>
+            <p>Every pet you discover walks with you and earns steady coins every second!</p>
+            <div id="pet-collection-grid" class="pet-grid"></div>
+            <button id="btn-close-collection" class="btn-large btn-primary">✔ CLOSE JOURNAL</button>
+        </div>
+    </div>
+
+    <!-- VICTORY / SUMMARY SCREEN -->
+    <div id="victory-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+            <div style="font-size: 64px; margin-bottom: 10px;">🏆🐾🎉</div>
+            <h1>Congratulations, Master Explorer!</h1>
+            <p style="font-size: 24px; color: var(--text-dark);">
+                You have discovered all 15 wonderful pets across the Sunlit Forest, City Park, and Grand Shopping Mall!
+            </p>
+
+            <div class="guide-grid" style="margin-top: 20px;">
+                <div class="guide-item">
+                    <div class="guide-icon">🐾</div>
+                    <div class="guide-text">
+                        <strong>Pets Discovered</strong>
+                        <span id="summary-pets" style="font-size: 24px; font-weight: 700; color: var(--primary-green);">15 / 15 Friends</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="guide-icon">💰</div>
+                    <div class="guide-text">
+                        <strong>Total Coins Earned</strong>
+                        <span id="summary-coins" style="font-size: 24px; font-weight: 700; color: var(--accent-gold);">$0</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="guide-icon">⏱️</div>
+                    <div class="guide-text">
+                        <strong>Relaxing Play Time</strong>
+                        <span id="summary-time" style="font-size: 24px; font-weight: 700; color: var(--text-dark);">0m 0s</span>
+                    </div>
+                </div>
+                <div class="guide-item">
+                    <div class="guide-icon">⭐</div>
+                    <div class="guide-text">
+                        <strong>Explorer Skill Levels</strong>
+                        <span id="summary-stats" style="font-size: 20px; font-weight: 700; color: var(--text-dark);">Agility 1 • Strength 1 • Stamina 1</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 12px;">
+                <button id="btn-play-again" class="btn-large btn-primary">
+                    🔄 PLAY AGAIN
+                </button>
+                <button id="btn-keep-roaming" class="btn-large btn-secondary">
+                    🚶 KEEP EXPLORING
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- IN-GAME HEADS-UP DISPLAY (HUD) -->
+    <div id="hud" class="hidden">
+        <!-- TOP ROW: Money, Pets Found, Map Switcher, Utility Buttons -->
+        <div>
+            <div class="hud-top">
+                <div class="hud-stats-group hud-interactive">
+                    <div class="stat-pill" title="Your current coins and income per second">
+                        <span>💰</span>
+                        <span id="hud-money">$25</span>
+                        <span id="hud-income" class="sub-rate">+$2 / sec</span>
+                    </div>
+                    <div class="stat-pill" title="Total pets discovered across all maps">
+                        <span>🐾</span>
+                        <span id="hud-pets">0 / 15 Pets</span>
+                    </div>
+                    <div class="stat-pill" title="Elapsed relaxing exploration time">
+                        <span>🕒</span>
+                        <span id="hud-timer">00:00</span>
+                    </div>
+                </div>
+
+                <div class="hud-actions-top hud-interactive">
+                    <button id="btn-open-collection" class="btn-hud">📖 Pet Journal</button>
+                    <button id="btn-open-help" class="btn-hud">❓ Guide</button>
+                    <button id="btn-mute-hud" class="btn-hud">🔊 Sound ON</button>
+                    <button id="btn-finish-early" class="btn-hud hidden" style="background:#FEF3C7; border-color:#D97706;">🏆 Summary</button>
+                </div>
+            </div>
+
+            <!-- MAP TRAVEL / UNLOCK BAR -->
+            <div class="map-bar hud-interactive">
+                <button id="map-btn-0" class="btn-hud active-map">🌲 1. Forest (0/6)</button>
+                <button id="map-btn-1" class="btn-hud">🏙️ 2. City Park (Unlock $250)</button>
+                <button id="map-btn-2" class="btn-hud">🛍️ 3. Grand Mall (Unlock $950)</button>
+            </div>
+        </div>
+
+        <!-- CENTER CALLOUT WHEN NEAR A PET -->
+        <div id="nearby-pet-box" class="hud-interactive hidden">
+            <div style="font-size: 38px;" id="nearby-pet-emoji">🐕</div>
+            <div>
+                <div style="font-size: 22px; font-weight: 700;" id="nearby-pet-title">Golden Retriever Nearby!</div>
+                <div style="font-size: 18px; color: #3D4F49;" id="nearby-pet-sub">Common • Earns +$4/sec</div>
+            </div>
+            <button id="btn-discover-pet" class="btn-large btn-gold" style="padding: 12px 24px; min-height: 58px;">
+                ✨ CALL PET (Space)
+            </button>
+        </div>
+
+        <!-- BOTTOM ROW: Stat Upgrades & Easy Camera/Walk Controls -->
+        <div class="hud-bottom">
+            <!-- Upgrades Panel -->
+            <div class="upgrade-panel hud-interactive">
+                <div class="upgrade-card">
+                    <div class="upgrade-header">
+                        <span>👟 Agility</span>
+                        <span id="lvl-agility" style="color: var(--primary-green);">Lv 1</span>
+                    </div>
+                    <div class="upgrade-desc">Walk speed +18%</div>
+                    <button id="btn-upg-agility" class="btn-upgrade">Upgrade ($40)</button>
+                </div>
+
+                <div class="upgrade-card">
+                    <div class="upgrade-header">
+                        <span>💪 Strength</span>
+                        <span id="lvl-strength" style="color: var(--primary-green);">Lv 1</span>
+                    </div>
+                    <div class="upgrade-desc">Call range &amp; +20% coins</div>
+                    <button id="btn-upg-strength" class="btn-upgrade">Upgrade ($50)</button>
+                </div>
+
+                <div class="upgrade-card">
+                    <div class="upgrade-header">
+                        <span>❤️ Stamina</span>
+                        <span id="lvl-stamina" style="color: var(--primary-green);">Lv 1</span>
+                    </div>
+                    <div class="upgrade-desc">Brisk pace &amp; +$3/sec</div>
+                    <button id="btn-upg-stamina" class="btn-upgrade">Upgrade ($45)</button>
+                </div>
+            </div>
+
+            <!-- Easy Camera & Sprint Controls -->
+            <div class="controls-pad hud-interactive">
+                <button id="btn-turn-left" class="btn-control" title="Rotate camera left">↺ Turn Left</button>
+                <button id="btn-turn-right" class="btn-control" title="Rotate camera right">↻ Turn Right</button>
+                <button id="btn-sprint" class="btn-control" title="Toggle brisk walking pace">⚡ Brisk Walk: OFF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * GOLDEN PAWS: 3D PET EXPLORER
+     * Elderly-Friendly 3D Exploration & Pet Discovery Game
+     * Built with Three.js (r128) and Procedural Web Audio API Sound Effects
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. ELDERLY-FRIENDLY SOUND ENGINE (Web Audio API - No External Files Needed)
+    // ----------------------------------------------------------------------------
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.stepTimer = 0;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+
+        playTone(freq, type = 'sine', duration = 0.25, gainVal = 0.2, delay = 0) {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.03);
+        }
+
+        playClick() {
+            this.playTone(520, 'sine', 0.12, 0.22);
+        }
+
+        playStep(isIndoor = false) {
+            const baseFreq = isIndoor ? 190 : 120;
+            this.playTone(baseFreq + Math.random() * 25, 'triangle', 0.08, 0.08);
+        }
+
+        playNearbyPing() {
+            this.playTone(587.33, 'sine', 0.22, 0.18, 0);
+            this.playTone(880.00, 'sine', 0.30, 0.18, 0.12);
+        }
+
+        playPetDiscovered(rarity) {
+            // Warm, joyful ascending arpeggio
+            const notes = rarity === 'Legendary'
+                ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+                : [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, idx) => {
+                this.playTone(n, 'triangle', 0.35, 0.25, idx * 0.11);
+            });
+        }
+
+        playUpgrade() {
+            this.playTone(440, 'sine', 0.18, 0.22, 0);
+            this.playTone(554.37, 'sine', 0.18, 0.22, 0.09);
+            this.playTone(659.25, 'sine', 0.32, 0.25, 0.18);
+        }
+
+        playMapUnlock() {
+            [392.00, 493.88, 587.33, 783.99].forEach((n, i) => {
+                this.playTone(n, 'sine', 0.35, 0.24, i * 0.12);
+            });
+        }
+
+        playVictory() {
+            const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            melody.forEach((n, i) => {
+                this.playTone(n, 'triangle', 0.4, 0.28, i * 0.15);
+            });
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    // ----------------------------------------------------------------------------
+    // 2. GAME STATE & CONFIGURATION (Paced for ~10 Minutes Relaxed Gameplay)
+    // ----------------------------------------------------------------------------
+    const MAPS_DATA = [
+        {
+            id: 0,
+            name: 'Sunlit Forest',
+            unlockCost: 0,
+            bound: 38,
+            skyColor: 0x9AD9EA,
+            fogColor: 0xB8E6F2,
+            groundColor: 0x569E4E,
+            pets: [
+                { id: 'dog', name: 'Golden Retriever', emoji: '🐕', rarity: 'Common', income: 4, color: 0xE5A93B, x: 10, z: -8, desc: 'Friendly, loyal, and loves sunny forest trails.' },
+                { id: 'rabbit', name: 'Spotted Rabbit', emoji: '🐇', rarity: 'Common', income: 5, color: 0xF5F5F4, x: -12, z: -10, desc: 'Hops happily near clover patches.' },
+                { id: 'squirrel', name: 'Red Squirrel', emoji: '🐿️', rarity: 'Common', income: 6, color: 0xC2592B, x: 18, z: 12, desc: 'Collects acorns beside giant oak trees.' },
+                { id: 'turtle', name: 'Box Turtle', emoji: '🐢', rarity: 'Uncommon', income: 8, color: 0x3F7A4D, x: -16, z: 15, desc: 'Takes life slow and steady—just like a relaxing stroll!' },
+                { id: 'fox', name: 'Forest Fox', emoji: '🦊', rarity: 'Uncommon', income: 10, color: 0xEA580C, x: 24, z: -22, desc: 'Curious red coat peeking behind pine trees.' },
+                { id: 'owl', name: 'Barn Owl', emoji: '🦉', rarity: 'Uncommon', income: 12, color: 0xD6C7B2, x: -25, z: -24, desc: 'Wise woodland friend with soft golden feathers.' }
+            ]
+        },
+        {
+            id: 1,
+            name: 'City Park & Plaza',
+            unlockCost: 250,
+            bound: 40,
+            skyColor: 0x87CEEB,
+            fogColor: 0xCBE8F6,
+            groundColor: 0x9CA3AF,
+            pets: [
+                { id: 'cat', name: 'Tuxedo Cat', emoji: '🐈‍⬛', rarity: 'Rare', income: 18, color: 0x27272A, x: 12, z: -12, desc: 'Elegant napper by the sunny plaza benches.' },
+                { id: 'corgi', name: 'Royal Corgi', emoji: '🐶', rarity: 'Rare', income: 22, color: 0xD97706, x: -15, z: -14, desc: 'Short legs, big smile, and royal charm!' },
+                { id: 'raccoon', name: 'Park Raccoon', emoji: '🦝', rarity: 'Rare', income: 26, color: 0x64748B, x: 22, z: 16, desc: 'Clever little bandit wearing a cozy mask.' },
+                { id: 'hedgehog', name: 'Garden Hedgehog', emoji: '🦔', rarity: 'Epic', income: 32, color: 0x92400E, x: -24, z: 18, desc: 'Curls into a tiny ball of joy near flowerbeds.' },
+                { id: 'cockatoo', name: 'White Cockatoo', emoji: '🦜', rarity: 'Epic', income: 38, color: 0xFFFBEB, x: 0, z: -28, desc: 'Dances cheerfully beside the city fountain.' }
+            ]
+        },
+        {
+            id: 2,
+            name: 'Grand Shopping Mall',
+            unlockCost: 950,
+            bound: 42,
+            skyColor: 0xFDE68A,
+            fogColor: 0xFEF3C7,
+            groundColor: 0xF3E8D2,
+            pets: [
+                { id: 'chinchilla', name: 'Silver Chinchilla', emoji: '🐭', rarity: 'Epic', income: 55, color: 0xCBD5E1, x: 16, z: -15, desc: 'Velvety soft fur browsing the boutique windows.' },
+                { id: 'poodle', name: 'Royal Poodle', emoji: '🐩', rarity: 'Epic', income: 70, color: 0xF472B6, x: -18, z: -16, desc: 'Stylish salon champion with fluffy curls.' },
+                { id: 'panda', name: 'Miniature Panda', emoji: '🐼', rarity: 'Legendary', income: 95, color: 0x18181B, x: 26, z: 22, desc: 'Loves relaxing near the indoor bamboo planters.' },
+                { id: 'phoenix', name: 'Golden Phoenix', emoji: '🦅', rarity: 'Legendary', income: 130, color: 0xF59E0B, x: -26, z: 25, desc: 'The rarest shimmering companion in the Grand Atrium!' }
+            ]
+        }
+    ];
+
+    const ALL_PETS = MAPS_DATA.flatMap(m => m.pets.map(p => ({ ...p, mapId: m.id, mapName: m.name })));
+
+    const gameState = {
+        started: false,
+        money: 25,
+        totalMoneyEarned: 25,
+        coinAccumulator: 0,
+        currentMap: 0,
+        unlockedMaps: [true, false, false],
+        discoveredPets: new Set(),
+        upgrades: {
+            agility: 1,
+            strength: 1,
+            stamina: 1
+        },
+        briskWalk: false,
+        elapsedSeconds: 0,
+        victoryShown: false,
+        lastNearbyPetId: null
+    };
+
+    // ----------------------------------------------------------------------------
+    // 3. THREE.JS 3D SCENE, LIGHTING & CAMERA SETUP
+    // ----------------------------------------------------------------------------
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9AD9EA);
+    scene.fog = new THREE.Fog(0xB8E6F2, 35, 95);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+    let cameraYaw = 0; // Horizontal angle around player
+
+    // Warm Natural Lighting
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF5, 0x4B6B43, 0.85);
+    hemiLight.position.set(0, 40, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xFFF6D6, 0.95);
+    dirLight.position.set(25, 42, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 110;
+    const d = 45;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Scene Groups
+    const environmentGroup = new THREE.Group();
+    const mapPetsGroup = new THREE.Group();
+    const followerPetsGroup = new THREE.Group();
+    scene.add(environmentGroup);
+    scene.add(mapPetsGroup);
+    scene.add(followerPetsGroup);
+
+    let mapObstacles = []; // { x, z, r } for soft collision avoidance
+
+    // ----------------------------------------------------------------------------
+    // 4. 3D EXPLORER CHARACTER & PROCEDURAL 3D PET MODELS
+    // ----------------------------------------------------------------------------
+    function createExplorerMesh() {
+        const group = new THREE.Group();
+
+        // Warm vest & trousers
+        const torso = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.5, 1.15, 16),
+            new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.6 })
+        );
+        torso.position.y = 1.15;
+        torso.castShadow = true;
+        group.add(torso);
+
+        // Head
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.4, 18, 18),
+            new THREE.MeshStandardMaterial({ color: 0xFDBA74, roughness: 0.5 })
+        );
+        head.position.y = 2.05;
+        head.castShadow = true;
+        group.add(head);
+
+        // Explorer Sun Hat
+        const hatBrim = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.68, 0.68, 0.08, 20),
+            new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.7 })
+        );
+        hatBrim.position.y = 2.35;
+        group.add(hatBrim);
+
+        const hatTop = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.36, 0.42, 0.32, 16),
+            new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.7 })
+        );
+        hatTop.position.y = 2.52;
+        group.add(hatTop);
+
+        // Legs for walking animation
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.65, 12), legMat);
+        leftLeg.position.set(-0.22, 0.35, 0);
+        group.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.65, 12), legMat);
+        rightLeg.position.set(0.22, 0.35, 0);
+        group.add(rightLeg);
+
+        // Discovery Aura Ring around player (scales with Strength)
+        const auraGeo = new THREE.RingGeometry(4.2, 4.45, 48);
+        const auraMat = new THREE.MeshBasicMaterial({
+            color: 0xFBBF24,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.45
+        });
+        const auraRing = new THREE.Mesh(auraGeo, auraMat);
+        auraRing.rotation.x = -Math.PI / 2;
+        auraRing.position.y = 0.06;
+        group.add(auraRing);
+
+        group.userData = { leftLeg, rightLeg, auraRing };
+        return group;
+    }
+
+    const player = createExplorerMesh();
+    scene.add(player);
+
+    // Click-to-Walk Ground Target Indicator
+    const targetRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.85, 32),
+        new THREE.MeshBasicMaterial({ color: 0x10B981, side: THREE.DoubleSide })
+    );
+    targetRing.rotation.x = -Math.PI / 2;
+    targetRing.position.y = 0.08;
+    targetRing.visible = false;
+    scene.add(targetRing);
+
+    let walkTarget = null;
+    let playerAngle = 0;
+
+    // Build cute, recognizable 3D pet sculptures
+    function createPetMesh(petCfg, isWild = true) {
+        const container = new THREE.Group();
+        const model = new THREE.Group();
+
+        const mainMat = new THREE.MeshStandardMaterial({ color: petCfg.color, roughness: 0.55 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.4 });
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 });
+
+        if (petCfg.id === 'turtle') {
+            const shell = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), mainMat);
+            shell.position.y = 0.25;
+            shell.castShadow = true;
+            model.add(shell);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: 0x65A30D }));
+            head.position.set(0, 0.32, 0.62);
+            model.add(head);
+        } else if (petCfg.id === 'owl' || petCfg.id === 'cockatoo' || petCfg.id === 'phoenix') {
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), mainMat);
+            body.scale.set(0.9, 1.25, 0.9);
+            body.position.y = 0.65;
+            body.castShadow = true;
+            model.add(body);
+
+            const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.4), mainMat);
+            wingL.position.set(-0.44, 0.65, 0);
+            model.add(wingL);
+
+            const wingR = wingL.clone();
+            wingR.position.x = 0.44;
+            model.add(wingR);
+
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xF59E0B }));
+            beak.rotation.x = Math.PI / 2;
+            beak.position.set(0, 0.85, 0.45);
+            model.add(beak);
+        } else {
+            // Quadruped Pet Body (Dog, Cat, Rabbit, Fox, Panda, Corgi, etc.)
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.95), mainMat);
+            body.position.y = 0.52;
+            body.castShadow = true;
+            model.add(body);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 0.52), petCfg.id === 'panda' ? whiteMat : mainMat);
+            head.position.set(0, 0.88, 0.48);
+            head.castShadow = true;
+            model.add(head);
+
+            // Ears
+            const earHeight = petCfg.id === 'rabbit' ? 0.55 : 0.25;
+            const earMat = petCfg.id === 'panda' ? blackMat : mainMat;
+            const earL = new THREE.Mesh(new THREE.BoxGeometry(0.14, earHeight, 0.14), earMat);
+            earL.position.set(-0.18, 1.15 + earHeight / 2, 0.45);
+            model.add(earL);
+
+            const earR = earL.clone();
+            earR.position.x = 0.18;
+            model.add(earR);
+
+            // Tail
+            const tail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), petCfg.id === 'rabbit' || petCfg.id === 'fox' ? whiteMat : mainMat);
+            tail.position.set(0, 0.65, -0.55);
+            model.add(tail);
+
+            // 4 Paws
+            [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]].forEach(([px, pz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 8), mainMat);
+                leg.position.set(px, 0.16, pz);
+                model.add(leg);
+            });
+        }
+
+        // Cute Eyes on all pets
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), blackMat);
+        eyeL.position.set(-0.14, 0.92, 0.74);
+        model.add(eyeL);
+
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.14;
+        model.add(eyeR);
+
+        container.add(model);
+
+        if (isWild) {
+            // Bright Golden Beacon Ring & Floating Star so elderly players can spot pets easily
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(1.1, 1.45, 32),
+                new THREE.MeshBasicMaterial({ color: 0xFBBF24, side: THREE.DoubleSide })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.07;
+            container.add(ring);
+
+            const gem = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.32, 0),
+                new THREE.MeshStandardMaterial({ color: 0xFBBF24, emissive: 0xD97706, emissiveIntensity: 0.6 })
+            );
+            gem.position.y = 2.45;
+            container.add(gem);
+            container.userData = { model, ring, gem, petCfg };
+        } else {
+            model.scale.set(0.75, 0.75, 0.75);
+            container.userData = { model, petCfg };
+        }
+
+        return container;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. THREE DISTINCT 3D MAPS (Forest, City Park, Grand Shopping Mall)
+    // ----------------------------------------------------------------------------
+    function clearGroup(group) {
+        while (group.children.length > 0) {
+            group.remove(group.children[0]);
+        }
+    }
+
+    function buildMapEnvironment(mapIndex) {
+        clearGroup(environmentGroup);
+        clearGroup(mapPetsGroup);
+        mapObstacles = [];
+
+        const mapCfg = MAPS_DATA[mapIndex];
+        scene.background = new THREE.Color(mapCfg.skyColor);
+        scene.fog = new THREE.Fog(mapCfg.fogColor, 40, 105);
+
+        // Main Floor Plane
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(mapCfg.bound * 2.2, mapCfg.bound * 2.2),
+            new THREE.MeshStandardMaterial({ color: mapCfg.groundColor, roughness: 0.85 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        ground.name = 'ground';
+        environmentGroup.add(ground);
+
+        // Decorative Border Fence / Walls
+        const wallMat = new THREE.MeshStandardMaterial({
+            color: mapIndex === 2 ? 0xD97706 : (mapIndex === 1 ? 0x475569 : 0x78350F),
+            roughness: 0.7
+        });
+        const b = mapCfg.bound;
+        const borderSpecs = [
+            { x: 0, z: -b, w: b * 2, d: 1.2 },
+            { x: 0, z: b, w: b * 2, d: 1.2 },
+            { x: -b, z: 0, w: 1.2, d: b * 2 },
+            { x: b, z: 0, w: 1.2, d: b * 2 }
+        ];
+        borderSpecs.forEach(s => {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(s.w, 2.2, s.d), wallMat);
+            wall.position.set(s.x, 1.1, s.z);
+            wall.castShadow = true;
+            environmentGroup.add(wall);
+        });
+
+        if (mapIndex === 0) {
+            // === MAP 1: SUNLIT FOREST ===
+            // Winding dirt footpath
+            const pathMat = new THREE.MeshStandardMaterial({ color: 0xD6B88D, roughness: 0.95 });
+            for (let i = -30; i <= 30; i += 4) {
+                const p = new THREE.Mesh(new THREE.CircleGeometry(3.2, 16), pathMat);
+                p.rotation.x = -Math.PI / 2;
+                p.position.set(Math.sin(i * 0.12) * 8, 0.03, i);
+                p.receiveShadow = true;
+                environmentGroup.add(p);
+            }
+
+            // Lush Trees & Flowers
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6B4423, roughness: 0.9 });
+            const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2E7D32, roughness: 0.8 });
+            const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x43A047, roughness: 0.8 });
+
+            const treeCoords = [
+                [-8, -18], [15, -16], [-22, -6], [26, -4], [-10, 10],
+                [12, 20], [-28, 22], [28, 24], [0, -28], [-30, -28], [30, -28]
+            ];
+            treeCoords.forEach(([tx, tz], idx) => {
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 3.6, 10), trunkMat);
+                trunk.position.y = 1.8;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.2, 10), idx % 2 === 0 ? leafMat1 : leafMat2);
+                crown.position.y = 5.2;
+                crown.castShadow = true;
+                tree.add(crown);
+
+                tree.position.set(tx, 0, tz);
+                environmentGroup.add(tree);
+                mapObstacles.push({ x: tx, z: tz, r: 1.3 });
+            });
+
+        } else if (mapIndex === 1) {
+            // === MAP 2: CITY PARK & PLAZA ===
+            // Central Grass Lawn & Fountain
+            const grassPatch = new THREE.Mesh(
+                new THREE.CircleGeometry(14, 32),
+                new THREE.MeshStandardMaterial({ color: 0x4ADE80, roughness: 0.85 })
+            );
+            grassPatch.rotation.x = -Math.PI / 2;
+            grassPatch.position.y = 0.03;
+            grassPatch.receiveShadow = true;
+            environmentGroup.add(grassPatch);
+
+            // Stone Fountain in Center
+            const fountainBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.4, 3.8, 1.1, 24),
+                new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.5 })
+            );
+            fountainBase.position.set(0, 0.55, -8);
+            fountainBase.castShadow = true;
+            environmentGroup.add(fountainBase);
+
+            const water = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.0, 3.0, 1.15, 24),
+                new THREE.MeshStandardMaterial({ color: 0x38BDF8, roughness: 0.2 })
+            );
+            water.position.set(0, 0.56, -8);
+            environmentGroup.add(water);
+            mapObstacles.push({ x: 0, z: -8, r: 3.8 });
+
+            // Colorful City Buildings & Benches
+            const buildingColors = [0xF87171, 0x60A5FA, 0xFBBF24, 0xA78BFA, 0x34D399];
+            const bCoords = [[-24, -22], [24, -22], [-26, 10], [26, 10], [0, 28]];
+            bCoords.forEach(([bx, bz], i) => {
+                const bldg = new THREE.Mesh(
+                    new THREE.BoxGeometry(8, 11 + (i % 3) * 3, 8),
+                    new THREE.MeshStandardMaterial({ color: buildingColors[i % buildingColors.length], roughness: 0.6 })
+                );
+                bldg.position.set(bx, 5.5, bz);
+                bldg.castShadow = true;
+                environmentGroup.add(bldg);
+                mapObstacles.push({ x: bx, z: bz, r: 4.8 });
+            });
+
+        } else if (mapIndex === 2) {
+            // === MAP 3: GRAND SHOPPING MALL ===
+            // Polished Marble Floor Grid & Red Carpet Walkway
+            const carpet = new THREE.Mesh(
+                new THREE.PlaneGeometry(8, mapCfg.bound * 1.9),
+                new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.7 })
+            );
+            carpet.rotation.x = -Math.PI / 2;
+            carpet.position.y = 0.03;
+            carpet.receiveShadow = true;
+            environmentGroup.add(carpet);
+
+            const crossCarpet = new THREE.Mesh(
+                new THREE.PlaneGeometry(mapCfg.bound * 1.9, 8),
+                new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.7 })
+            );
+            crossCarpet.rotation.x = -Math.PI / 2;
+            crossCarpet.position.y = 0.03;
+            crossCarpet.receiveShadow = true;
+            environmentGroup.add(crossCarpet);
+
+            // Grand Marble Pillars & Indoor Planters
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0xFFFBEB, roughness: 0.3 });
+            const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, metalness: 0.5, roughness: 0.3 });
+            const pillarCoords = [
+                [-12, -12], [12, -12], [-12, 12], [12, 12],
+                [-24, -20], [24, -20], [-24, 20], [24, 20]
+            ];
+            pillarCoords.forEach(([px, pz]) => {
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 11, 20), pillarMat);
+                pillar.position.set(px, 5.5, pz);
+                pillar.castShadow = true;
+                environmentGroup.add(pillar);
+
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.5, 20), goldTrimMat);
+                ring.position.set(px, 0.25, pz);
+                environmentGroup.add(ring);
+
+                mapObstacles.push({ x: px, z: pz, r: 1.5 });
+            });
+        }
+
+        // Spawn Undiscovered Pets for this Map
+        mapCfg.pets.forEach(petCfg => {
+            if (!gameState.discoveredPets.has(petCfg.id)) {
+                const petMesh = createPetMesh(petCfg, true);
+                petMesh.position.set(petCfg.x, 0, petCfg.z);
+                mapPetsGroup.add(petMesh);
+            }
+        });
+    }
+
+    function rebuildFollowerParade() {
+        clearGroup(followerPetsGroup);
+        let idx = 0;
+        gameState.discoveredPets.forEach(petId => {
+            const petCfg = ALL_PETS.find(p => p.id === petId);
+            if (petCfg) {
+                const follower = createPetMesh(petCfg, false);
+                follower.position.set(player.position.x - (idx + 1) * 1.4, 0, player.position.z);
+                followerPetsGroup.add(follower);
+                idx++;
+            }
+        });
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. GAMEPLAY CALCULATIONS (Income, Upgrades, Discovery Radius, Walk Speed)
+    // ----------------------------------------------------------------------------
+    function getStrengthMultiplier() {
+        return 1 + (gameState.upgrades.strength - 1) * 0.20;
+    }
+
+    function getIncomePerSecond() {
+        let petIncome = 0;
+        gameState.discoveredPets.forEach(petId => {
+            const pet = ALL_PETS.find(p => p.id === petId);
+            if (pet) petIncome += pet.income;
+        });
+        const staminaBonus = (gameState.upgrades.stamina - 1) * 3;
+        const baseIncome = 2 + petIncome + staminaBonus;
+        return Math.round(baseIncome * getStrengthMultiplier());
+    }
+
+    function getMoveSpeed() {
+        const base = 7.2 + (gameState.upgrades.agility - 1) * 1.3;
+        const briskMult = gameState.briskWalk ? (1.35 + (gameState.upgrades.stamina - 1) * 0.06) : 1.0;
+        return base * briskMult;
+    }
+
+    function getDiscoveryRadius() {
+        return 4.5 + (gameState.upgrades.strength - 1) * 0.75;
+    }
+
+    function getUpgradeCost(statName) {
+        const lvl = gameState.upgrades[statName];
+        const baseCosts = { agility: 40, strength: 50, stamina: 45 };
+        return Math.round(baseCosts[statName] * Math.pow(1.48, lvl - 1));
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. USER INTERACTION: CLICK-TO-WALK, KEYBOARD & CAMERA CONTROLS
+    // ----------------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const keysDown = {};
+    let turnLeftHeld = false;
+    let turnRightHeld = false;
+
+    window.addEventListener('keydown', (e) => {
+        keysDown[e.code] = true;
+        if (e.code === 'Space' && gameState.started) {
+            e.preventDefault();
+            tryDiscoverNearestPet();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        keysDown[e.code] = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (!gameState.started) return;
+        sound.init();
+
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // Check if user tapped directly on a wild pet
+        const petHits = raycaster.intersectObjects(mapPetsGroup.children, true);
+        if (petHits.length > 0) {
+            let obj = petHits[0].object;
+            while (obj.parent && obj.parent !== mapPetsGroup) {
+                obj = obj.parent;
+            }
+            if (obj && obj.userData && obj.userData.petCfg) {
+                walkTarget = new THREE.Vector3(obj.position.x, 0, obj.position.z);
+                targetRing.position.set(walkTarget.x, 0.08, walkTarget.z);
+                targetRing.visible = true;
+                tryDiscoverNearestPet();
+                return;
+            }
+        }
+
+        // Otherwise raycast against the ground plane to walk there
+        const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+            const bound = MAPS_DATA[gameState.currentMap].bound - 1.5;
+            hitPoint.x = Math.max(-bound, Math.min(bound, hitPoint.x));
+            hitPoint.z = Math.max(-bound, Math.min(bound, hitPoint.z));
+            walkTarget = hitPoint;
+            targetRing.position.set(hitPoint.x, 0.08, hitPoint.z);
+            targetRing.visible = true;
+        }
+    });
+
+    // Holdable Turn Left / Turn Right Buttons
+    const btnTurnLeft = document.getElementById('btn-turn-left');
+    const btnTurnRight = document.getElementById('btn-turn-right');
+
+    btnTurnLeft.addEventListener('pointerdown', () => { turnLeftHeld = true; sound.playClick(); });
+    btnTurnLeft.addEventListener('pointerup', () => { turnLeftHeld = false; });
+    btnTurnLeft.addEventListener('pointerleave', () => { turnLeftHeld = false; });
+
+    btnTurnRight.addEventListener('pointerdown', () => { turnRightHeld = true; sound.playClick(); });
+    btnTurnRight.addEventListener('pointerup', () => { turnRightHeld = false; });
+    btnTurnRight.addEventListener('pointerleave', () => { turnRightHeld = false; });
+
+    // ----------------------------------------------------------------------------
+    // 8. HUD UPDATES, TOAST MESSAGES, DISCOVERY & UPGRADE LOGIC
+    // ----------------------------------------------------------------------------
+    let toastTimeout = null;
+    function showToast(message) {
+        const banner = document.getElementById('toast-banner');
+        banner.textContent = message;
+        banner.classList.remove('toast-hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            banner.classList.add('toast-hidden');
+        }, 3400);
+    }
+
+    function formatTime(sec) {
+        const mins = Math.floor(sec / 60);
+        const rem = Math.floor(sec % 60);
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+        document.getElementById('hud-money').textContent = `$${Math.floor(gameState.money).toLocaleString()}`;
+        document.getElementById('hud-income').textContent = `+$${getIncomePerSecond()} / sec`;
+        document.getElementById('hud-pets').textContent = `${gameState.discoveredPets.size} / ${ALL_PETS.length} Pets`;
+        document.getElementById('hud-timer').textContent = formatTime(gameState.elapsedSeconds);
+
+        // Update Upgrade Buttons
+        ['agility', 'strength', 'stamina'].forEach(stat => {
+            const cost = getUpgradeCost(stat);
+            document.getElementById(`lvl-${stat}`).textContent = `Lv ${gameState.upgrades[stat]}`;
+            const btn = document.getElementById(`btn-upg-${stat}`);
+            btn.textContent = `Upgrade ($${cost})`;
+            btn.classList.toggle('btn-disabled', gameState.money < cost);
+        });
+
+        // Update Map Buttons
+        MAPS_DATA.forEach((m, idx) => {
+            const btn = document.getElementById(`map-btn-${idx}`);
+            const foundInMap = m.pets.filter(p => gameState.discoveredPets.has(p.id)).length;
+            const icons = ['🌲', '🏙️', '🛍️'];
+            const shortNames = ['1. Forest', '2. City Park', '3. Grand Mall'];
+
+            btn.classList.toggle('active-map', gameState.currentMap === idx);
+            if (gameState.unlockedMaps[idx]) {
+                btn.textContent = `${icons[idx]} ${shortNames[idx]} (${foundInMap}/${m.pets.length})`;
+                btn.classList.remove('btn-disabled');
+            } else {
+                btn.textContent = `🔒 ${shortNames[idx]} ($${m.unlockCost})`;
+                btn.classList.toggle('btn-disabled', gameState.money < m.unlockCost);
+            }
+        });
+
+        // Scale player's visual discovery ring with Strength
+        const scaleRatio = getDiscoveryRadius() / 4.5;
+        player.userData.auraRing.scale.set(scaleRatio, scaleRatio, 1);
+    }
+
+    function tryDiscoverNearestPet() {
+        const radius = getDiscoveryRadius();
+        let closestPetObj = null;
+        let closestDist = Infinity;
+
+        mapPetsGroup.children.forEach(petObj => {
+            const d = Math.hypot(petObj.position.x - player.position.x, petObj.position.z - player.position.z);
+            if (d <= radius && d < closestDist) {
+                closestDist = d;
+                closestPetObj = petObj;
+            }
+        });
+
+        if (!closestPetObj) {
+            showToast('Walk closer to a sparkling pet first!');
+            return;
+        }
+
+        const cfg = closestPetObj.userData.petCfg;
+        gameState.discoveredPets.add(cfg.id);
+        mapPetsGroup.remove(closestPetObj);
+
+        // Instant discovery coin bonus
+        const bonus = cfg.income * 4;
+        gameState.money += bonus;
+        gameState.totalMoneyEarned += bonus;
+
+        sound.playPetDiscovered(cfg.rarity);
+        rebuildFollowerParade();
+        updateHUD();
+
+        document.getElementById('nearby-pet-box').classList.add('hidden');
+        gameState.lastNearbyPetId = null;
+
+        showToast(`🎉 You discovered ${cfg.emoji} ${cfg.name}! (+$${bonus} bonus & +$${cfg.income}/sec)`);
+
+        if (gameState.discoveredPets.size >= 6) {
+            document.getElementById('btn-finish-early').classList.remove('hidden');
+        }
+
+        if (gameState.discoveredPets.size === ALL_PETS.length && !gameState.victoryShown) {
+            gameState.victoryShown = true;
+            setTimeout(openVictoryScreen, 1100);
+        }
+    }
+
+    function upgradeStat(statName) {
+        const cost = getUpgradeCost(statName);
+        if (gameState.money < cost) {
+            sound.playClick();
+            showToast(`Need $${cost} coins to upgrade ${statName}!`);
+            return;
+        }
+        gameState.money -= cost;
+        gameState.upgrades[statName] += 1;
+        sound.playUpgrade();
+        updateHUD();
+
+        const labels = {
+            agility: '👟 Agility upgraded! You walk even faster now.',
+            strength: '💪 Strength upgraded! Wider call ring & higher coin earnings!',
+            stamina: '❤️ Stamina upgraded! Extra passive income & stronger Brisk Walk!'
+        };
+        showToast(labels[statName]);
+    }
+
+    function switchOrUnlockMap(mapIdx) {
+        if (gameState.currentMap === mapIdx) {
+            sound.playClick();
+            showToast(`You are already exploring ${MAPS_DATA[mapIdx].name}!`);
+            return;
+        }
+
+        if (!gameState.unlockedMaps[mapIdx]) {
+            const cost = MAPS_DATA[mapIdx].unlockCost;
+            if (gameState.money < cost) {
+                sound.playClick();
+                showToast(`Earn $${cost} coins to unlock ${MAPS_DATA[mapIdx].name}!`);
+                return;
+            }
+            gameState.money -= cost;
+            gameState.unlockedMaps[mapIdx] = true;
+            sound.playMapUnlock();
+            showToast(`🎊 Unlocked ${MAPS_DATA[mapIdx].name}! Look for rare new pets!`);
+        } else {
+            sound.playClick();
+            showToast(`Traveled to ${MAPS_DATA[mapIdx].name}!`);
+        }
+
+        gameState.currentMap = mapIdx;
+        player.position.set(0, 0, 0);
+        walkTarget = null;
+        targetRing.visible = false;
+        buildMapEnvironment(mapIdx);
+        rebuildFollowerParade();
+        updateHUD();
+    }
+
+    function openCollectionModal() {
+        sound.playClick();
+        document.getElementById('modal-pet-count').textContent = `${gameState.discoveredPets.size}/${ALL_PETS.length}`;
+        const grid = document.getElementById('pet-collection-grid');
+        grid.innerHTML = '';
+
+        ALL_PETS.forEach(pet => {
+            const isFound = gameState.discoveredPets.has(pet.id);
+            const card = document.createElement('div');
+            card.className = `pet-card ${isFound ? 'found' : ''}`;
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-size:36px;">${isFound ? pet.emoji : '❓'}</span>
+                    <span class="rarity-badge rarity-${pet.rarity}">${pet.rarity}</span>
+                </div>
+                <div style="font-size:21px; font-weight:700; color:#1A2421;">${isFound ? pet.name : 'Undiscovered Pet'}</div>
+                <div style="font-size:16px; color:#1E6B4B; font-weight:700; margin:4px 0;">📍 ${pet.mapName} • +$${pet.income}/sec</div>
+                <div style="font-size:16px; color:#3D4F49;">${isFound ? pet.desc : 'Explore this area to meet this friend!'}</div>
+            `;
+            grid.appendChild(card);
+        });
+
+        document.getElementById('collection-modal').classList.remove('hidden');
+    }
+
+    function openVictoryScreen() {
+        sound.playVictory();
+        const mins = Math.floor(gameState.elapsedSeconds / 60);
+        const secs = Math.floor(gameState.elapsedSeconds % 60);
+        document.getElementById('summary-pets').textContent = `${gameState.discoveredPets.size} / ${ALL_PETS.length} Friends`;
+        document.getElementById('summary-coins').textContent = `$${Math.floor(gameState.totalMoneyEarned).toLocaleString()}`;
+        document.getElementById('summary-time').textContent = `${mins}m ${secs}s`;
+        document.getElementById('summary-stats').textContent =
+            `Agility Lv ${gameState.upgrades.agility} • Strength Lv ${gameState.upgrades.strength} • Stamina Lv ${gameState.upgrades.stamina}`;
+        document.getElementById('victory-screen').classList.remove('hidden');
+    }
+
+    function resetFullGame() {
+        sound.playMapUnlock();
+        gameState.money = 25;
+        gameState.totalMoneyEarned = 25;
+        gameState.coinAccumulator = 0;
+        gameState.currentMap = 0;
+        gameState.unlockedMaps = [true, false, false];
+        gameState.discoveredPets.clear();
+        gameState.upgrades = { agility: 1, strength: 1, stamina: 1 };
+        gameState.briskWalk = false;
+        gameState.elapsedSeconds = 0;
+        gameState.victoryShown = false;
+        gameState.lastNearbyPetId = null;
+
+        const sprintBtn = document.getElementById('btn-sprint');
+        sprintBtn.textContent = '⚡ Brisk Walk: OFF';
+        sprintBtn.classList.remove('btn-sprint-active');
+        document.getElementById('btn-finish-early').classList.add('hidden');
+        document.getElementById('victory-screen').classList.add('hidden');
+
+        player.position.set(0, 0, 0);
+        walkTarget = null;
+        targetRing.visible = false;
+        buildMapEnvironment(0);
+        rebuildFollowerParade();
+        updateHUD();
+        showToast('New adventure started! Enjoy exploring!');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. UI EVENT LISTENERS & INTERACTIVE STEP-BY-STEP WALKTHROUGH
+    // ----------------------------------------------------------------------------
+    const WALKTHROUGH_STEPS = [
+        {
+            icon: '👆',
+            title: '1. How to Move Around',
+            desc: 'Tap or click anywhere on the ground, path, or mall floor and your explorer will walk there automatically. You can also steer with the Arrow keys or W, A, S, D keys.',
+            tip: 'Helpful Tip: Use the large "Turn Left" and "Turn Right" buttons in the bottom-right corner anytime to look around easily!'
+        },
+        {
+            icon: '🐕',
+            title: '2. How to Find & Call Pets',
+            desc: 'Look for cute animals standing inside golden glowing rings. Walk close to a pet—or tap directly on the pet—then press the big golden "Call Pet" button (or Spacebar).',
+            tip: 'Helpful Tip: Every pet you discover joins your walking parade and earns coins for you every single second!'
+        },
+        {
+            icon: '⬆️',
+            title: '3. Upgrade Agility, Strength & Stamina',
+            desc: 'Use your coins at the bottom-left panel to upgrade your skills: Agility lets you walk faster, Strength widens your pet-calling ring and boosts coin payouts, and Stamina powers up your Brisk Walk.',
+            tip: 'Helpful Tip: Upgrading Strength makes spotting and calling hidden pets much easier!'
+        },
+        {
+            icon: '🗺️',
+            title: '4. Unlock City Park & Grand Shopping Mall',
+            desc: 'Start by discovering the 6 friendly pets in the Sunlit Forest. Once you have enough coins, tap the map buttons at the top-left to unlock the City Park (5 rare pets) and the Grand Shopping Mall (4 legendary pets).',
+            tip: 'Helpful Tip: There is no timer or stress—take your time and enjoy exploring all three 3D worlds!'
+        }
+    ];
+
+    let currentWalkthroughStep = 0;
+
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.92; // Slightly slower, clearer pace for elderly listeners
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        } else {
+            showToast('Voice narration is not supported in this browser.');
+        }
+    }
+
+    function renderWalkthroughStep(index) {
+        currentWalkthroughStep = Math.max(0, Math.min(WALKTHROUGH_STEPS.length - 1, index));
+        const step = WALKTHROUGH_STEPS[currentWalkthroughStep];
+        document.getElementById('step-indicator-text').textContent = `Step ${currentWalkthroughStep + 1} of ${WALKTHROUGH_STEPS.length}`;
+        document.getElementById('spotlight-badge').textContent = `Step ${currentWalkthroughStep + 1} of ${WALKTHROUGH_STEPS.length}`;
+        document.getElementById('spotlight-icon').textContent = step.icon;
+        document.getElementById('spotlight-title').textContent = step.title;
+        document.getElementById('spotlight-desc').textContent = step.desc;
+        document.getElementById('spotlight-tip').textContent = `💡 ${step.tip}`;
+
+        const prevBtn = document.getElementById('btn-prev-step');
+        const nextBtn = document.getElementById('btn-next-step');
+        prevBtn.classList.toggle('btn-disabled', currentWalkthroughStep === 0);
+        nextBtn.classList.toggle('btn-disabled', currentWalkthroughStep === WALKTHROUGH_STEPS.length - 1);
+    }
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        sound.init();
+        sound.playMapUnlock();
+        gameState.started = true;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        buildMapEnvironment(0);
+        updateHUD();
+        showToast('Walk near a sparkling pet and press "Call Pet"!');
+    });
+
+    document.getElementById('btn-open-walkthrough-start').addEventListener('click', () => {
+        sound.playClick();
+        renderWalkthroughStep(0);
+        document.getElementById('help-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-read-instructions-start').addEventListener('click', () => {
+        sound.playClick();
+        const fullIntro = 'Welcome to Golden Paws 3D Pet Explorer! ' +
+            WALKTHROUGH_STEPS.map(s => `${s.title}. ${s.desc}`).join(' ');
+        speakText(fullIntro);
+    });
+
+    document.getElementById('btn-read-current-step').addEventListener('click', () => {
+        sound.playClick();
+        const step = WALKTHROUGH_STEPS[currentWalkthroughStep];
+        speakText(`${step.title}. ${step.desc} ${step.tip}`);
+    });
+
+    document.getElementById('btn-prev-step').addEventListener('click', () => {
+        if (currentWalkthroughStep > 0) {
+            sound.playClick();
+            renderWalkthroughStep(currentWalkthroughStep - 1);
+        }
+    });
+
+    document.getElementById('btn-next-step').addEventListener('click', () => {
+        if (currentWalkthroughStep < WALKTHROUGH_STEPS.length - 1) {
+            sound.playClick();
+            renderWalkthroughStep(currentWalkthroughStep + 1);
+        }
+    });
+
+    function syncMuteButtons() {
+        const label = sound.muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+        document.getElementById('btn-toggle-sound-start').textContent = label;
+        document.getElementById('btn-mute-hud').textContent = sound.muted ? '🔇 Sound OFF' : '🔊 Sound ON';
+    }
+
+    document.getElementById('btn-toggle-sound-start').addEventListener('click', () => {
+        sound.toggleMute();
+        syncMuteButtons();
+        if (!sound.muted) sound.playClick();
+    });
+
+    document.getElementById('btn-mute-hud').addEventListener('click', () => {
+        sound.toggleMute();
+        syncMuteButtons();
+        if (!sound.muted) sound.playClick();
+    });
+
+    document.getElementById('btn-open-help').addEventListener('click', () => {
+        sound.playClick();
+        renderWalkthroughStep(0);
+        document.getElementById('help-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        sound.playClick();
+        document.getElementById('help-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-open-collection').addEventListener('click', openCollectionModal);
+    document.getElementById('btn-close-collection').addEventListener('click', () => {
+        sound.playClick();
+        document.getElementById('collection-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-discover-pet').addEventListener('click', tryDiscoverNearestPet);
+
+    document.getElementById('btn-upg-agility').addEventListener('click', () => upgradeStat('agility'));
+    document.getElementById('btn-upg-strength').addEventListener('click', () => upgradeStat('strength'));
+    document.getElementById('btn-upg-stamina').addEventListener('click', () => upgradeStat('stamina'));
+
+    document.getElementById('map-btn-0').addEventListener('click', () => switchOrUnlockMap(0));
+    document.getElementById('map-btn-1').addEventListener('click', () => switchOrUnlockMap(1));
+    document.getElementById('map-btn-2').addEventListener('click', () => switchOrUnlockMap(2));
+
+    document.getElementById('btn-sprint').addEventListener('click', () => {
+        gameState.briskWalk = !gameState.briskWalk;
+        sound.playClick();
+        const btn = document.getElementById('btn-sprint');
+        btn.textContent = gameState.briskWalk ? '⚡ Brisk Walk: ON' : '⚡ Brisk Walk: OFF';
+        btn.classList.toggle('btn-sprint-active', gameState.briskWalk);
+    });
+
+    document.getElementById('btn-finish-early').addEventListener('click', openVictoryScreen);
+    document.getElementById('btn-play-again').addEventListener('click', resetFullGame);
+    document.getElementById('btn-keep-roaming').addEventListener('click', () => {
+        sound.playClick();
+        document.getElementById('victory-screen').classList.add('hidden');
+    });
+
+    // ----------------------------------------------------------------------------
+    // 10. MAIN ANIMATION & SIMULATION LOOP
+    // ----------------------------------------------------------------------------
+    let lastTime = performance.now();
+    let hudRefreshTimer = 0;
+
+    function resolveObstacleCollisions(pos) {
+        const playerRadius = 0.7;
+        for (let i = 0; i < mapObstacles.length; i++) {
+            const obs = mapObstacles[i];
+            const dx = pos.x - obs.x;
+            const dz = pos.z - obs.z;
+            const dist = Math.hypot(dx, dz);
+            const minDist = playerRadius + obs.r;
+            if (dist < minDist && dist > 0.0001) {
+                const push = (minDist - dist) / dist;
+                pos.x += dx * push;
+                pos.z += dz * push;
+            }
+        }
+        const bound = MAPS_DATA[gameState.currentMap].bound - 1.0;
+        pos.x = Math.max(-bound, Math.min(bound, pos.x));
+        pos.z = Math.max(-bound, Math.min(bound, pos.z));
+    }
+
+    function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        // Rotate camera gently if on-screen Turn buttons are held
+        if (turnLeftHeld) cameraYaw += 1.65 * dt;
+        if (turnRightHeld) cameraYaw -= 1.65 * dt;
+
+        if (gameState.started) {
+            gameState.elapsedSeconds += dt;
+
+            // Passive Coin Generation
+            const rate = getIncomePerSecond();
+            gameState.coinAccumulator += rate * dt;
+            if (gameState.coinAccumulator >= 1) {
+                const wholeCoins = Math.floor(gameState.coinAccumulator);
+                gameState.money += wholeCoins;
+                gameState.totalMoneyEarned += wholeCoins;
+                gameState.coinAccumulator -= wholeCoins;
+            }
+
+            // Keyboard Movement Input (relative to camera angle)
+            let moveForward = 0;
+            let moveRight = 0;
+            if (keysDown['KeyW'] || keysDown['ArrowUp']) moveForward += 1;
+            if (keysDown['KeyS'] || keysDown['ArrowDown']) moveForward -= 1;
+            if (keysDown['KeyD'] || keysDown['ArrowRight']) moveRight += 1;
+            if (keysDown['KeyA'] || keysDown['ArrowLeft']) moveRight -= 1;
+
+            let isMoving = false;
+            const speed = getMoveSpeed();
+
+            if (moveForward !== 0 || moveRight !== 0) {
+                // Cancel click-to-walk target if user uses keyboard
+                walkTarget = null;
+                targetRing.visible = false;
+
+                const sinY = Math.sin(cameraYaw);
+                const cosY = Math.cos(cameraYaw);
+                const vx = (-sinY * moveForward + cosY * moveRight);
+                const vz = (-cosY * moveForward - sinY * moveRight);
+                const len = Math.hypot(vx, vz);
+
+                player.position.x += (vx / len) * speed * dt;
+                player.position.z += (vz / len) * speed * dt;
+                playerAngle = Math.atan2(vx, vz);
+                isMoving = true;
+            } else if (walkTarget) {
+                const dx = walkTarget.x - player.position.x;
+                const dz = walkTarget.z - player.position.z;
+                const dist = Math.hypot(dx, dz);
+
+                if (dist > 0.35) {
+                    const step = Math.min(dist, speed * dt);
+                    player.position.x += (dx / dist) * step;
+                    player.position.z += (dz / dist) * step;
+                    playerAngle = Math.atan2(dx, dz);
+                    isMoving = true;
+                } else {
+                    walkTarget = null;
+                    targetRing.visible = false;
+                }
+            }
+
+            resolveObstacleCollisions(player.position);
+            player.rotation.y = playerAngle;
+
+            // Walking Limb Animation & Footstep Sound
+            if (isMoving) {
+                const swing = Math.sin(now * 0.011) * 0.45;
+                player.userData.leftLeg.rotation.x = swing;
+                player.userData.rightLeg.rotation.x = -swing;
+
+                sound.stepTimer += dt * (gameState.briskWalk ? 1.35 : 1.0);
+                if (sound.stepTimer >= 0.42) {
+                    sound.stepTimer = 0;
+                    sound.playStep(gameState.currentMap === 2);
+                }
+            } else {
+                player.userData.leftLeg.rotation.x = 0;
+                player.userData.rightLeg.rotation.x = 0;
+            }
+
+            // Animate Wild Pets (gentle idle hop & rotating golden beacon)
+            const radius = getDiscoveryRadius();
+            let nearestPet = null;
+            let nearestDist = Infinity;
+
+            mapPetsGroup.children.forEach((petMesh, idx) => {
+                petMesh.userData.model.position.y = Math.abs(Math.sin(now * 0.0035 + idx)) * 0.25;
+                petMesh.userData.model.rotation.y += 0.65 * dt;
+                petMesh.userData.gem.rotation.y += 2.2 * dt;
+                petMesh.userData.gem.position.y = 2.45 + Math.sin(now * 0.005 + idx) * 0.18;
+
+                const d = Math.hypot(petMesh.position.x - player.position.x, petMesh.position.z - player.position.z);
+                if (d <= radius && d < nearestDist) {
+                    nearestPet = petMesh;
+                    nearestDist = d;
+                }
+            });
+
+            // Show or Hide the Big Elderly-Friendly "Call Pet" Prompt
+            const promptBox = document.getElementById('nearby-pet-box');
+            if (nearestPet) {
+                const cfg = nearestPet.userData.petCfg;
+                if (gameState.lastNearbyPetId !== cfg.id) {
+                    gameState.lastNearbyPetId = cfg.id;
+                    sound.playNearbyPing();
+                    document.getElementById('nearby-pet-emoji').textContent = cfg.emoji;
+                    document.getElementById('nearby-pet-title').textContent = `${cfg.name} Nearby!`;
+                    document.getElementById('nearby-pet-sub').textContent = `${cfg.rarity} • Earns +$${cfg.income}/sec`;
+                }
+                promptBox.classList.remove('hidden');
+            } else {
+                gameState.lastNearbyPetId = null;
+                promptBox.classList.add('hidden');
+            }
+
+            // Animate Discovered Follower Pets in a cheerful train behind player
+            let leadTarget = player.position;
+            followerPetsGroup.children.forEach((follower, idx) => {
+                const dx = leadTarget.x - follower.position.x;
+                const dz = leadTarget.z - follower.position.z;
+                const dist = Math.hypot(dx, dz);
+                const followSpacing = idx === 0 ? 2.1 : 1.35;
+
+                if (dist > followSpacing) {
+                    const moveStep = (dist - followSpacing) * Math.min(1, 5.5 * dt);
+                    follower.position.x += (dx / dist) * moveStep;
+                    follower.position.z += (dz / dist) * moveStep;
+                    follower.rotation.y = Math.atan2(dx, dz);
+                    follower.userData.model.position.y = Math.abs(Math.sin(now * 0.012 + idx)) * 0.22;
+                } else {
+                    follower.userData.model.position.y = 0;
+                }
+                leadTarget = follower.position;
+            });
+
+            // Periodic HUD refresh
+            hudRefreshTimer += dt;
+            if (hudRefreshTimer >= 0.25) {
+                hudRefreshTimer = 0;
+                updateHUD();
+            }
+        } else {
+            // Gentle scenic camera pan on the Start Screen
+            cameraYaw += 0.12 * dt;
+        }
+
+        // Smooth Third-Person Elevated Camera (Clear panoramic view of surroundings)
+        const camDist = 17.5;
+        const camHeight = 13.5;
+        const desiredCamX = player.position.x + Math.sin(cameraYaw) * camDist;
+        const desiredCamZ = player.position.z + Math.cos(cameraYaw) * camDist;
+
+        camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, 8 * dt);
+        camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, 8 * dt);
+        camera.position.y = camHeight;
+        camera.lookAt(player.position.x, 1.2, player.position.z);
+
+        renderer.render(scene, camera);
+    }
+
+    // Handle Responsive Window Resize
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize default scene backdrop on window load
+    window.onload = function () {
+        buildMapEnvironment(0);
+        requestAnimationFrame(animate);
+    };
+    </script>
+</body>
+</html>

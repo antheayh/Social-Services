@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>懷舊記憶翻牌 - 樂齡動動腦</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 繁體中文圓體與黑體，確保字體清晰溫潤 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 全局基礎設定：溫馨護眼暖米黃背景，超高對比深褐色文字 */
+        :root {
+            --bg-warm: #F9F5EB;
+            --card-back-bg: #8C3B2B; /* 典雅紅木色/朱紅 */
+            --card-back-border: #D9A05B; /* 暖金色邊框 */
+            --card-front-bg: #FFFDF9;
+            --text-primary: #2C1E16;
+            --accent-green: #2E6F40;
+            --accent-amber: #C86D1F;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-warm);
+            color: var(--text-primary);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* 3D 翻牌容器與動畫 */
+        .perspective-container {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 14px rgba(44, 30, 22, 0.14);
+        }
+
+        /* 卡片背面：傳統吉祥紋理與大字「福」或花紋 */
+        .card-back {
+            background: linear-gradient(145deg, #9E4230 0%, #7A2E20 100%);
+            border: 4px solid var(--card-back-border);
+            color: #FDF3E1;
+            background-image: radial-gradient(rgba(217, 160, 91, 0.22) 2px, transparent 2px);
+            background-size: 18px 18px;
+        }
+
+        /* 卡片正面：高對比米白底 + 清晰邊框 */
+        .card-front {
+            background-color: var(--card-front-bg);
+            border: 4px solid #C5B49E;
+            transform: rotateY(180deg);
+            color: var(--text-primary);
+        }
+
+        /* 配對成功後的卡片樣式 */
+        .card-matched .card-front {
+            background-color: #EEF7F0;
+            border-color: #2E6F40;
+            box-shadow: 0 0 0 3px rgba(46, 111, 64, 0.25);
+        }
+
+        /* 按鈕立體按壓效果 */
+        .senior-btn {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(44, 30, 22, 0.25);
+        }
+        .senior-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(44, 30, 22, 0.25);
+        }
+
+        /* 慶祝紙花畫布 */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* 提示閃爍動畫 */
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-gentle {
+            animation: gentlePulse 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-6">
+
+    <!-- 慶祝紙花動畫畫布 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 頂部標題與狀態列 -->
+    <header class="max-w-4xl w-full mx-auto bg-[#EFE6D5] border-2 border-[#D4C3A3] rounded-3xl p-4 sm:p-5 shadow-sm mb-4">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+            <!-- 標題區 -->
+            <div class="text-center md:text-left">
+                <h1 class="text-3xl sm:text-4xl font-black tracking-wider text-[#5C261B] flex items-center justify-center md:justify-start gap-2">
+                    <span>🏮</span>
+                    <span>懷舊記憶翻牌</span>
+                </h1>
+                <p class="text-lg sm:text-xl font-bold text-[#5A4638] mt-1">
+                    慢慢看、輕鬆配，找出相同的兩張牌！
+                </p>
+            </div>
+
+            <!-- 聲音開關大按鈕 -->
+            <button id="sound-toggle-btn" onclick="toggleSound()" 
+                class="senior-btn flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-xl sm:text-2xl font-bold bg-[#FFFDF9] border-2 border-[#8C6D46] text-[#2C1E16] min-w-[180px]"
+                aria-label="切換音效開關">
+                <span id="sound-icon" class="text-2xl sm:text-3xl">🔊</span>
+                <span id="sound-text">聲音：開啟</span>
+            </button>
+        </div>
+
+        <!-- 難度選擇按鈕列（超大觸控區） -->
+        <div class="mt-4 pt-4 border-t-2 border-[#DFD1B8]">
+            <div class="text-lg sm:text-xl font-bold text-[#4A3728] mb-2.5 text-center md:text-left">
+                請選擇難度：
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button onclick="setDifficulty(3)" id="diff-btn-3"
+                    class="senior-btn py-3.5 px-4 rounded-2xl text-xl sm:text-2xl font-extrabold border-3 transition-colors">
+                    🌱 輕鬆入門 (6張牌)
+                </button>
+                <button onclick="setDifficulty(6)" id="diff-btn-6"
+                    class="senior-btn py-3.5 px-4 rounded-2xl text-xl sm:text-2xl font-extrabold border-3 transition-colors">
+                    🍵 標準模式 (12張牌)
+                </button>
+                <button onclick="setDifficulty(8)" id="diff-btn-8"
+                    class="senior-btn py-3.5 px-4 rounded-2xl text-xl sm:text-2xl font-extrabold border-3 transition-colors">
+                    🧠 挑戰動腦 (16張牌)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主遊戲區 -->
+    <main class="max-w-4xl w-full mx-auto flex-grow flex flex-col items-center justify-center my-2">
+        
+        <!-- 進度與親切提示訊息欄 -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF9] border-2 border-[#D4C3A3] rounded-2xl px-5 py-3 mb-4 shadow-sm">
+            <div class="text-xl sm:text-2xl font-extrabold text-[#2E6F40]">
+                已配對：<span id="matched-count" class="text-2xl sm:text-3xl">0</span> / <span id="total-pairs">3</span> 對
+            </div>
+            <div id="status-message" class="text-xl sm:text-2xl font-bold text-[#8C3B2B]">
+                請點選任意一張牌開始！
+            </div>
+        </div>
+
+        <!-- 卡片網格容器 -->
+        <div id="game-board" class="w-full grid gap-3 sm:gap-5 justify-items-center">
+            <!-- 卡片由 JavaScript 動態生成 -->
+        </div>
+
+    </main>
+
+    <!-- 底部貼心輔助大按鈕區 -->
+    <footer class="max-w-4xl w-full mx-auto mt-5 mb-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 提示一下按鈕 -->
+            <button id="hint-btn" onclick="useHint()"
+                class="senior-btn flex items-center justify-center gap-3 py-4 px-6 rounded-2xl bg-[#E68A2E] hover:bg-[#D97B1E] text-white border-2 border-[#A85608] text-2xl sm:text-3xl font-black">
+                <span class="text-3xl">💡</span>
+                <span>提示一下 (偷看2秒)</span>
+            </button>
+
+            <!-- 重新開始按鈕 -->
+            <button onclick="initGame()"
+                class="senior-btn flex items-center justify-center gap-3 py-4 px-6 rounded-2xl bg-[#2E6F40] hover:bg-[#245933] text-white border-2 border-[#1B4527] text-2xl sm:text-3xl font-black">
+                <span class="text-3xl">🔄</span>
+                <span>重新洗牌開始</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- 過關鼓勵彈窗 (Modal) -->
+    <div id="victory-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-[#FFFDF9] border-4 border-[#D9A05B] rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl transform transition-all">
+            <div class="text-6xl sm:text-7xl mb-3">🎉🏆🎊</div>
+            <h2 id="victory-title" class="text-3xl sm:text-4xl font-black text-[#8C3B2B] mb-3">
+                太棒了！記憶力真好！
+            </h2>
+            <p id="victory-subtitle" class="text-xl sm:text-2xl font-bold text-[#4A3728] mb-6 leading-relaxed">
+                您已經成功將所有的懷舊牌卡都配對完成囉！
+            </p>
+            
+            <div class="flex flex-col gap-4">
+                <button onclick="closeModalAndRestart()"
+                    class="senior-btn w-full py-4 px-6 rounded-2xl bg-[#2E6F40] text-white text-2xl sm:text-3xl font-black border-2 border-[#1B4527]">
+                    👍 再玩一局
+                </button>
+                <button id="next-level-btn" onclick="playNextDifficulty()"
+                    class="senior-btn w-full py-4 px-6 rounded-2xl bg-[#C86D1F] text-white text-2xl sm:text-3xl font-black border-2 border-[#8F490D]">
+                    ⬆️ 挑戰更多張牌
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 懷舊記憶翻牌（長者益智版）
+         * 專為樂齡族群設計：無倒數壓力、圖文雙重提示、高對比大字體、溫潤音效
+         */
+
+        // 1. 懷舊吉祥主題牌庫（高辨識度大圖示 + 清晰繁體中文名稱）
+        const CARD_ITEMS = [
+            { id: 'teapot',   icon: '🫖', label: '功夫茶壺' },
+            { id: 'peach',    icon: '🍑', label: '吉祥壽桃' },
+            { id: 'lantern',  icon: '🏮', label: '大紅燈籠' },
+            { id: 'chess',    icon: '♟️', label: '楚河象棋' },
+            { id: 'apple',    icon: '🍎', label: '平安蘋果' },
+            { id: 'brush',    icon: '🖌️', label: '書法毛筆' },
+            { id: 'bamboo',   icon: '🎍', label: '節節高升' },
+            { id: 'fan',      icon: '🪭', label: '古典摺扇' },
+            { id: 'orange',   icon: '🍊', label: '大吉大利' },
+            { id: 'mountain', icon: '🏞️', label: '山水國畫' }
+        ];
+
+        // 溫暖親切的過關鼓勵語庫
+        const ENCOURAGEMENTS = [
+            "太棒了！記憶力真好！",
+            "好眼力，輕鬆過關！",
+            "真厲害！頭腦非常靈光！",
+            "恭喜過關！越玩越年輕！",
+            "水喔！全部都找出來了！"
+        ];
+
+        // 遊戲狀態變數
+        let currentPairs = 3;          // 預設：輕鬆入門（3對 = 6張牌）
+        let cards = [];                // 當前牌組陣列
+        let flippedCards = [];         // 目前翻開尚未配對的牌（最多2張）
+        let matchedPairs = 0;          // 已成功配對的組數
+        let isLocked = false;          // 防止動畫或偷看期間誤觸
+        let soundEnabled = true;       // 聲音開關狀態
+        let audioCtx = null;           // Web Audio API 音效上下文
+
+        // DOM 元素參照
+        const gameBoard = document.getElementById('game-board');
+        const matchedCountEl = document.getElementById('matched-count');
+        const totalPairsEl = document.getElementById('total-pairs');
+        const statusMessageEl = document.getElementById('status-message');
+        const hintBtn = document.getElementById('hint-btn');
+        const victoryModal = document.getElementById('victory-modal');
+
+        /**
+         * 初始化與合成柔和音效 (Web Audio API - 無需外部音檔)
+         */
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'flip') {
+                    // 柔和的木魚/翻牌輕響
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } 
+                else if (type === 'match') {
+                    // 悅耳的「叮咚」雙音和弦
+                    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        gain.gain.setValueAtTime(0.22, now + idx * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.09 + 0.45);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.09);
+                        osc.stop(now + idx * 0.09 + 0.45);
+                    });
+                } 
+                else if (type === 'win') {
+                    // 喜氣洋洋的過關五聲音階旋律 (宮商角徵羽)
+                    const melody = [523.25, 587.33, 659.25, 783.99, 1046.50]; // C D E G C
+                    melody.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+                        gain.gain.setValueAtTime(0.25, now + idx * 0.13);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.13 + 0.6);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.13);
+                        osc.stop(now + idx * 0.13 + 0.6);
+                    });
+                }
+            } catch (e) {
+                console.warn('音效播放略過:', e);
+            }
+        }
+
+        /**
+         * 切換聲音開/關
+         */
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const iconEl = document.getElementById('sound-icon');
+            const textEl = document.getElementById('sound-text');
+            if (soundEnabled) {
+                iconEl.textContent = '🔊';
+                textEl.textContent = '聲音：開啟';
+                playSound('flip');
+            } else {
+                iconEl.textContent = '🔇';
+                textEl.textContent = '聲音：關閉';
+            }
+        }
+
+        /**
+         * 設定難度並更新按鈕視覺狀態
+         */
+        function setDifficulty(pairs) {
+            currentPairs = pairs;
+            updateDifficultyButtons();
+            initGame();
+        }
+
+        function updateDifficultyButtons() {
+            const levels = [3, 6, 8];
+            levels.forEach(lvl => {
+                const btn = document.getElementById(`diff-btn-${lvl}`);
+                if (lvl === currentPairs) {
+                    btn.className = "senior-btn py-3.5 px-4 rounded-2xl text-xl sm:text-2xl font-black bg-[#8C3B2B] text-white border-2 border-[#5C261B]";
+                } else {
+                    btn.className = "senior-btn py-3.5 px-4 rounded-2xl text-xl sm:text-2xl font-bold bg-[#FFFDF9] text-[#2C1E16] border-2 border-[#B8A68E] hover:bg-[#F5EBD9]";
+                }
+            });
+        }
+
+        /**
+         * 洗牌演算法 (Fisher-Yates Shuffle)
+         */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * 初始化新局
+         */
+        function initGame() {
+            stopConfetti();
+            victoryModal.classList.add('hidden');
+            victoryModal.classList.remove('flex');
+
+            flippedCards = [];
+            matchedPairs = 0;
+            isLocked = false;
+
+            // 啟用提示按鈕
+            hintBtn.disabled = false;
+            hintBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // 更新計分板與提示語
+            matchedCountEl.textContent = '0';
+            totalPairsEl.textContent = currentPairs;
+            statusMessageEl.textContent = '請點選任意一張牌開始！';
+            statusMessageEl.className = 'text-xl sm:text-2xl font-bold text-[#8C3B2B]';
+
+            // 隨機挑選所需對數的懷舊圖案並複製成對
+            const shuffledPool = shuffleArray(CARD_ITEMS);
+            const selectedItems = shuffledPool.slice(0, currentPairs);
+            const deck = shuffleArray([...selectedItems, ...selectedItems]);
+
+            // 依據張數調整網格欄數，確保卡片夠大且不需上下捲動過多
+            if (currentPairs === 3) {
+                // 6張牌：手機2欄、平板電腦3欄
+                gameBoard.className = 'w-full grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 max-w-3xl';
+            } else if (currentPairs === 6) {
+                // 12張牌：手機3欄、平板電腦4欄
+                gameBoard.className = 'w-full grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-5 max-w-4xl';
+            } else {
+                // 16張牌：手機4欄、平板電腦4欄
+                gameBoard.className = 'w-full grid grid-cols-4 gap-2.5 sm:gap-4 max-w-4xl';
+            }
+
+            // 渲染卡片 DOM
+            gameBoard.innerHTML = '';
+            cards = deck.map((item, index) => {
+                const cardEl = document.createElement('button');
+                cardEl.type = 'button';
+                cardEl.setAttribute('aria-label', `第 ${index + 1} 張牌，尚未翻開`);
+                // 依難度調整卡片高度，確保大尺寸易點擊
+                const heightClass = currentPairs === 3 
+                    ? 'h-40 sm:h-48' 
+                    : (currentPairs === 6 ? 'h-32 sm:h-40' : 'h-28 sm:h-36');
+
+                cardEl.className = `perspective-container w-full ${heightClass} focus:outline-none focus:ring-4 focus:ring-[#E68A2E] rounded-2xl cursor-pointer`;
+                
+                cardEl.innerHTML = `
+                    <div class="card-inner">
+                        <!-- 卡片背面 -->
+                        <div class="card-face card-back">
+                            <span class="text-3xl sm:text-4xl font-black tracking-widest border-2 border-[#D9A05B] rounded-full w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center bg-[#7A2E20]/80 shadow-inner">
+                                福
+                            </span>
+                        </div>
+                        <!-- 卡片正面（圖案 + 文字雙重提示） -->
+                        <div class="card-face card-front p-1.5 sm:p-2">
+                            <span class="text-4xl sm:text-6xl mb-1 sm:mb-2 leading-none drop-shadow-xs">${item.icon}</span>
+                            <span class="text-lg sm:text-2xl font-black text-[#2C1E16] tracking-wide leading-tight">${item.label}</span>
+                        </div>
+                    </div>
+                `;
+
+                const cardObj = {
+                    index,
+                    id: item.id,
+                    label: item.label,
+                    element: cardEl,
+                    isFlipped: false,
+                    isMatched: false
+                };
+
+                cardEl.addEventListener('click', () => handleCardClick(cardObj));
+                gameBoard.appendChild(cardEl);
+                return cardObj;
+            });
+        }
+
+        /**
+         * 處理卡片點擊事件
+         */
+        function handleCardClick(card) {
+            // 若處於鎖定狀態、已翻開或已配對，則忽略點擊
+            if (isLocked || card.isFlipped || card.isMatched) return;
+
+            playSound('flip');
+            flipCard(card, true);
+            flippedCards.push(card);
+
+            if (flippedCards.length === 1) {
+                statusMessageEl.textContent = `翻開了「${card.label}」，請找另一張！`;
+                statusMessageEl.className = 'text-xl sm:text-2xl font-bold text-[#4A3728]';
+            } else if (flippedCards.length === 2) {
+                checkForMatch();
+            }
+        }
+
+        /**
+         * 翻轉單張卡片視覺與無障礙標籤
+         */
+        function flipCard(card, showFront) {
+            card.isFlipped = showFront;
+            if (showFront) {
+                card.element.classList.add('card-flipped');
+                card.element.setAttribute('aria-label', `第 ${card.index + 1} 張牌，${card.label}`);
+            } else {
+                card.element.classList.remove('card-flipped');
+                card.element.setAttribute('aria-label', `第 ${card.index + 1} 張牌，尚未翻開`);
+            }
+        }
+
+        /**
+         * 檢查兩張翻開的牌是否配對成功
+         */
+        function checkForMatch() {
+            isLocked = true;
+            const [card1, card2] = flippedCards;
+
+            if (card1.id === card2.id) {
+                // 配對成功！
+                setTimeout(() => {
+                    playSound('match');
+                    card1.isMatched = true;
+                    card2.isMatched = true;
+                    card1.element.classList.add('card-matched');
+                    card2.element.classList.add('card-matched');
+
+                    matchedPairs++;
+                    matchedCountEl.textContent = matchedPairs;
+                    statusMessageEl.textContent = `太好了！配對成功：「${card1.label}」✨`;
+                    statusMessageEl.className = 'text-xl sm:text-2xl font-black text-[#2E6F40]';
+
+                    flippedCards = [];
+                    isLocked = false;
+
+                    // 檢查是否全部過關
+                    if (matchedPairs === currentPairs) {
+                        handleVictory();
+                    }
+                }, 350);
+            } else {
+                // 配對不同：給予充足的時間（1.3秒）讓長輩看清楚兩張牌的位置再蓋回去
+                statusMessageEl.textContent = '這兩張不一樣喔，記住位置再試試！';
+                statusMessageEl.className = 'text-xl sm:text-2xl font-bold text-[#B85D19]';
+
+                setTimeout(() => {
+                    flipCard(card1, false);
+                    flipCard(card2, false);
+                    flippedCards = [];
+                    isLocked = false;
+                    statusMessageEl.textContent = '請繼續點選卡片！';
+                    statusMessageEl.className = 'text-xl sm:text-2xl font-bold text-[#8C3B2B]';
+                }, 1300);
+            }
+        }
+
+        /**
+         * 貼心功能：「提示一下」（偷看所有未配對的牌面 2 秒）
+         */
+        function useHint() {
+            if (isLocked || matchedPairs === currentPairs) return;
+
+            isLocked = true;
+            playSound('flip');
+            statusMessageEl.textContent = '👀 偷看時間！趕快記住牌的位置喔～';
+            statusMessageEl.className = 'text-xl sm:text-2xl font-black text-[#C86D1F]';
+
+            // 暫時翻開所有尚未配對的卡片
+            const unflippedCards = cards.filter(c => !c.isMatched && !c.isFlipped);
+            unflippedCards.forEach(c => flipCard(c, true));
+
+            // 2.2 秒後蓋回原本未翻開的牌
+            setTimeout(() => {
+                unflippedCards.forEach(c => flipCard(c, false));
+                isLocked = false;
+                if (flippedCards.length === 1) {
+                    statusMessageEl.textContent = `剛剛翻開了「${flippedCards[0].label}」，請找另一張！`;
+                } else {
+                    statusMessageEl.textContent = '提示結束，請點選卡片配對！';
+                }
+                statusMessageEl.className = 'text-xl sm:text-2xl font-bold text-[#8C3B2B]';
+            }, 2200);
+        }
+
+        /**
+         * 過關慶祝處理
+         */
+        function handleVictory() {
+            setTimeout(() => {
+                playSound('win');
+                startConfetti();
+
+                // 隨機挑選親切鼓勵語
+                const randomMsg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                document.getElementById('victory-title').textContent = randomMsg;
+
+                // 若已經是最高難度（8對），隱藏「挑戰更多張牌」按鈕
+                const nextBtn = document.getElementById('next-level-btn');
+                if (currentPairs >= 8) {
+                    nextBtn.classList.add('hidden');
+                } else {
+                    nextBtn.classList.remove('hidden');
+                }
+
+                victoryModal.classList.remove('hidden');
+                victoryModal.classList.add('flex');
+            }, 500);
+        }
+
+        function closeModalAndRestart() {
+            initGame();
+        }
+
+        function playNextDifficulty() {
+            if (currentPairs === 3) {
+                setDifficulty(6);
+            } else if (currentPairs === 6) {
+                setDifficulty(8);
+            } else {
+                initGame();
+            }
+        }
+
+        /**
+         * 彩色紙花慶祝動畫 (Canvas)
+         */
+        let confettiAnimationId = null;
+        let particles = [];
+
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#E63946', '#F4A261', '#E9C46A', '#2A9D8F', '#D97706', '#DC2626'];
+            particles = [];
+
+            for (let i = 0; i < 90; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 14 + 8,
+                    h: Math.random() * 10 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: Math.random() * 6 - 3
+                });
+            }
+
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rotation += p.rotationSpeed;
+
+                    if (p.y > canvas.height) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimationId = requestAnimationFrame(renderConfetti);
+            }
+
+            renderConfetti();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+                confettiAnimationId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 視窗大小調整時同步調整紙花畫布尺寸
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // 頁面載入後自動啟動預設難度（輕鬆入門 6 張牌）
+        window.onload = function() {
+            setDifficulty(3);
+        };
+    </script>
+</body>
+</html>

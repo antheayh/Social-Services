@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chinese Chess (Xiangqi)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4efe6;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .board-container {
+            position: relative;
+            width: min(94vw, 560px);
+            height: min(calc(94vw * 820 / 630), 728px);
+            background-color: #f7e1b5;
+            background-image: linear-gradient(135deg, #f9e7c4 0%, #e6bd82 100%);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            border: 8px solid #5a3814;
+            border-radius: 12px;
+            box-sizing: border-box;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        /* Dramatic screen shake animation for checkmate / 絕殺 */
+        .shake-board {
+            animation: intense-shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes intense-shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-8px, -6px) rotate(-1deg); }
+            20% { transform: translate(8px, 6px) rotate(1deg); }
+            30% { transform: translate(-10px, 4px) rotate(0deg); }
+            40% { transform: translate(10px, -4px) rotate(1deg); }
+            50% { transform: translate(-6px, 8px) rotate(-1deg); }
+            60% { transform: translate(6px, -8px) rotate(0deg); }
+            70% { transform: translate(-4px, -4px) rotate(-1deg); }
+            80% { transform: translate(4px, 4px) rotate(1deg); }
+            90% { transform: translate(-2px, 2px) rotate(0deg); }
+        }
+        .piece-wrapper {
+            position: absolute;
+            width: 10%;
+            height: 8.5%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: left 0.3s ease-in-out, top 0.3s ease-in-out;
+            will-change: left, top;
+            touch-action: manipulation;
+        }
+        .piece-inner {
+            width: min(7.2vw, 42px);
+            height: min(7.2vw, 42px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            will-change: transform;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            user-select: none;
+            background: radial-gradient(circle, #fffdfa 0%, #f3dec2 100%);
+        }
+        .piece-wrapper:active .piece-inner {
+            transform: scale(1.1);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+        }
+        /* Threatened enemy piece highlight indicator */
+        .piece-inner.threatened {
+            box-shadow: 0 0 16px 5px #dc2626 !important;
+            border-color: #991b1b !important;
+            animation: pulse-threat 1s infinite alternate;
+        }
+        @keyframes pulse-threat {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+        .grid-node {
+            position: absolute;
+            width: 10%;
+            height: 8.5%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            pointer-events: auto;
+            border-radius: 50%;
+            z-index: 5;
+            touch-action: manipulation;
+        }
+        .grid-node:active {
+            background-color: rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- Header -->
+    <header class="text-center my-1">
+        <h1 class="text-2xl sm:text-3xl font-bold text-amber-950 tracking-wide">中國象棋 (Xiangqi)</h1>
+        <p class="text-xs sm:text-sm text-gray-700">Red at bottom (First) vs Computer Black at top</p>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col lg:flex-row items-center gap-4 w-full max-w-5xl justify-center relative">
+        
+        <!-- Start Screen Overlay Modal -->
+        <div id="start-screen-overlay" class="absolute inset-0 bg-stone-900/75 backdrop-blur-sm z-30 flex items-center justify-center rounded-xl p-3">
+            <div class="bg-[#fcf6ec] border-4 border-amber-900 rounded-2xl p-6 sm:p-8 max-w-md w-full mx-auto text-center shadow-2xl flex flex-col gap-5">
+                <div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-amber-950 mb-1 font-serif">中國象棋</h2>
+                    <p class="text-xs sm:text-sm text-gray-600">Select Difficulty & Start Game</p>
+                </div>
+                
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs uppercase font-bold tracking-wider text-amber-900">Choose Difficulty</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setDifficulty(2, this)" id="diff-2" class="diff-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-amber-800 text-amber-900 bg-amber-100 active:bg-amber-200 transition">簡單 (Easy)</button>
+                        <button onclick="setDifficulty(3, this)" id="diff-3" class="diff-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-amber-800 text-white bg-amber-800 active:bg-amber-900 transition shadow">中等 (Med)</button>
+                        <button onclick="setDifficulty(4, this)" id="diff-4" class="diff-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-amber-800 text-amber-900 bg-amber-100 active:bg-amber-200 transition">困難 (Hard)</button>
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="w-full bg-red-700 active:bg-red-800 text-white text-base sm:text-lg font-bold py-3 px-6 rounded-xl shadow-lg transition transform active:scale-95">
+                    開始遊戲 (Start Game)
+                </button>
+            </div>
+        </div>
+
+        <!-- Sidebar Controls -->
+        <div class="flex flex-row lg:flex-col gap-3 w-full lg:w-60 bg-white p-3 sm:p-4 rounded-xl shadow-md border border-amber-200 justify-between lg:justify-start items-center lg:items-stretch">
+            <div class="text-center lg:text-left">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-gray-500 font-bold">Status</span>
+                <div id="game-status" class="text-sm sm:text-base font-extrabold text-amber-900">Waiting</div>
+            </div>
+            
+            <div class="hidden lg:flex border-t border-gray-100 pt-2.5 flex-col gap-2">
+                <div class="flex justify-between text-xs">
+                    <span class="text-gray-600">Difficulty:</span>
+                    <span id="difficulty-display" class="font-semibold text-amber-800">中等 (Medium)</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-gray-600">Turn:</span>
+                    <span id="turn-display" class="font-semibold text-gray-400">-</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-gray-600">Check:</span>
+                    <span id="check-display" class="font-semibold text-gray-800">None</span>
+                </div>
+            </div>
+
+            <div class="flex lg:border-t lg:border-gray-100 lg:pt-3">
+                <button id="restart-btn" class="w-full bg-amber-800 active:bg-amber-900 text-white font-semibold text-xs sm:text-sm py-2 px-3 rounded-lg shadow transition">
+                    重新開始
+                </button>
+            </div>
+        </div>
+
+        <!-- Board Wrapper -->
+        <div class="flex justify-center items-center">
+            <div id="board-container" class="board-container">
+                <!-- SVG Grid Layer -->
+                <svg id="xiangqi-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 630 820" preserveAspectRatio="none">
+                    <g id="board-lines"></g>
+                    <g id="board-decorations"></g>
+                    <g id="move-hints-layer"></g>
+                </svg>
+                <!-- Interactive HTML Layer -->
+                <div id="interactive-layer" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-2 text-center text-[10px] sm:text-xs text-gray-500">
+        Xiangqi • Perfect Grid Alignment • Web Audio & Cantonese Voice (zh-HK)
+    </footer>
+
+    <!-- Game Over Modal -->
+    <div id="message-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-auto text-center shadow-2xl border border-amber-100">
+            <h3 id="modal-title" class="text-2xl font-bold text-amber-900 mb-2">Game Over</h3>
+            <p id="modal-text" class="text-gray-600 mb-6">Red wins by checkmate!</p>
+            <button id="modal-restart-btn" class="w-full bg-amber-800 active:bg-amber-900 text-white font-semibold py-2.5 px-4 rounded-xl shadow transition">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let tensionDrumTimer = null;
+        let cantoneseVoiceLoaded = false;
+
+        function initVoices() {
+            if ('speechSynthesis' in window) {
+                const updateVoices = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    if (voices.length > 0) {
+                        cantoneseVoiceLoaded = true;
+                    }
+                };
+                updateVoices();
+                if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                    window.speechSynthesis.onvoiceschanged = updateVoices;
+                }
+            }
+        }
+
+        function unlockAudioAndSpeech() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance('');
+                    utterance.volume = 0;
+                    window.speechSynthesis.speak(utterance);
+                }
+            } catch (e) {}
+        }
+
+        function playMoveSound() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const now = audioCtx.currentTime;
+
+                const oscLow = audioCtx.createOscillator();
+                const gainLow = audioCtx.createGain();
+                oscLow.type = 'sine';
+                oscLow.frequency.setValueAtTime(130, now);
+                oscLow.frequency.exponentialRampToValueAtTime(35, now + 0.12);
+
+                gainLow.gain.setValueAtTime(1.5, now);
+                gainLow.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                oscLow.connect(gainLow);
+                gainLow.connect(audioCtx.destination);
+                oscLow.start(now);
+                oscLow.stop(now + 0.12);
+
+                const oscHigh = audioCtx.createOscillator();
+                const gainHigh = audioCtx.createGain();
+                oscHigh.type = 'triangle';
+                oscHigh.frequency.setValueAtTime(380, now);
+                oscHigh.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+
+                gainHigh.gain.setValueAtTime(1.1, now);
+                gainHigh.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                oscHigh.connect(gainHigh);
+                gainHigh.connect(audioCtx.destination);
+                oscHigh.start(now);
+                oscHigh.stop(now + 0.08);
+            } catch (e) {}
+        }
+
+        function startTensionDrum() {
+            if (tensionDrumTimer) return;
+            tensionDrumTimer = setInterval(() => {
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(75, now);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
+
+                    gain.gain.setValueAtTime(0.8, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }, 800);
+        }
+
+        function stopTensionDrum() {
+            if (tensionDrumTimer) {
+                clearInterval(tensionDrumTimer);
+                tensionDrumTimer = null;
+            }
+        }
+
+        function speakCantonese(text, type = 'normal') {
+            if (!('speechSynthesis' in window)) return;
+            
+            window.speechSynthesis.cancel();
+            
+            let pitch = 1.0;
+            let rate = 1.3;
+            if (type === 'check') {
+                pitch = 0.8;
+            } else if (type === 'checkmate') {
+                pitch = 1.2;
+            } else if (type === 'eat') {
+                pitch = 1.1;
+            }
+
+            const executeSpeak = () => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-HK';
+                utterance.pitch = pitch;
+                utterance.rate = rate;
+                utterance.volume = 1.0;
+
+                const voices = window.speechSynthesis.getVoices();
+                const cantoneseVoice = voices.find(v => v.lang.includes('zh-HK') || v.lang.includes('yue') || v.lang.includes('zh_HK'));
+                if (cantoneseVoice) {
+                    utterance.voice = cantoneseVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            };
+
+            if (type === 'checkmate') {
+                setTimeout(executeSpeak, 300);
+            } else {
+                executeSpeak();
+            }
+        }
+
+        let gameStarted = false;
+        let AI_DEPTH = 3;
+
+        const MARGIN_X = 75; 
+        const MARGIN_Y = 85; 
+        const CELL_SIZE_X = 60; 
+        const CELL_SIZE_Y = 65; 
+        const COLS = 9;
+        const ROWS = 10;
+        const TOTAL_WIDTH = 630;  
+        const TOTAL_HEIGHT = 820; 
+
+        let boardState = [];
+        let turn = 'r';
+        let selectedSquare = null;
+        let legalMovesForSelected = [];
+        let gameOver = false;
+        let isThinking = false;
+
+        const initialSetup = [
+            [{t:'r',c:'b'},{t:'h',c:'b'},{t:'e',c:'b'},{t:'a',c:'b'},{t:'k',c:'b'},{t:'a',c:'b'},{t:'e',c:'b'},{t:'h',c:'b'},{t:'r',c:'b'}],
+            [null,null,null,null,null,null,null,null,null],
+            [null,{t:'c',c:'b'},null,null,null,null,null,{t:'c',c:'b'},null],
+            [{t:'p',c:'b'},null,{t:'p',c:'b'},null,{t:'p',c:'b'},null,{t:'p',c:'b'},null,{t:'p',c:'b'}],
+            [null,null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null,null],
+            [{t:'p',c:'r'},null,{t:'p',c:'r'},null,{t:'p',c:'r'},null,{t:'p',c:'r'},null,{t:'p',c:'r'}],
+            [null,{t:'c',c:'r'},null,null,null,null,null,{t:'c',c:'r'},null],
+            [null,null,null,null,null,null,null,null,null],
+            [{t:'r',c:'r'},{t:'h',c:'r'},{t:'e',c:'r'},{t:'a',c:'r'},{t:'k',c:'r'},{t:'a',c:'r'},{t:'e',c:'r'},{t:'h',c:'r'},{t:'r',c:'r'}]
+        ];
+
+        const pieceChars = {
+            'r': { 'r': '車', 'b': '車' },
+            'h': { 'r': '馬', 'b': '馬' },
+            'e': { 'r': '相', 'b': '象' },
+            'a': { 'r': '仕', 'b': '仕' },
+            'k': { 'r': '帥', 'b': '將' },
+            'c': { 'r': '砲', 'b': '砲' },
+            'p': { 'r': '兵', 'b': '卒' }
+        };
+
+        const pieceValues = {
+            'k': 10000,
+            'r': 900,
+            'h': 400,
+            'c': 450,
+            'e': 200,
+            'a': 200,
+            'p': 100
+        };
+
+        const hTable = [
+            [ 2,  4,  5,  6,  6,  6,  5,  4,  2],
+            [ 4,  6,  8, 10, 10, 10,  8,  6,  4],
+            [ 5,  8, 11, 13, 12, 13, 11,  8,  5],
+            [ 6, 10, 13, 15, 15, 15, 13, 10,  6],
+            [ 6, 10, 14, 16, 16, 16, 14, 10,  6],
+            [ 6, 10, 13, 15, 15, 15, 13, 10,  6],
+            [ 5,  8, 11, 13, 12, 13, 11,  8,  5],
+            [ 4,  6,  8, 10, 10, 10,  8,  6,  4],
+            [ 2,  4,  5,  6,  6,  6,  5,  4,  2],
+            [ 0,  2,  4,  4,  2,  4,  4,  2,  0]
+        ];
+
+        const pTable = [
+            [ 0,  3,  6,  9, 12,  9,  6,  3,  0],
+            [18, 36, 54, 72, 90, 72, 54, 36, 18],
+            [14, 28, 42, 56, 70, 56, 42, 28, 14],
+            [10, 20, 30, 40, 50, 40, 30, 20, 10],
+            [ 4,  8, 12, 16, 20, 16, 12,  8,  4],
+            [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0,  0]
+        ];
+
+        function getCoords(r, c) {
+            return {
+                x: MARGIN_X + c * CELL_SIZE_X,
+                y: MARGIN_Y + r * CELL_SIZE_Y
+            };
+        }
+
+        function setDifficulty(depth, btn) {
+            AI_DEPTH = depth;
+            document.querySelectorAll('.diff-btn').forEach(b => {
+                b.classList.remove('bg-amber-800', 'text-white', 'shadow');
+                b.classList.add('bg-amber-100', 'text-amber-900');
+            });
+            btn.classList.remove('bg-amber-100', 'text-amber-900');
+            btn.classList.add('bg-amber-800', 'text-white', 'shadow');
+
+            const diffNames = { 2: '簡單 (Easy)', 3: '中等 (Medium)', 4: '困難 (Hard)' };
+            document.getElementById('difficulty-display').innerText = diffNames[depth];
+        }
+
+        function startGame() {
+            unlockAudioAndSpeech();
+            gameStarted = true;
+            document.getElementById('start-screen-overlay').classList.add('hidden');
+            resetGame();
+        }
+
+        function resetGame() {
+            stopTensionDrum();
+            boardState = JSON.parse(JSON.stringify(initialSetup));
+            turn = 'r';
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            gameOver = false;
+            isThinking = false;
+            document.getElementById('message-modal').classList.add('hidden');
+            document.getElementById('board-container').classList.remove('shake-board');
+            renderBoardSVG();
+            renderInteractiveLayer();
+            updateUIState();
+        }
+
+        function returnToStartScreen() {
+            stopTensionDrum();
+            gameStarted = false;
+            document.getElementById('start-screen-overlay').classList.remove('hidden');
+            document.getElementById('game-status').innerText = "Waiting";
+            document.getElementById('turn-display').innerText = "-";
+            document.getElementById('board-container').classList.remove('shake-board');
+        }
+
+        function renderBoardSVG() {
+            let linesHTML = '';
+            let decorHTML = '';
+
+            // Draw horizontal grid lines (rows 0 to 9, skipping river gap between row 4 and 5)
+            for (let r = 0; r < ROWS; r++) {
+                if (r === 4 || r === 5) continue;
+                let y = MARGIN_Y + r * CELL_SIZE_Y;
+                linesHTML += `<line x1="${MARGIN_X}" y1="${y}" x2="${MARGIN_X + 8 * CELL_SIZE_X}" y2="${y}" stroke="#5a3814" stroke-width="2.5"/>`;
+            }
+
+            let leftX = MARGIN_X;
+            let rightX = MARGIN_X + 8 * CELL_SIZE_X;
+            let topY = MARGIN_Y;
+            let bottomY = MARGIN_Y + 9 * CELL_SIZE_Y;
+            
+            // Outermost vertical lines are continuous from top to bottom
+            linesHTML += `<line x1="${leftX}" y1="${topY}" x2="${leftX}" y2="${bottomY}" stroke="#5a3814" stroke-width="2.5"/>`;
+            linesHTML += `<line x1="${rightX}" y1="${topY}" x2="${rightX}" y2="${bottomY}" stroke="#5a3814" stroke-width="2.5"/>`;
+
+            // Inner vertical lines stop at the river banks (Row 4 and Row 5)
+            for (let c = 1; c <= 7; c++) {
+                let x = MARGIN_X + c * CELL_SIZE_X;
+                let topRiverY = MARGIN_Y + 4 * CELL_SIZE_Y;
+                let bottomRiverY = MARGIN_Y + 5 * CELL_SIZE_Y;
+                
+                linesHTML += `<line x1="${x}" y1="${topY}" x2="${x}" y2="${topRiverY}" stroke="#5a3814" stroke-width="2.5"/>`;
+                linesHTML += `<line x1="${x}" y1="${bottomRiverY}" x2="${x}" y2="${bottomY}" stroke="#5a3814" stroke-width="2.5"/>`;
+            }
+
+            // Palace diagonals (Top and Bottom)
+            let pt1 = getCoords(0, 3), pb1 = getCoords(2, 5);
+            let pt2 = getCoords(0, 5), pb2 = getCoords(2, 3);
+            linesHTML += `<line x1="${pt1.x}" y1="${pt1.y}" x2="${pb1.x}" y2="${pb1.y}" stroke="#5a3814" stroke-width="2"/>`;
+            linesHTML += `<line x1="${pt2.x}" y1="${pt2.y}" x2="${pb2.x}" y2="${pb2.y}" stroke="#5a3814" stroke-width="2"/>`;
+
+            let pb3 = getCoords(7, 3), pbb3 = getCoords(9, 5);
+            let pb4 = getCoords(7, 5), pbb4 = getCoords(9, 3);
+            linesHTML += `<line x1="${pb3.x}" y1="${pb3.y}" x2="${pbb3.x}" y2="${pbb3.y}" stroke="#5a3814" stroke-width="2"/>`;
+            linesHTML += `<line x1="${pb4.x}" y1="${pb4.y}" x2="${pbb4.x}" y2="${pbb4.y}" stroke="#5a3814" stroke-width="2"/>`;
+
+            document.getElementById('board-lines').innerHTML = linesHTML;
+
+            // River text matching reference layout without horizontal bounding lines
+            let riverCenterY = MARGIN_Y + 4.5 * CELL_SIZE_Y + 8;
+            decorHTML += `<text x="${MARGIN_X + 2.5 * CELL_SIZE_X}" y="${riverCenterY}" font-size="30" fill="#5a3814" font-weight="bold" opacity="0.85" font-family="serif" text-anchor="middle">楚河</text>`;
+            decorHTML += `<text x="${MARGIN_X + 5.5 * CELL_SIZE_X}" y="${riverCenterY}" font-size="30" fill="#5a3814" font-weight="bold" opacity="0.85" font-family="serif" text-anchor="middle">漢界</text>`;
+
+            legalMovesForSelected.forEach(m => {
+                if (!boardState[m.r][m.c]) {
+                    let pt = getCoords(m.r, m.c);
+                    decorHTML += `<circle cx="${pt.x}" cy="${pt.y}" r="9" fill="#16a34a" opacity="0.9"/>`;
+                }
+            });
+
+            document.getElementById('board-decorations').innerHTML = decorHTML;
+        }
+
+        function renderInteractiveLayer() {
+            const container = document.getElementById('interactive-layer');
+            let html = '';
+
+            const threatenedMap = {};
+            if (turn === 'r') {
+                legalMovesForSelected.forEach(m => {
+                    if (boardState[m.r][m.c] && boardState[m.r][m.c].c !== turn) {
+                        threatenedMap[`${m.r}-${m.c}`] = true;
+                    }
+                });
+            }
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    let pt = getCoords(r, c);
+                    let leftPercent = (pt.x / TOTAL_WIDTH) * 100;
+                    let topPercent = (pt.y / TOTAL_HEIGHT) * 100;
+
+                    const piece = boardState[r][c];
+                    const isSelected = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+                    const isThreatened = threatenedMap[`${r}-${c}`];
+
+                    html += `<div class="grid-node" style="left: ${leftPercent}%; top: ${topPercent}%;" onclick="handleIntersectionClick(${r}, ${c})"></div>`;
+
+                    if (piece) {
+                        const isRed = piece.c === 'r';
+                        let strokeColor = isRed ? '#c62828' : '#1b1b1b';
+                        let textColor = isRed ? '#c62828' : '#1b1b1b';
+                        
+                        let selectionShadow = '';
+                        if (isSelected) {
+                            selectionShadow = `box-shadow: 0 0 0 4px #d97706, 0 4px 10px rgba(0,0,0,0.4);`;
+                        }
+
+                        let innerClasses = 'piece-inner';
+                        if (isThreatened) {
+                            innerClasses += ' threatened';
+                        }
+
+                        html += `
+                            <div class="piece-wrapper" id="piece-${r}-${c}" style="left: ${leftPercent}%; top: ${topPercent}%;" onclick="handleIntersectionClick(${r}, ${c})">
+                                <div class="${innerClasses}" style="border: 3px solid ${strokeColor}; ${selectionShadow}">
+                                    <span style="font-size: min(4.5vw, 22px); font-weight: bold; color: ${textColor}; font-family: serif; line-height: 1;">${pieceChars[piece.t][piece.c]}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            container.innerHTML = html;
+        }
+
+        function animateAndExecuteMove(fromR, fromC, toR, toC, callback) {
+            const fromPieceElem = document.getElementById(`piece-${fromR}-${fromC}`);
+            const toPt = getCoords(toR, toC);
+            const leftPercent = (toPt.x / TOTAL_WIDTH) * 100;
+            const topPercent = (toPt.y / TOTAL_HEIGHT) * 100;
+
+            playMoveSound();
+
+            if (fromPieceElem) {
+                const targetPieceElem = document.getElementById(`piece-${toR}-${toC}`);
+                if (targetPieceElem && targetPieceElem !== fromPieceElem) {
+                    targetPieceElem.remove();
+                }
+
+                fromPieceElem.id = `piece-animating`;
+                fromPieceElem.style.left = `${leftPercent}%`;
+                fromPieceElem.style.top = `${topPercent}%`;
+                fromPieceElem.style.zIndex = '20';
+            }
+
+            setTimeout(() => {
+                executeMove(fromR, fromC, toR, toC);
+                if (callback) callback();
+            }, 300);
+        }
+
+        function handleIntersectionClick(r, c) {
+            if (!gameStarted || gameOver || isThinking || turn !== 'r') return;
+
+            const clickedPiece = boardState[r][c];
+
+            if (clickedPiece && clickedPiece.c === turn) {
+                selectedSquare = { r, c };
+                legalMovesForSelected = getLegalMovesForPiece(r, c, boardState);
+                renderBoardSVG();
+                renderInteractiveLayer();
+                return;
+            }
+
+            if (selectedSquare) {
+                const isLegal = legalMovesForSelected.some(m => m.r === r && m.c === c);
+                if (isLegal) {
+                    const targetPiece = boardState[r][c];
+                    const isCapture = targetPiece !== null;
+                    const fromR = selectedSquare.r;
+                    const fromC = selectedSquare.c;
+
+                    selectedSquare = null;
+                    legalMovesForSelected = [];
+                    renderBoardSVG();
+
+                    isThinking = true;
+                    document.getElementById('game-status').innerText = "Moving...";
+
+                    animateAndExecuteMove(fromR, fromC, r, c, () => {
+                        if (isCapture) {
+                            speakCantonese("食", 'eat');
+                        }
+                        isThinking = false;
+                        renderBoardSVG();
+                        renderInteractiveLayer();
+
+                        if (!gameOver) {
+                            turn = 'b';
+                            updateUIState();
+                            triggerAIMove();
+                        }
+                    });
+                    return;
+                }
+            }
+
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            renderBoardSVG();
+            renderInteractiveLayer();
+        }
+
+        function getPseudoLegalMoves(r, c, board) {
+            const piece = board[r][c];
+            if (!piece) return [];
+            const moves = [];
+            const color = piece.c;
+
+            function addIfValid(nr, nc) {
+                if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                    const target = board[nr][nc];
+                    if (!target || target.c !== color) {
+                        moves.push({ r: nr, c: nc });
+                    }
+                }
+            }
+
+            switch (piece.t) {
+                case 'k':
+                    const kLimits = color === 'r' ? { rMin: 7, rMax: 9, cMin: 3, cMax: 5 } : { rMin: 0, rMax: 2, cMin: 3, cMax: 5 };
+                    const kDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+                    kDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        if (nr >= kLimits.rMin && nr <= kLimits.rMax && nc >= kLimits.cMin && nc <= kLimits.cMax) {
+                            addIfValid(nr, nc);
+                        }
+                    });
+                    break;
+
+                case 'a':
+                    const aLimits = color === 'r' ? { rMin: 7, rMax: 9, cMin: 3, cMax: 5 } : { rMin: 0, rMax: 2, cMin: 3, cMax: 5 };
+                    const aDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+                    aDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        if (nr >= aLimits.rMin && nr <= aLimits.rMax && nc >= aLimits.cMin && nc <= aLimits.cMax) {
+                            addIfValid(nr, nc);
+                        }
+                    });
+                    break;
+
+                case 'e':
+                    const eDirs = [[-2,-2],[-2,2],[2,-2],[2,2]];
+                    eDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        let hr = r + dr / 2, hc = c + dc / 2;
+                        let validRiver = color === 'r' ? nr >= 5 : nr <= 4;
+                        if (validRiver && nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                            if (!board[hr][hc]) {
+                                addIfValid(nr, nc);
+                            }
+                        }
+                    });
+                    break;
+
+                case 'h':
+                    const hMoves = [
+                        { dr: -2, dc: -1, lr: -1, lc: 0 },
+                        { dr: -2, dc: 1,  lr: -1, lc: 0 },
+                        { dr: 2,  dc: -1, lr: 1,  lc: 0 },
+                        { dr: 2,  dc: 1,  lr: 1,  lc: 0 },
+                        { dr: -1, dc: -2, lr: 0,  lc: -1 },
+                        { dr: 1,  dc: -2, lr: 0,  lc: -1 },
+                        { dr: -1, dc: 2,  lr: 0,  lc: 1 },
+                        { dr: 1,  dc: 2,  lr: 0,  lc: 1 }
+                    ];
+                    hMoves.forEach(m => {
+                        let nr = r + m.dr, nc = c + m.dc;
+                        let lr = r + m.lr, lc = c + m.lc;
+                        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                            if (!board[lr][lc]) {
+                                addIfValid(nr, nc);
+                            }
+                        }
+                    });
+                    break;
+
+                case 'r':
+                    const rDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+                    rDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                            if (!board[nr][nc]) {
+                                moves.push({ r: nr, c: nc });
+                            } else {
+                                if (board[nr][nc].c !== color) {
+                                    moves.push({ r: nr, c: nc });
+                                }
+                                break;
+                            }
+                            nr += dr;
+                            nc += dc;
+                        }
+                    });
+                    break;
+
+                case 'c':
+                    const cDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+                    cDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        let jumped = false;
+                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                            if (!jumped) {
+                                if (!board[nr][nc]) {
+                                    moves.push({ r: nr, c: nc });
+                                } else {
+                                    jumped = true;
+                                }
+                            } else {
+                                if (board[nr][nc]) {
+                                    if (board[nr][nc].c !== color) {
+                                        moves.push({ r: nr, c: nc });
+                                    }
+                                    break;
+                                }
+                            }
+                            nr += dr;
+                            nc += dc;
+                        }
+                    });
+                    break;
+
+                case 'p':
+                    const crossed = color === 'r' ? r <= 4 : r >= 5;
+                    const fwd = color === 'r' ? -1 : 1;
+                    
+                    addIfValid(r + fwd, c);
+
+                    if (crossed) {
+                        addIfValid(r, c - 1);
+                        addIfValid(r, c + 1);
+                    }
+                    break;
+            }
+
+            return moves;
+        }
+
+        function isFlyingGeneral(board) {
+            let redKing = null, blackKing = null;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 3; c <= 5; c++) {
+                    if (board[r][c] && board[r][c].t === 'k') {
+                        if (board[r][c].c === 'r') redKing = { r, c };
+                        else blackKing = { r, c };
+                    }
+                }
+            }
+
+            if (!redKing || !blackKing) return false;
+            if (redKing.c === blackKing.c) {
+                let col = redKing.c;
+                let minR = Math.min(redKing.r, blackKing.r);
+                let maxR = Math.max(redKing.r, blackKing.r);
+                let blocked = false;
+                for (let r = minR + 1; r < maxR; r++) {
+                    if (board[r][col]) {
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (!blocked) return true;
+            }
+            return false;
+        }
+
+        function isCheck(color, board) {
+            let kingPos = null;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = board[r][c];
+                    if (p && p.t === 'k' && p.c === color) {
+                        kingPos = { r, c };
+                        break;
+                    }
+                }
+                if (kingPos) break;
+            }
+
+            if (!kingPos) return false;
+
+            const oppColor = color === 'r' ? 'b' : 'r';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = board[r][c];
+                    if (p && p.c === oppColor) {
+                        const moves = getPseudoLegalMoves(r, c, board);
+                        if (moves.some(m => m.r === kingPos.r && m.c === kingPos.c)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            if (isFlyingGeneral(board)) return true;
+
+            return false;
+        }
+
+        function getLegalMovesForPiece(r, c, board) {
+            const piece = board[r][c];
+            if (!piece) return [];
+            const pseudoMoves = getPseudoLegalMoves(r, c, board);
+            const legalMoves = [];
+            const color = piece.c;
+
+            pseudoMoves.forEach(m => {
+                const targetPiece = board[m.r][m.c];
+                board[m.r][m.c] = piece;
+                board[r][c] = null;
+
+                const inCheck = isCheck(color, board);
+
+                board[r][c] = piece;
+                board[m.r][m.c] = targetPiece;
+
+                if (!inCheck) legalMoves.push(m);
+            });
+
+            return legalMoves;
+        }
+
+        function getAllLegalMoves(color, board) {
+            let allMoves = [];
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = board[r][c];
+                    if (p && p.c === color) {
+                        const moves = getLegalMovesForPiece(r, c, board);
+                        moves.forEach(m => {
+                            allMoves.push({ from: { r, c }, to: m });
+                        });
+                    }
+                }
+            }
+            return allMoves;
+        }
+
+        function executeMove(fromR, fromC, toR, toC) {
+            boardState[toR][toC] = boardState[fromR][fromC];
+            boardState[fromR][fromC] = null;
+        }
+
+        function updateUIState() {
+            const turnDisplay = document.getElementById('turn-display');
+            const checkDisplay = document.getElementById('check-display');
+            const gameStatus = document.getElementById('game-status');
+
+            turnDisplay.innerText = turn === 'r' ? 'Red' : 'Black';
+            turnDisplay.className = `font-semibold ${turn === 'r' ? 'text-red-600' : 'text-stone-900'}`;
+
+            const redInCheck = isCheck('r', boardState);
+            const blackInCheck = isCheck('b', boardState);
+
+            if (redInCheck || blackInCheck) {
+                startTensionDrum();
+            } else {
+                stopTensionDrum();
+            }
+
+            if (redInCheck && turn === 'r') {
+                checkDisplay.innerText = 'Red in Check!';
+                checkDisplay.className = 'font-semibold text-red-600 animate-pulse';
+                speakCantonese("將軍", 'check');
+            } else if (blackInCheck && turn === 'b') {
+                checkDisplay.innerText = 'Black in Check!';
+                checkDisplay.className = 'font-semibold text-stone-900 animate-pulse';
+                speakCantonese("將軍", 'check');
+            } else {
+                checkDisplay.innerText = 'None';
+                checkDisplay.className = 'font-semibold text-gray-800';
+            }
+
+            if (turn === 'r') {
+                gameStatus.innerText = "Your Turn (Red)";
+            }
+
+            const currentLegalMoves = getAllLegalMoves(turn, boardState);
+            if (currentLegalMoves.length === 0) {
+                gameOver = true;
+                stopTensionDrum();
+                const winner = turn === 'r' ? 'Black' : 'Red';
+                speakCantonese("絕殺", 'checkmate');
+                document.getElementById('board-container').classList.add('shake-board');
+                showGameOverModal(`${winner} wins by checkmate!`);
+            }
+        }
+
+        function showGameOverModal(text) {
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('message-modal').classList.remove('hidden');
+            document.getElementById('game-status').innerText = "Game Over";
+        }
+
+        function evaluateBoard(board) {
+            let score = 0;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = board[r][c];
+                    if (!p) continue;
+
+                    let val = pieceValues[p.t];
+                    if (p.t === 'h') {
+                        val += p.c === 'r' ? hTable[r][c] : hTable[9 - r][c];
+                    } else if (p.t === 'p') {
+                        val += p.c === 'r' ? pTable[r][c] : pTable[9 - r][c];
+                    }
+
+                    if (p.c === 'b') score += val;
+                    else score -= val;
+                }
+            }
+            return score;
+        }
+
+        function minimax(board, depth, alpha, beta, maximizingPlayer) {
+            const currentTurn = maximizingPlayer ? 'b' : 'r';
+            const legalMoves = getAllLegalMoves(currentTurn, board);
+
+            if (depth === 0 || legalMoves.length === 0) {
+                if (legalMoves.length === 0) return maximizingPlayer ? -99999 : 99999;
+                return evaluateBoard(board);
+            }
+
+            legalMoves.sort((a, b) => {
+                const targetA = board[a.to.r][a.to.c];
+                const targetB = board[b.to.r][b.to.c];
+                return (targetB ? pieceValues[targetB.t] : 0) - (targetA ? pieceValues[targetA.t] : 0);
+            });
+
+            if (maximizingPlayer) {
+                let maxEval = -Infinity;
+                for (let move of legalMoves) {
+                    const targetPiece = board[move.to.r][move.to.c];
+                    board[move.to.r][move.to.c] = board[move.from.r][move.from.c];
+                    board[move.from.r][move.from.c] = null;
+
+                    const evaluation = minimax(board, depth - 1, alpha, beta, false);
+
+                    board[move.from.r][move.from.c] = board[move.to.r][move.to.c];
+                    board[move.to.r][move.to.c] = targetPiece;
+
+                    maxEval = Math.max(maxEval, evaluation);
+                    alpha = Math.max(alpha, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let move of legalMoves) {
+                    const targetPiece = board[move.to.r][move.to.c];
+                    board[move.to.r][move.to.c] = board[move.from.r][move.from.c];
+                    board[move.from.r][move.from.c] = null;
+
+                    const evaluation = minimax(board, depth - 1, alpha, beta, true);
+
+                    board[move.from.r][move.from.c] = board[move.to.r][move.to.c];
+                    board[move.to.r][move.to.c] = targetPiece;
+
+                    minEval = Math.min(minEval, evaluation);
+                    beta = Math.min(beta, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function triggerAIMove() {
+            isThinking = true;
+            document.getElementById('game-status').innerText = "電腦思考中...";
+
+            setTimeout(() => {
+                if (gameOver) return;
+
+                const legalMoves = getAllLegalMoves('b', boardState);
+                if (legalMoves.length === 0) {
+                    gameOver = true;
+                    stopTensionDrum();
+                    speakCantonese("絕殺", 'checkmate');
+                    document.getElementById('board-container').classList.add('shake-board');
+                    showGameOverModal("Red wins by checkmate!");
+                    isThinking = false;
+                    return;
+                }
+
+                let bestMove = legalMoves[0];
+                let bestVal = -Infinity;
+                let alpha = -Infinity;
+                let beta = Infinity;
+
+                legalMoves.sort(() => Math.random() - 0.5);
+
+                for (let move of legalMoves) {
+                    const targetPiece = boardState[move.to.r][move.to.c];
+                    boardState[move.to.r][move.to.c] = boardState[move.from.r][move.from.c];
+                    boardState[move.from.r][move.from.c] = null;
+
+                    const val = minimax(boardState, AI_DEPTH - 1, alpha, beta, false);
+
+                    boardState[move.from.r][move.from.c] = boardState[move.to.r][move.to.c];
+                    boardState[move.to.r][move.to.c] = targetPiece;
+
+                    if (val > bestVal) {
+                        bestVal = val;
+                        bestMove = move;
+                    }
+                    alpha = Math.max(alpha, val);
+                }
+
+                const targetPiece = boardState[bestMove.to.r][bestMove.to.c];
+                const isCapture = targetPiece !== null;
+
+                animateAndExecuteMove(bestMove.from.r, bestMove.from.c, bestMove.to.r, bestMove.to.c, () => {
+                    if (isCapture) {
+                        speakCantonese("食", 'eat');
+                    }
+
+                    isThinking = false;
+                    turn = 'r';
+                    renderBoardSVG();
+                    renderInteractiveLayer();
+                    updateUIState();
+                });
+            }, 2000);
+        }
+
+        document.getElementById('restart-btn').addEventListener('click', returnToStartScreen);
+        document.getElementById('modal-restart-btn').addEventListener('click', returnToStartScreen);
+
+        window.onload = function() {
+            initVoices();
+            renderBoardSVG();
+            renderInteractiveLayer();
+        };
+    </script>
+</body>
+</html>

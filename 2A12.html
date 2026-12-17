@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港經典美食：食材配對樂</title>
+    <!-- 引入 Google Fonts 繁體中文圓體與黑體，確保長者閱讀清晰舒適 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           全域樣式與長者友善設計變數 (Elderly-Friendly Design Tokens)
+           ========================================================= */
+        :root {
+            --bg-cream: #FFF8EB;
+            --bg-pattern: #FDEBD0;
+            --card-bg: #FFFFFF;
+            --primary-red: #D9381E;       /* 港式茶餐廳經典喜慶紅 */
+            --primary-red-dark: #A8240E;
+            --accent-gold: #F39C12;       /* 蛋撻金黃色 */
+            --accent-gold-light: #FEF5E7;
+            --jade-green: #1E8449;        /* 翡翠綠 - 正確與成功 */
+            --jade-green-light: #EAFAF1;
+            --sky-blue: #2471A3;          /* 提示按鈕藍 */
+            --text-dark: #2C1E16;         /* 深咖啡黑 - 高對比不刺眼 */
+            --text-muted: #5D4037;
+            --border-brown: #8D6E63;
+            --shadow-soft: 0 8px 20px rgba(93, 64, 55, 0.15);
+            --shadow-btn: 0 6px 0 #8E1B09;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', "Microsoft JhengHei", "PingFang TC", sans-serif;
+            background-color: var(--bg-cream);
+            /* 溫暖懷舊港式冰室磁磚格紋背景 */
+            background-image: 
+                radial-gradient(var(--bg-pattern) 2px, transparent 2px),
+                radial-gradient(var(--bg-pattern) 2px, var(--bg-cream) 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* 主容器：限制最大寬度並保持大字體與寬敞間距 */
+        .game-container {
+            width: 100%;
+            max-width: 960px;
+            background: var(--card-bg);
+            border: 5px solid var(--primary-red);
+            border-radius: 28px;
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 頂部港式霓虹招牌風格橫幅 */
+        .top-banner {
+            background: linear-gradient(135deg, #D9381E 0%, #B0250F 100%);
+            color: #FFFDF7;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 4px solid var(--accent-gold);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .brand-title {
+            font-size: clamp(22px, 3.5vw, 30px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 音效開關按鈕 - 大尺寸易點擊 */
+        .sound-toggle-btn {
+            background: #FFF8EB;
+            color: var(--text-dark);
+            border: 3px solid var(--accent-gold);
+            border-radius: 50px;
+            padding: 8px 18px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 0 #C87F0A;
+            transition: transform 0.1s;
+        }
+
+        .sound-toggle-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #C87F0A;
+        }
+
+        /* 畫面切換控制 */
+        .screen {
+            display: none;
+            padding: 24px;
+            animation: fadeIn 0.35s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================================
+           1. 開始畫面 (Start Screen)
+           ========================================================= */
+        .start-hero {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .start-title {
+            font-size: clamp(32px, 5vw, 46px);
+            font-weight: 900;
+            color: var(--primary-red);
+            margin: 10px 0;
+            line-height: 1.25;
+        }
+
+        .start-subtitle {
+            font-size: clamp(20px, 3vw, 24px);
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .hero-illustration {
+            width: 100%;
+            max-width: 440px;
+            height: auto;
+            margin: 0 auto 12px auto;
+            display: block;
+        }
+
+        /* 簡易明瞭的玩法說明框 */
+        .instructions-box {
+            background: var(--accent-gold-light);
+            border: 3px solid var(--accent-gold);
+            border-radius: 22px;
+            padding: 20px 24px;
+            margin: 0 auto 24px auto;
+            max-width: 760px;
+        }
+
+        .instructions-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #B9770E;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instruction-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .instruction-list li {
+            font-size: 22px;
+            line-height: 1.5;
+            font-weight: 700;
+            color: var(--text-dark);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .step-badge {
+            background: var(--primary-red);
+            color: white;
+            min-width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* 超大主行動按鈕 */
+        .big-cta-btn {
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #27AE60 0%, #1E8449 100%);
+            color: #FFFFFF;
+            border: 4px solid #145A32;
+            border-radius: 60px;
+            padding: 20px 32px;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #145A32;
+            transition: transform 0.12s, filter 0.15s;
+            text-align: center;
+        }
+
+        .big-cta-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        .big-cta-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #145A32;
+        }
+
+        /* =========================================================
+           2. 遊戲畫面 (Gameplay Screen)
+           ========================================================= */
+        /* 狀態列：關卡、分數、倒數計時 */
+        .hud-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .hud-card {
+            background: #FFF9EE;
+            border: 3px solid #E6B0AA;
+            border-radius: 18px;
+            padding: 12px 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hud-label {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .hud-value {
+            font-size: clamp(24px, 3.5vw, 32px);
+            font-weight: 900;
+            color: var(--primary-red);
+        }
+
+        .hud-value.timer-warning {
+            color: #C0392B;
+            animation: pulseWarning 0.8s infinite alternate;
+        }
+
+        @keyframes pulseWarning {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        /* 時間進度條 */
+        .timer-progress-wrap {
+            width: 100%;
+            height: 16px;
+            background: #EAECEE;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 2px solid #BDC3C7;
+            margin-bottom: 18px;
+        }
+
+        .timer-progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #27AE60, #F39C12);
+            transition: width 0.5s linear, background-color 0.3s;
+        }
+
+        /* 目標菜式展示區 */
+        .dish-showcase {
+            background: linear-gradient(180deg, #FFFDF9 0%, #FEF5E7 100%);
+            border: 4px solid var(--accent-gold);
+            border-radius: 24px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .dish-art-box {
+            width: 160px;
+            height: 160px;
+            background: #FFFFFF;
+            border: 3px solid #F5CBA7;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin: 0 auto;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        .dish-info {
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .dish-badge {
+            display: inline-block;
+            background: var(--primary-red);
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 99px;
+            margin-bottom: 6px;
+        }
+
+        .dish-name {
+            font-size: clamp(28px, 4vw, 38px);
+            font-weight: 900;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .dish-desc {
+            font-size: 20px;
+            color: var(--text-muted);
+            line-height: 1.45;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        /* 已選食材進度槽 */
+        .slots-container {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #FFFFFF;
+            padding: 10px 14px;
+            border-radius: 16px;
+            border: 2px dashed #D35400;
+        }
+
+        .slots-label {
+            font-size: 20px;
+            font-weight: 900;
+            color: #BA4A00;
+            margin-right: 4px;
+        }
+
+        .ingredient-slot {
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            border: 2px solid #BDC3C7;
+            background: #F8F9F9;
+            color: #7F8C8D;
+            transition: all 0.2s;
+        }
+
+        .ingredient-slot.filled {
+            background: var(--jade-green-light);
+            border-color: var(--jade-green);
+            color: var(--jade-green);
+            transform: scale(1.03);
+        }
+
+        /* 鼓勵與提示訊息橫幅 */
+        .feedback-banner {
+            min-height: 60px;
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            font-size: 22px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
+            border: 3px solid transparent;
+            transition: all 0.25s;
+        }
+
+        .feedback-neutral {
+            background: #EBF5FB;
+            border-color: #85C1E9;
+            color: #1B4F72;
+        }
+
+        .feedback-success {
+            background: #D4EFDF;
+            border-color: #27AE60;
+            color: #145A32;
+            animation: popBounce 0.4s ease;
+        }
+
+        .feedback-warn {
+            background: #FADBD8;
+            border-color: #E74C3C;
+            color: #78281F;
+            animation: shakeGentle 0.4s ease;
+        }
+
+        @keyframes popBounce {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shakeGentle {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        /* 食材選擇網格：大卡片、高對比、大字體 */
+        .ingredients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .ingredient-card {
+            background: #FFFFFF;
+            border: 4px solid #D7CCC8;
+            border-radius: 22px;
+            padding: 14px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 5px 0 #BCAAA4;
+            transition: transform 0.12s, border-color 0.2s, background-color 0.2s;
+            min-height: 155px;
+        }
+
+        .ingredient-card:hover {
+            border-color: var(--accent-gold);
+            background-color: #FFFDF7;
+        }
+
+        .ingredient-card:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #BCAAA4;
+        }
+
+        /* 已選中狀態 */
+        .ingredient-card.selected {
+            background: var(--jade-green-light);
+            border-color: var(--jade-green);
+            box-shadow: 0 5px 0 #145A32;
+        }
+
+        .ingredient-card.selected::after {
+            content: "✔ 已選";
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--jade-green);
+            color: white;
+            font-size: 16px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+
+        /* 提示發光效果 */
+        .ingredient-card.hint-glow {
+            border-color: #2980B9;
+            background: #EBF5FB;
+            animation: hintPulse 0.9s infinite alternate;
+        }
+
+        @keyframes hintPulse {
+            from { box-shadow: 0 0 0 2px #3498DB; transform: scale(1); }
+            to { box-shadow: 0 0 18px 6px rgba(52, 152, 219, 0.7); transform: scale(1.03); }
+        }
+
+        .ingredient-svg-wrap {
+            width: 82px;
+            height: 82px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ingredient-name {
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--text-dark);
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        /* 底部輔助控制按鈕列 */
+        .controls-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 16px 28px;
+            font-size: 24px;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 210px;
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: translateY(4px);
+        }
+
+        .btn-hint {
+            background: #2E86C1;
+            color: white;
+            border: 3px solid #1B4F72;
+            box-shadow: 0 6px 0 #1B4F72;
+        }
+
+        .btn-clear {
+            background: #F5B041;
+            color: #2C1E16;
+            border: 3px solid #B9770E;
+            box-shadow: 0 6px 0 #B9770E;
+        }
+
+        /* 過關慶祝覆蓋層 (Level Complete Modal Overlay) */
+        .level-clear-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(44, 30, 22, 0.82);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .level-clear-overlay.show {
+            display: flex;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .level-clear-card {
+            background: #FFFDF7;
+            border: 6px solid var(--accent-gold);
+            border-radius: 30px;
+            padding: 30px 26px;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .clear-title {
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--jade-green);
+            margin: 10px 0;
+        }
+
+        .clear-subtitle {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        /* =========================================================
+           3. 結算畫面 (End / Result Screen)
+           ========================================================= */
+        .result-box {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .result-title {
+            font-size: clamp(32px, 5vw, 44px);
+            font-weight: 900;
+            color: var(--primary-red);
+            margin: 12px 0;
+        }
+
+        .result-praise {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--jade-green);
+            background: var(--jade-green-light);
+            border: 3px solid var(--jade-green);
+            border-radius: 18px;
+            padding: 14px 20px;
+            max-width: 680px;
+            margin: 0 auto 22px auto;
+            line-height: 1.5;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            max-width: 720px;
+            margin: 0 auto 28px auto;
+        }
+
+        .stat-item {
+            background: #FFF9EE;
+            border: 3px solid var(--accent-gold);
+            border-radius: 20px;
+            padding: 16px;
+        }
+
+        .stat-item-label {
+            font-size: 20px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .stat-item-num {
+            font-size: 34px;
+            font-weight: 900;
+            color: var(--primary-red);
+        }
+
+        /* 手機與平板響應式微調 */
+        @media (max-width: 600px) {
+            .hud-bar {
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 8px;
+            }
+            .hud-card {
+                padding: 8px 6px;
+            }
+            .hud-label {
+                font-size: 15px;
+            }
+            .ingredients-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .action-btn {
+                width: 100%;
+                font-size: 22px;
+            }
+            .dish-showcase {
+                flex-direction: column;
+                text-align: center;
+            }
+            .slots-container {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <!-- 頂部標題與音效控制列 -->
+    <header class="top-banner">
+        <div class="brand-title">
+            <span>🏮</span>
+            <span>香港經典美食：食材配對樂</span>
+        </div>
+        <button id="soundToggleBtn" class="sound-toggle-btn" aria-label="切換音效">
+            <span id="soundIcon">🔊</span>
+            <span id="soundText">音效：開啟</span>
+        </button>
+    </header>
+
+    <!-- =========================================================
+         畫面一：開始畫面 (Start Screen)
+         ========================================================= -->
+    <section id="startScreen" class="screen active">
+        <div class="start-hero">
+            <!-- 2D 卡通港式茶餐廳點心桌插畫 -->
+            <svg class="hero-illustration" viewBox="0 0 460 210" xmlns="http://www.w3.org/2000/svg">
+                <!-- 溫暖光暈背景 -->
+                <ellipse cx="230" cy="175" rx="205" ry="26" fill="#F5CBA7"/>
+                <!-- 蒸籠 (蝦餃) -->
+                <g transform="translate(55, 65)">
+                    <rect x="10" y="55" width="120" height="36" rx="8" fill="#D4AC0D" stroke="#7E5109" stroke-width="4"/>
+                    <line x1="10" y1="73" x2="130" y2="73" stroke="#7E5109" stroke-width="3"/>
+                    <ellipse cx="70" cy="55" rx="60" ry="16" fill="#F9E79F" stroke="#7E5109" stroke-width="4"/>
+                    <!-- 兩隻可愛蝦餃 -->
+                    <path d="M35,52 Q50,25 70,50 Q55,60 35,52 Z" fill="#FFFDF9" stroke="#D35400" stroke-width="3"/>
+                    <path d="M44,44 Q52,36 60,45" fill="none" stroke="#F1948A" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M72,52 Q88,25 106,50 Q90,60 72,52 Z" fill="#FFFDF9" stroke="#D35400" stroke-width="3"/>
+                    <path d="M81,44 Q89,36 97,45" fill="none" stroke="#F1948A" stroke-width="4" stroke-linecap="round"/>
+                </g>
+                <!-- 港式黑白淡奶杯 (絲襪奶茶) -->
+                <g transform="translate(195, 35)">
+                    <path d="M25,40 L85,40 L76,120 Q75,130 55,130 Q35,130 34,120 Z" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4"/>
+                    <path d="M83,55 Q108,55 108,80 Q108,105 79,105" fill="none" stroke="#2C3E50" stroke-width="6" stroke-linecap="round"/>
+                    <ellipse cx="55" cy="42" rx="28" ry="8" fill="#C67D3B"/>
+                    <!-- 經典紅色花紋 -->
+                    <path d="M31,72 L79,72 M33,86 L77,86" stroke="#D9381E" stroke-width="4"/>
+                    <!-- 熱氣 -->
+                    <path d="M42,26 Q36,14 44,4" fill="none" stroke="#BDC3C7" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M66,26 Q60,14 68,4" fill="none" stroke="#BDC3C7" stroke-width="4" stroke-linecap="round"/>
+                </g>
+                <!-- 菠蘿油 -->
+                <g transform="translate(305, 75)">
+                    <ellipse cx="65" cy="76" rx="58" ry="16" fill="#AED6F1" stroke="#2471A3" stroke-width="3"/>
+                    <!-- 麵包下半 -->
+                    <path d="M22,60 Q65,75 108,60 L102,74 Q65,84 28,74 Z" fill="#E67E22" stroke="#784212" stroke-width="3"/>
+                    <!-- 厚切牛油 -->
+                    <rect x="26" y="47" width="78" height="14" rx="4" fill="#F7DC6F" stroke="#B7950B" stroke-width="3"/>
+                    <!-- 菠蘿脆皮頂 -->
+                    <path d="M20,48 Q65,5 110,48 Z" fill="#F39C12" stroke="#784212" stroke-width="4"/>
+                    <path d="M42,26 L88,44 M65,18 L98,42 M32,38 L68,46 M85,26 L42,44 M62,18 L30,42" stroke="#9C640C" stroke-width="2.5"/>
+                </g>
+            </svg>
+
+            <h1 class="start-title">歡迎來到港式懷舊廚房！</h1>
+            <p class="start-subtitle">考考您對香港傳統美食的認識，輕鬆點擊配對食材！</p>
+            <div style="margin-top: 12px;">
+                <span style="display:inline-block; background:#D4EFDF; color:#145A32; border:2px solid #27AE60; border-radius:99px; padding:6px 18px; font-size:20px; font-weight:900;">
+                    🎲 每次遊玩隨機精選 5 道經典菜式，關關有新鮮感！
+                </span>
+            </div>
+        </div>
+
+        <div class="instructions-box">
+            <div class="instructions-title">
+                <span>📋</span>
+                <span>遊戲玩法好簡單（只需用手指或滑鼠點擊）：</span>
+            </div>
+            <ul class="instruction-list">
+                <li>
+                    <span class="step-badge">1</span>
+                    <span>每局從 <strong>12 道香港經典美食</strong>中隨機抽出 5 道（由淺入深）。</span>
+                </li>
+                <li>
+                    <span class="step-badge">2</span>
+                    <span>在下方點擊選出製作這道美食需要的<strong>正確食材</strong>。</span>
+                </li>
+                <li>
+                    <span class="step-badge">3</span>
+                    <span>每回合共有 <strong>120 秒（2分鐘）</strong>，忘記了可以按藍色<strong>「提示一下」</strong>按鈕幫忙喔！</span>
+                </li>
+            </ul>
+        </div>
+
+        <button id="startGameBtn" class="big-cta-btn">開始遊戲 ▶</button>
+    </section>
+
+    <!-- =========================================================
+         畫面二：遊戲主畫面 (Gameplay Screen)
+         ========================================================= -->
+    <section id="gameScreen" class="screen">
+        <!-- 頂部狀態數據 -->
+        <div class="hud-bar">
+            <div class="hud-card">
+                <div class="hud-label">目前關卡</div>
+                <div class="hud-value" id="hudLevel">第 1 / 5 關</div>
+            </div>
+            <div class="hud-card">
+                <div class="hud-label">目前分數</div>
+                <div class="hud-value" id="hudScore">0 分</div>
+            </div>
+            <div class="hud-card">
+                <div class="hud-label">剩餘時間</div>
+                <div class="hud-value" id="hudTimer">120 秒</div>
+            </div>
+        </div>
+
+        <!-- 時間進度條 -->
+        <div class="timer-progress-wrap" aria-hidden="true">
+            <div id="timerProgressBar" class="timer-progress-fill"></div>
+        </div>
+
+        <!-- 目標菜式展示區 -->
+        <div class="dish-showcase">
+            <div id="targetDishArt" class="dish-art-box">
+                <!-- 動態插入目標菜式 2D 卡通 SVG -->
+            </div>
+            <div class="dish-info">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+                    <span id="dishLevelTag" class="dish-badge" style="margin-bottom:0;">第 1 關任務</span>
+                    <span style="background:#EAFAF1; color:#1E8449; border:2px solid #27AE60; font-size:17px; font-weight:700; padding:3px 12px; border-radius:99px;">🎲 本局隨機菜牌</span>
+                </div>
+                <h2 id="targetDishName" class="dish-name">絲襪奶茶</h2>
+                <p id="targetDishDesc" class="dish-desc">香滑濃郁的港式茶餐廳靈魂飲品，需要哪 2 種主要材料呢？</p>
+                
+                <!-- 食材槽位提示 -->
+                <div class="slots-container">
+                    <span class="slots-label" id="slotsProgressText">需要材料 (0/2)：</span>
+                    <div id="slotsWrapper" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 即時鼓勵與引導橫幅 -->
+        <div id="feedbackBanner" class="feedback-banner feedback-neutral">
+            <span>👆</span>
+            <span id="feedbackText">請點擊下方正確的食材卡片！</span>
+        </div>
+
+        <!-- 食材選擇卡片區 -->
+        <div id="ingredientsGrid" class="ingredients-grid">
+            <!-- 動態生成食材按鈕 -->
+        </div>
+
+        <!-- 輔助按鈕：提示與清除 -->
+        <div class="controls-row">
+            <button id="hintBtn" class="action-btn btn-hint">
+                <span>💡</span>
+                <span>提示一下</span>
+            </button>
+            <button id="clearBtn" class="action-btn btn-clear">
+                <span>🔄</span>
+                <span>重新選擇</span>
+            </button>
+        </div>
+
+        <!-- 單關完成過場慶祝彈窗 -->
+        <div id="levelClearOverlay" class="level-clear-overlay">
+            <div class="level-clear-card">
+                <div id="clearDishArt" style="width:140px; height:140px; margin:0 auto;"></div>
+                <h3 class="clear-title">🎉 太棒了！美味上菜！</h3>
+                <p id="clearMessage" class="clear-subtitle">您成功配對了「絲襪奶茶」的所有食材！</p>
+                <button id="nextLevelBtn" class="big-cta-btn" style="font-size:28px; padding:16px 24px;">下一關 ➔</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         畫面三：結算畫面 (End Screen)
+         ========================================================= -->
+    <section id="endScreen" class="screen">
+        <div class="result-box">
+            <!-- 慶祝盆菜與獎盃插畫 -->
+            <div id="resultIllustration" style="width:180px; height:150px; margin:0 auto;"></div>
+            
+            <h2 id="resultTitle" class="result-title">恭喜完成挑戰！</h2>
+            <p id="resultPraise" class="result-praise">
+                廚神級水準！您對香港傳統美食瞭如指掌，記性真好！
+            </p>
+
+            <div class="stats-summary">
+                <div class="stat-item">
+                    <div class="stat-item-label">完成美食數量</div>
+                    <div class="stat-item-num" id="finalDishesCount">5 / 5 道</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-item-label">總得分</div>
+                    <div class="stat-item-num" id="finalScore">500 分</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-item-label">剩餘時間</div>
+                    <div class="stat-item-num" id="finalTimeLeft">45 秒</div>
+                </div>
+            </div>
+
+            <button id="playAgainBtn" class="big-cta-btn">再玩一次 🔄</button>
+        </div>
+    </section>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 長者友善溫和音效合成器 (Web Audio API，無需外部音效檔)
+ * ============================================================================
+ */
+class SoundManager {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        } catch (e) {
+            console.warn('AudioContext init skipped:', e);
+        }
+    }
+
+    toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) this.init();
+        return this.enabled;
+    }
+
+    playTone(freq, duration = 0.15, type = 'sine', delay = 0, volume = 0.25) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+            const startTime = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+        } catch (e) {
+            // 忽略瀏覽器音效限制錯誤
+        }
+    }
+
+    playClick() {
+        this.playTone(523.25, 0.08, 'sine', 0, 0.18); // C5 輕快點擊聲
+    }
+
+    playCorrect() {
+        // 愉悅雙音提示 (C5 -> E5)
+        this.playTone(523.25, 0.14, 'triangle', 0, 0.24);
+        this.playTone(659.25, 0.22, 'triangle', 0.1, 0.26);
+    }
+
+    playWrong() {
+        // 柔和低音提示，不刺耳
+        this.playTone(261.63, 0.18, 'sine', 0, 0.2);
+        this.playTone(220.00, 0.22, 'sine', 0.12, 0.2);
+    }
+
+    playHint() {
+        // 清脆提示叮咚聲 (G5 -> C6)
+        this.playTone(783.99, 0.15, 'sine', 0, 0.2);
+        this.playTone(1046.50, 0.25, 'sine', 0.12, 0.2);
+    }
+
+    playLevelWin() {
+        // 歡樂過關和弦琶音 (C5 - E5 - G5 - C6)
+        this.playTone(523.25, 0.16, 'triangle', 0, 0.25);
+        this.playTone(659.25, 0.16, 'triangle', 0.1, 0.25);
+        this.playTone(783.99, 0.18, 'triangle', 0.2, 0.25);
+        this.playTone(1046.50, 0.35, 'triangle', 0.3, 0.28);
+    }
+}
+
+const sound = new SoundManager();
+
+/**
+ * ============================================================================
+ * 2. 2D 卡通手繪 SVG 圖庫 (12 道傳統香港美食與豐富食材庫)
+ * ============================================================================
+ */
+const SVG_ART = {
+    // --- 12道主菜式 ---
+    milk_tea: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FEF5E7"/>
+            <path d="M30,36 L82,36 L74,94 Q72,102 56,102 Q40,102 38,94 Z" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4"/>
+            <path d="M80,48 Q98,48 98,66 Q98,84 76,84" fill="none" stroke="#2C3E50" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="56" cy="38" rx="24" ry="6" fill="#C67D3B"/>
+            <path d="M34,60 L78,60 M36,72 L76,72" stroke="#D9381E" stroke-width="3.5"/>
+            <path d="M46,24 Q42,14 48,6 M64,24 Q60,14 66,6" fill="none" stroke="#95A5A6" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+    pineapple_bun: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#EBF5FB"/>
+            <ellipse cx="60" cy="88" rx="48" ry="12" fill="#85C1E9"/>
+            <path d="M22,72 Q60,84 98,72 L92,84 Q60,92 28,84 Z" fill="#E67E22" stroke="#784212" stroke-width="3"/>
+            <rect x="25" y="60" width="70" height="12" rx="4" fill="#F7DC6F" stroke="#B7950B" stroke-width="3"/>
+            <path d="M20,61 Q60,22 100,61 Z" fill="#F39C12" stroke="#784212" stroke-width="3.5"/>
+            <path d="M40,42 L80,58 M60,34 L88,56 M32,52 L64,60 M78,42 L40,58 M58,34 L30,56" stroke="#9C640C" stroke-width="2.5"/>
+        </svg>`,
+    har_gow: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#EAFAF1"/>
+            <rect x="16" y="66" width="88" height="28" rx="6" fill="#D4AC0D" stroke="#7E5109" stroke-width="3.5"/>
+            <line x1="16" y1="80" x2="104" y2="80" stroke="#7E5109" stroke-width="2.5"/>
+            <ellipse cx="60" cy="66" rx="44" ry="12" fill="#F9E79F" stroke="#7E5109" stroke-width="3.5"/>
+            <path d="M32,64 Q46,38 62,62 Q48,70 32,64 Z" fill="#FFFDF9" stroke="#D35400" stroke-width="2.5"/>
+            <path d="M40,56 Q47,48 54,57" fill="none" stroke="#F1948A" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M60,64 Q74,38 90,62 Q76,70 60,64 Z" fill="#FFFDF9" stroke="#D35400" stroke-width="2.5"/>
+            <path d="M68,56 Q75,48 82,57" fill="none" stroke="#F1948A" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+    wonton_noodles: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FDEDEC"/>
+            <path d="M20,58 Q20,98 60,98 Q100,98 100,58 Z" fill="#FFFFFF" stroke="#2471A3" stroke-width="3.5"/>
+            <path d="M26,72 L94,72" stroke="#D9381E" stroke-width="3"/>
+            <ellipse cx="60" cy="58" rx="40" ry="11" fill="#F8C471" stroke="#B9770E" stroke-width="2.5"/>
+            <path d="M34,58 Q48,46 62,58 Q76,46 86,58" fill="none" stroke="#F4D03F" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="46" cy="54" r="9" fill="#FADBD8" stroke="#C0392B" stroke-width="2.5"/>
+            <circle cx="72" cy="54" r="9" fill="#FADBD8" stroke="#C0392B" stroke-width="2.5"/>
+            <line x1="42" y1="48" x2="78" y2="52" stroke="#52BE80" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+    poon_choi: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FEF9E7"/>
+            <path d="M16,56 L104,56 L94,96 Q60,104 26,96 Z" fill="#BA4A00" stroke="#6E2C00" stroke-width="3.5"/>
+            <line x1="20" y1="74" x2="100" y2="74" stroke="#F39C12" stroke-width="3"/>
+            <ellipse cx="60" cy="56" rx="44" ry="14" fill="#F5B041" stroke="#6E2C00" stroke-width="3"/>
+            <ellipse cx="42" cy="50" rx="11" ry="7" fill="#D4AC0D" stroke="#7E5109" stroke-width="2"/>
+            <ellipse cx="78" cy="50" rx="11" ry="7" fill="#6E2C00" stroke="#3E1800" stroke-width="2"/>
+            <ellipse cx="60" cy="44" rx="13" ry="8" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+            <rect x="48" y="54" width="24" height="9" rx="3" fill="#E74C3C" stroke="#78281F" stroke-width="2"/>
+        </svg>`,
+    egg_tart: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FEF9E7"/>
+            <ellipse cx="60" cy="86" rx="46" ry="12" fill="#AED6F1"/>
+            <polygon points="24,54 96,54 84,82 36,82" fill="#E59866" stroke="#873600" stroke-width="3.5"/>
+            <ellipse cx="60" cy="54" rx="36" ry="12" fill="#F7DC6F" stroke="#873600" stroke-width="3.5"/>
+            <ellipse cx="60" cy="54" rx="28" ry="8" fill="#F4D03F"/>
+            <ellipse cx="52" cy="51" rx="8" ry="2.5" fill="#FFFDF9" opacity="0.8"/>
+        </svg>`,
+    char_siu_rice: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FDEDEC"/>
+            <ellipse cx="60" cy="70" rx="48" ry="24" fill="#FFFFFF" stroke="#2471A3" stroke-width="3.5"/>
+            <path d="M24,68 Q60,42 96,68 Q60,82 24,68 Z" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="2"/>
+            <rect x="34" y="48" width="44" height="11" rx="4" fill="#C0392B" stroke="#78281F" stroke-width="2.5"/>
+            <rect x="38" y="58" width="46" height="11" rx="4" fill="#E74C3C" stroke="#78281F" stroke-width="2.5"/>
+            <path d="M68,72 Q84,64 90,74 Q80,82 68,72 Z" fill="#27AE60" stroke="#145A32" stroke-width="2"/>
+        </svg>`,
+    claypot_rice: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FDEBD0"/>
+            <path d="M22,58 Q22,94 60,94 Q98,94 98,58 Z" fill="#4E342E" stroke="#211512" stroke-width="4"/>
+            <rect x="14" y="54" width="12" height="8" rx="3" fill="#4E342E"/>
+            <rect x="94" y="54" width="12" height="8" rx="3" fill="#4E342E"/>
+            <ellipse cx="60" cy="58" rx="38" ry="12" fill="#FFFDF9" stroke="#795548" stroke-width="3"/>
+            <rect x="36" y="48" width="22" height="8" rx="4" fill="#C0392B" transform="rotate(-15 36 48)"/>
+            <rect x="58" y="46" width="24" height="9" rx="4" fill="#D35400" transform="rotate(12 58 46)"/>
+            <circle cx="60" cy="60" r="7" fill="#27AE60"/>
+        </svg>`,
+    mango_pomelo_sago: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FEF9E7"/>
+            <path d="M22,54 Q24,92 60,92 Q96,92 98,54 Z" fill="#FFFFFF" stroke="#2980B9" stroke-width="3.5"/>
+            <ellipse cx="60" cy="54" rx="38" ry="12" fill="#F5B041" stroke="#D35400" stroke-width="2.5"/>
+            <rect x="38" y="46" width="14" height="12" rx="3" fill="#F4D03F" stroke="#B7950B" stroke-width="2"/>
+            <rect x="56" y="44" width="14" height="12" rx="3" fill="#F4D03F" stroke="#B7950B" stroke-width="2"/>
+            <ellipse cx="74" cy="54" rx="9" ry="5" fill="#EC7063"/>
+            <circle cx="44" cy="58" r="3" fill="#FFFDF9"/>
+            <circle cx="56" cy="60" r="3" fill="#FFFDF9"/>
+        </svg>`,
+    three_stuffed_treasures: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#EAFAF1"/>
+            <ellipse cx="60" cy="78" rx="48" ry="18" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="3"/>
+            <ellipse cx="42" cy="64" rx="14" ry="10" fill="#6C3483" stroke="#4A235A" stroke-width="2.5"/>
+            <ellipse cx="42" cy="61" rx="10" ry="6" fill="#F5B041"/>
+            <path d="M62,56 Q78,50 86,66 Q72,74 62,56 Z" fill="#27AE60" stroke="#145A32" stroke-width="2.5"/>
+            <rect x="48" y="70" width="24" height="14" rx="3" fill="#F5B041" stroke="#9C640C" stroke-width="2.5"/>
+        </svg>`,
+    hk_french_toast: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FEF5E7"/>
+            <ellipse cx="60" cy="84" rx="48" ry="14" fill="#AED6F1"/>
+            <polygon points="24,62 60,44 96,62 60,80" fill="#E67E22" stroke="#784212" stroke-width="3.5"/>
+            <polygon points="24,62 60,80 60,90 24,72" fill="#D35400" stroke="#784212" stroke-width="3"/>
+            <polygon points="60,80 96,62 96,72 60,90" fill="#BA4A00" stroke="#784212" stroke-width="3"/>
+            <rect x="50" y="54" width="20" height="12" rx="3" fill="#F7DC6F" stroke="#B7950B" stroke-width="2.5"/>
+        </svg>`,
+    fishball_siu_mai: `
+        <svg viewBox="0 0 120 120" width="125" height="125" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" fill="#FDEDEC"/>
+            <path d="M26,56 L94,56 L84,94 L36,94 Z" fill="#FFFDF9" stroke="#7F8C8D" stroke-width="3.5"/>
+            <line x1="30" y1="90" x2="86" y2="26" stroke="#BA4A00" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="48" cy="68" r="11" fill="#F5B041" stroke="#B9770E" stroke-width="2.5"/>
+            <circle cx="62" cy="52" r="11" fill="#F5B041" stroke="#B9770E" stroke-width="2.5"/>
+            <rect x="66" y="64" width="18" height="16" rx="4" fill="#F4D03F" stroke="#B7950B" stroke-width="2.5"/>
+            <circle cx="75" cy="64" r="3" fill="#E74C3C"/>
+        </svg>`,
+
+    // --- 食材圖示庫 ---
+    tea_leaves: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="56" rx="28" ry="12" fill="#873600"/>
+            <path d="M22,52 Q30,28 42,48 Q32,58 22,52 Z" fill="#1E8449" stroke="#145A32" stroke-width="2.5"/>
+            <path d="M58,52 Q50,28 38,48 Q48,58 58,52 Z" fill="#27AE60" stroke="#145A32" stroke-width="2.5"/>
+            <path d="M40,46 Q40,20 50,36 Q44,48 40,46 Z" fill="#5D4037" stroke="#3E2723" stroke-width="2"/>
+        </svg>`,
+    evaporated_milk: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="22" y="16" width="36" height="50" rx="5" fill="#FFFFFF" stroke="#2C3E50" stroke-width="3"/>
+            <rect x="22" y="28" width="36" height="24" fill="#D9381E"/>
+            <circle cx="40" cy="40" r="8" fill="#FFFDF9"/>
+            <ellipse cx="40" cy="16" rx="18" ry="4" fill="#BDC3C7" stroke="#2C3E50" stroke-width="2"/>
+        </svg>`,
+    sugar_bowl: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18,40 Q18,64 40,64 Q62,64 62,40 Z" fill="#AED6F1" stroke="#2471A3" stroke-width="3"/>
+            <path d="M22,40 Q40,22 58,40 Z" fill="#FFFFFF" stroke="#BDC3C7" stroke-width="2"/>
+        </svg>`,
+    pineapple_bun_item: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12,50 Q40,14 68,50 Q64,62 40,62 Q16,62 12,50 Z" fill="#F39C12" stroke="#784212" stroke-width="3"/>
+            <path d="M26,32 L54,48 M40,26 L60,46 M54,32 L26,48 M40,26 L20,46" stroke="#9C640C" stroke-width="2.5"/>
+        </svg>`,
+    butter_slice: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="14,44 46,24 68,36 36,56" fill="#F9E79F" stroke="#B7950B" stroke-width="3"/>
+            <polygon points="14,44 36,56 36,66 14,54" fill="#F4D03F" stroke="#B7950B" stroke-width="3"/>
+            <polygon points="36,56 68,36 68,46 36,66" fill="#D4AC0D" stroke="#B7950B" stroke-width="3"/>
+        </svg>`,
+    condensed_milk: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="18" width="32" height="46" rx="5" fill="#F9E79F" stroke="#B7950B" stroke-width="3"/>
+            <rect x="24" y="30" width="32" height="20" fill="#2980B9"/>
+            <ellipse cx="40" cy="18" rx="16" ry="4" fill="#BDC3C7" stroke="#2C3E50" stroke-width="2"/>
+        </svg>`,
+    shrimp: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M54,22 C24,18 16,52 38,60 C46,62 50,54 44,48 C34,44 36,32 50,34 Z" fill="#F1948A" stroke="#C0392B" stroke-width="3"/>
+            <polygon points="38,60 28,68 44,68" fill="#E74C3C" stroke="#C0392B" stroke-width="2"/>
+            <circle cx="50" cy="27" r="2.5" fill="#2C3E50"/>
+        </svg>`,
+    wheat_wrapper: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="40" cy="42" r="24" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="3"/>
+            <circle cx="40" cy="42" r="17" fill="none" stroke="#E5E7E9" stroke-width="2" stroke-dasharray="4 3"/>
+        </svg>`,
+    bamboo_shoot: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="40,14 22,64 58,64" fill="#F8C471" stroke="#9C640C" stroke-width="3"/>
+            <path d="M28,48 Q40,42 52,48 M32,34 Q40,30 48,34" fill="none" stroke="#9C640C" stroke-width="2.5"/>
+        </svg>`,
+    wonton_item: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18,46 Q40,18 62,46 Q52,62 40,56 Q28,62 18,46 Z" fill="#FDEBD0" stroke="#D35400" stroke-width="3"/>
+            <circle cx="40" cy="42" r="9" fill="#F1948A"/>
+        </svg>`,
+    egg_noodles: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18,36 Q40,22 62,36 Q66,54 40,56 Q14,54 18,36 Z" fill="#F4D03F" stroke="#B7950B" stroke-width="3"/>
+            <path d="M24,38 Q40,30 56,38 M22,46 Q40,38 58,46" fill="none" stroke="#D4AC0D" stroke-width="2.5"/>
+        </svg>`,
+    flounder_broth: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16,38 Q16,66 40,66 Q64,66 64,38 Z" fill="#3498DB" stroke="#1B4F72" stroke-width="3"/>
+            <ellipse cx="40" cy="38" rx="24" ry="7" fill="#F5B041" stroke="#B9770E" stroke-width="2.5"/>
+            <path d="M32,26 Q28,18 34,12 M48,26 Q44,18 50,12" fill="none" stroke="#95A5A6" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+    yellow_chives: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <line x1="20" y1="60" x2="54" y2="20" stroke="#F4D03F" stroke-width="5" stroke-linecap="round"/>
+            <line x1="28" y1="62" x2="62" y2="24" stroke="#52BE80" stroke-width="5" stroke-linecap="round"/>
+            <line x1="36" y1="64" x2="66" y2="32" stroke="#F7DC6F" stroke-width="5" stroke-linecap="round"/>
+        </svg>`,
+    abalone: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="42" rx="26" ry="18" fill="#D4AC0D" stroke="#7E5109" stroke-width="3"/>
+            <ellipse cx="40" cy="42" rx="16" ry="10" fill="#F9E79F" stroke="#B7950B" stroke-width="2"/>
+            <path d="M32,42 L48,42 M40,36 L40,48" stroke="#B7950B" stroke-width="2"/>
+        </svg>`,
+    roast_pork: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="18" y="26" width="44" height="32" rx="5" fill="#F5B7B1" stroke="#922B21" stroke-width="3"/>
+            <rect x="18" y="26" width="44" height="8" rx="3" fill="#D35400"/>
+            <rect x="18" y="34" width="44" height="7" fill="#FFFDF9"/>
+        </svg>`,
+    poached_chicken: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24,44 Q24,24 44,26 Q60,28 58,46 Q56,56 38,56 Q24,56 24,44 Z" fill="#F9E79F" stroke="#B7950B" stroke-width="3"/>
+            <path d="M54,48 L66,56" stroke="#FFFDF9" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="66" cy="56" r="4" fill="#BDC3C7"/>
+        </svg>`,
+    shiitake: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="34" y="44" width="12" height="18" rx="4" fill="#F5EEF8" stroke="#7F8C8D" stroke-width="2.5"/>
+            <path d="M16,46 Q16,22 40,22 Q64,22 64,46 Z" fill="#6E2C00" stroke="#3E1800" stroke-width="3"/>
+            <path d="M34,30 L46,38 M46,30 L34,38" stroke="#F9E79F" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+    radish: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M40,24 L32,12 M40,24 L40,10 M40,24 L48,12" stroke="#27AE60" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M26,26 Q40,20 54,26 L48,62 Q40,68 32,62 Z" fill="#FFFFFF" stroke="#95A5A6" stroke-width="3"/>
+        </svg>`,
+    egg: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="42" rx="20" ry="25" fill="#FDEBD0" stroke="#B9770E" stroke-width="3"/>
+            <ellipse cx="33" cy="34" rx="4" ry="7" fill="#FFFDF9" opacity="0.7"/>
+        </svg>`,
+    flour: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="20" width="40" height="44" rx="6" fill="#FFFDF9" stroke="#7F8C8D" stroke-width="3"/>
+            <rect x="20" y="34" width="40" height="14" fill="#F5B041"/>
+        </svg>`,
+    char_siu_meat: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="26" width="48" height="28" rx="8" fill="#C0392B" stroke="#78281F" stroke-width="3"/>
+            <line x1="28" y1="26" x2="28" y2="54" stroke="#78281F" stroke-width="2.5"/>
+            <line x1="40" y1="26" x2="40" y2="54" stroke="#78281F" stroke-width="2.5"/>
+            <line x1="52" y1="26" x2="52" y2="54" stroke="#78281F" stroke-width="2.5"/>
+        </svg>`,
+    white_rice: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16,42 Q16,66 40,66 Q64,66 64,42 Z" fill="#2980B9" stroke="#1B4F72" stroke-width="3"/>
+            <path d="M20,42 Q40,20 60,42 Z" fill="#FFFFFF" stroke="#BDC3C7" stroke-width="2.5"/>
+        </svg>`,
+    choi_sum: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24,58 L46,34" stroke="#52BE80" stroke-width="6" stroke-linecap="round"/>
+            <ellipse cx="52" cy="28" rx="12" ry="8" fill="#27AE60" stroke="#145A32" stroke-width="2.5"/>
+            <circle cx="58" cy="20" r="3" fill="#F4D03F"/>
+        </svg>`,
+    sweet_soy_sauce: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="28" width="28" height="36" rx="5" fill="#3E2723" stroke="#1B0F0D" stroke-width="3"/>
+            <rect x="33" y="16" width="14" height="12" fill="#D9381E"/>
+            <rect x="30" y="38" width="20" height="12" fill="#F9E79F"/>
+        </svg>`,
+    lap_cheong: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="22" y="18" width="12" height="44" rx="6" fill="#A93226" stroke="#641E16" stroke-width="2.5" transform="rotate(-12 22 18)"/>
+            <rect x="44" y="18" width="12" height="44" rx="6" fill="#C0392B" stroke="#641E16" stroke-width="2.5" transform="rotate(10 44 18)"/>
+        </svg>`,
+    mango: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="42" rx="24" ry="16" fill="#F4D03F" stroke="#B7950B" stroke-width="3" transform="rotate(-20 40 42)"/>
+            <path d="M56,24 Q64,18 66,26" fill="none" stroke="#27AE60" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+    pomelo: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22,50 Q40,22 58,50 Q40,62 22,50 Z" fill="#EC7063" stroke="#922B21" stroke-width="3"/>
+        </svg>`,
+    sago_pearls: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="30" cy="36" r="6" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="2"/>
+            <circle cx="46" cy="34" r="6" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="2"/>
+            <circle cx="36" cy="50" r="6" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="2"/>
+            <circle cx="52" cy="48" r="6" fill="#FFFDF9" stroke="#BDC3C7" stroke-width="2"/>
+        </svg>`,
+    coconut_milk: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="40" cy="42" r="22" fill="#5D4037" stroke="#3E2723" stroke-width="3"/>
+            <circle cx="40" cy="42" r="15" fill="#FFFFFF"/>
+        </svg>`,
+    eggplant: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M48,22 Q62,38 42,60 Q28,64 26,52 Q36,34 48,22 Z" fill="#6C3483" stroke="#4A235A" stroke-width="3"/>
+            <path d="M44,24 L52,16 L54,26" fill="#27AE60"/>
+        </svg>`,
+    green_pepper: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="26" width="32" height="34" rx="10" fill="#27AE60" stroke="#145A32" stroke-width="3"/>
+            <path d="M40,26 L40,16" stroke="#145A32" stroke-width="4" stroke-linecap="round"/>
+        </svg>`,
+    tofu_puff: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="22" y="24" width="36" height="34" rx="6" fill="#F5B041" stroke="#9C640C" stroke-width="3"/>
+        </svg>`,
+    dace_fish_paste: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18,46 Q18,64 40,64 Q62,64 62,46 Z" fill="#85C1E9" stroke="#2471A3" stroke-width="3"/>
+            <path d="M22,46 Q40,28 58,46 Z" fill="#F5B7B1" stroke="#C0392B" stroke-width="2.5"/>
+        </svg>`,
+    white_bread: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22,32 Q22,20 40,20 Q58,20 58,32 L56,60 L24,60 Z" fill="#FFFDF9" stroke="#B9770E" stroke-width="3.5"/>
+        </svg>`,
+    peanut_butter: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="24" width="32" height="38" rx="6" fill="#D35400" stroke="#784212" stroke-width="3"/>
+            <rect x="26" y="16" width="28" height="8" rx="3" fill="#2980B9"/>
+        </svg>`,
+    golden_syrup: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="24" width="28" height="38" rx="6" fill="#F39C12" stroke="#9C640C" stroke-width="3"/>
+            <rect x="32" y="16" width="16" height="8" fill="#E74C3C"/>
+        </svg>`,
+    curry_fishball: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="44" r="12" fill="#F39C12" stroke="#9C640C" stroke-width="3"/>
+            <circle cx="50" cy="36" r="12" fill="#F5B041" stroke="#9C640C" stroke-width="3"/>
+        </svg>`,
+    pork_siu_mai: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="28" width="28" height="30" rx="5" fill="#F4D03F" stroke="#B7950B" stroke-width="3"/>
+            <circle cx="40" cy="28" r="4" fill="#E74C3C"/>
+        </svg>`,
+    curry_sauce: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18,40 Q18,62 40,62 Q62,62 62,40 Z" fill="#D35400" stroke="#784212" stroke-width="3"/>
+            <ellipse cx="40" cy="40" rx="22" ry="6" fill="#F39C12"/>
+        </svg>`,
+    chili_oil: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22,40 Q22,62 40,62 Q58,62 58,40 Z" fill="#C0392B" stroke="#78281F" stroke-width="3"/>
+            <ellipse cx="40" cy="40" rx="18" ry="5" fill="#E74C3C"/>
+        </svg>`,
+
+    // --- 額外干擾食材 ---
+    chocolate: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="18" width="40" height="46" rx="4" fill="#5D4037" stroke="#3E2723" stroke-width="3"/>
+            <line x1="40" y1="18" x2="40" y2="64" stroke="#3E2723" stroke-width="2.5"/>
+            <line x1="20" y1="34" x2="60" y2="34" stroke="#3E2723" stroke-width="2.5"/>
+            <line x1="20" y1="48" x2="60" y2="48" stroke="#3E2723" stroke-width="2.5"/>
+        </svg>`,
+    strawberry: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22,32 Q40,24 58,32 L40,64 Z" fill="#E74C3C" stroke="#922B21" stroke-width="3"/>
+            <path d="M28,28 L40,34 L52,28" fill="none" stroke="#27AE60" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="36" cy="42" r="1.5" fill="#F9E79F"/>
+            <circle cx="44" cy="42" r="1.5" fill="#F9E79F"/>
+            <circle cx="40" cy="52" r="1.5" fill="#F9E79F"/>
+        </svg>`,
+    ketchup: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="28" y="28" width="24" height="38" rx="6" fill="#E74C3C" stroke="#922B21" stroke-width="3"/>
+            <rect x="34" y="16" width="12" height="12" fill="#FFFDF9" stroke="#7F8C8D" stroke-width="2.5"/>
+            <circle cx="40" cy="46" r="6" fill="#F9E79F"/>
+        </svg>`,
+    ice_cream: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="28,42 52,42 40,68" fill="#F5B041" stroke="#9C640C" stroke-width="3"/>
+            <circle cx="40" cy="34" r="14" fill="#FADBD8" stroke="#C0392B" stroke-width="3"/>
+        </svg>`,
+    lemon: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="40" cy="42" rx="24" ry="17" fill="#F4D03F" stroke="#B7950B" stroke-width="3"/>
+            <circle cx="15" cy="42" r="3" fill="#F4D03F"/>
+            <circle cx="65" cy="42" r="3" fill="#F4D03F"/>
+        </svg>`,
+    watermelon: `
+        <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16,34 A24,24 0 0,0 64,34 Z" fill="#27AE60" stroke="#145A32" stroke-width="3"/>
+            <path d="M21,34 A19,19 0 0,0 59,34 Z" fill="#E74C3C"/>
+            <circle cx="34" cy="42" r="1.5" fill="#2C3E50"/>
+            <circle cx="46" cy="42" r="1.5" fill="#2C3E50"/>
+        </svg>`
+};
+
+/**
+ * ============================================================================
+ * 3. 12 道香港傳統美食題庫與每局隨機關卡生成器
+ * ============================================================================
+ */
+const DISH_POOL = [
+    // --- 3 食材難度組 (適合第 1、2 關) ---
+    {
+        id: "milk_tea",
+        name: "絲襪奶茶",
+        artKey: "milk_tea",
+        description: "香滑濃郁的港式茶餐廳靈魂飲品，需要哪 3 種主要材料呢？",
+        required: [
+            { id: "tea_leaves", name: "紅茶葉", art: "tea_leaves" },
+            { id: "evaporated_milk", name: "黑白淡奶", art: "evaporated_milk" },
+            { id: "sugar_bowl", name: "白砂糖", art: "sugar_bowl" }
+        ]
+    },
+    {
+        id: "pineapple_bun",
+        name: "菠蘿油",
+        artKey: "pineapple_bun",
+        description: "熱騰騰的脆皮麵包夾著冰涼牛油，外脆內軟！請選出 3 種材料：",
+        required: [
+            { id: "pineapple_bun_item", name: "菠蘿包", art: "pineapple_bun_item" },
+            { id: "butter_slice", name: "厚切牛油", art: "butter_slice" },
+            { id: "condensed_milk", name: "煉奶", art: "condensed_milk" }
+        ]
+    },
+    {
+        id: "har_gow",
+        name: "蝦餃",
+        artKey: "har_gow",
+        description: "飲茶必點「一盅兩件」之首！晶瑩剔透的蝦餃需要哪 3 種材料？",
+        required: [
+            { id: "shrimp", name: "鮮蝦仁", art: "shrimp" },
+            { id: "wheat_wrapper", name: "澄麵皮", art: "wheat_wrapper" },
+            { id: "bamboo_shoot", name: "竹筍絲", art: "bamboo_shoot" }
+        ]
+    },
+    {
+        id: "egg_tart",
+        name: "酥皮蛋撻",
+        artKey: "egg_tart",
+        description: "新鮮出爐金黃香甜，港式餅店經典！請選出 3 種主要材料：",
+        required: [
+            { id: "egg", name: "鮮雞蛋", art: "egg" },
+            { id: "flour", name: "麵粉酥皮", art: "flour" },
+            { id: "sugar_bowl", name: "白砂糖", art: "sugar_bowl" }
+        ]
+    },
+
+    // --- 4 食材難度組 (適合第 3、4 關) ---
+    {
+        id: "wonton_noodles",
+        name: "雲吞麵",
+        artKey: "wonton_noodles",
+        description: "彈牙細麵配上鮮美湯底，經典港式麵食！請選出 4 種材料：",
+        required: [
+            { id: "wonton_item", name: "鮮蝦雲吞", art: "wonton_item" },
+            { id: "egg_noodles", name: "銀絲細麵", art: "egg_noodles" },
+            { id: "flounder_broth", name: "大地魚湯底", art: "flounder_broth" },
+            { id: "yellow_chives", name: "韭黃", art: "yellow_chives" }
+        ]
+    },
+    {
+        id: "char_siu_rice",
+        name: "叉燒飯",
+        artKey: "char_siu_rice",
+        description: "蜜汁叉燒配白飯，港人最愛的碟頭飯！請選出 4 種材料：",
+        required: [
+            { id: "char_siu_meat", name: "蜜汁叉燒", art: "char_siu_meat" },
+            { id: "white_rice", name: "絲苗白飯", art: "white_rice" },
+            { id: "choi_sum", name: "翠綠菜心", art: "choi_sum" },
+            { id: "sweet_soy_sauce", name: "甜豉油", art: "sweet_soy_sauce" }
+        ]
+    },
+    {
+        id: "claypot_rice",
+        name: "臘味煲仔飯",
+        artKey: "claypot_rice",
+        description: "瓦煲煮出香脆飯焦，冬天暖胃首選！請選出 4 種材料：",
+        required: [
+            { id: "lap_cheong", name: "廣式臘腸", art: "lap_cheong" },
+            { id: "white_rice", name: "絲苗白飯", art: "white_rice" },
+            { id: "choi_sum", name: "翠綠菜心", art: "choi_sum" },
+            { id: "sweet_soy_sauce", name: "煲仔飯豉油", art: "sweet_soy_sauce" }
+        ]
+    },
+    {
+        id: "mango_pomelo_sago",
+        name: "楊枝甘露",
+        artKey: "mango_pomelo_sago",
+        description: "酸甜清涼的港式經典糖水！請選出 4 種主要材料：",
+        required: [
+            { id: "mango", name: "香甜芒果", art: "mango" },
+            { id: "pomelo", name: "紅肉西柚", art: "pomelo" },
+            { id: "sago_pearls", name: "晶瑩西米", art: "sago_pearls" },
+            { id: "coconut_milk", name: "香濃椰漿", art: "coconut_milk" }
+        ]
+    },
+    {
+        id: "three_stuffed_treasures",
+        name: "煎釀三寶",
+        artKey: "three_stuffed_treasures",
+        description: "香港街頭經典懷舊小食！請選出 4 種主要材料：",
+        required: [
+            { id: "eggplant", name: "茄子", art: "eggplant" },
+            { id: "green_pepper", name: "青椒", art: "green_pepper" },
+            { id: "tofu_puff", name: "豆卜", art: "tofu_puff" },
+            { id: "dace_fish_paste", name: "鯪魚肉", art: "dace_fish_paste" }
+        ]
+    },
+    {
+        id: "hk_french_toast",
+        name: "港式西多士",
+        artKey: "hk_french_toast",
+        description: "茶餐廳下午茶人氣王，金黃香脆！請選出 4 種主要材料：",
+        required: [
+            { id: "white_bread", name: "厚切方包", art: "white_bread" },
+            { id: "peanut_butter", name: "花生醬", art: "peanut_butter" },
+            { id: "egg", name: "鮮雞蛋液", art: "egg" },
+            { id: "golden_syrup", name: "糖漿牛油", art: "golden_syrup" }
+        ]
+    },
+    {
+        id: "fishball_siu_mai",
+        name: "魚蛋燒賣",
+        artKey: "fishball_siu_mai",
+        description: "街頭巷尾最受歡迎的掃街拍檔！請選出 4 種材料：",
+        required: [
+            { id: "curry_fishball", name: "彈牙魚蛋", art: "curry_fishball" },
+            { id: "pork_siu_mai", name: "魚肉燒賣", art: "pork_siu_mai" },
+            { id: "curry_sauce", name: "香濃咖喱汁", art: "curry_sauce" },
+            { id: "chili_oil", name: "辣椒油", art: "chili_oil" }
+        ]
+    },
+
+    // --- 5 食材難度組 (壓軸第 5 關) ---
+    {
+        id: "poon_choi",
+        name: "傳統盆菜",
+        artKey: "poon_choi",
+        description: "節慶團圓大菜，層層疊疊好豐富！請選出 5 種傳統盆菜材料：",
+        required: [
+            { id: "abalone", name: "鮑魚", art: "abalone" },
+            { id: "roast_pork", name: "脆皮燒肉", art: "roast_pork" },
+            { id: "poached_chicken", name: "白切雞", art: "poached_chicken" },
+            { id: "shiitake", name: "花菇", art: "shiitake" },
+            { id: "radish", name: "清甜蘿蔔", art: "radish" }
+        ]
+    }
+];
+
+// 彙整所有不重複食材作為干擾項候選池
+const ALL_INGREDIENTS_MAP = new Map();
+DISH_POOL.forEach(dish => {
+    dish.required.forEach(item => {
+        if (!ALL_INGREDIENTS_MAP.has(item.id)) {
+            ALL_INGREDIENTS_MAP.set(item.id, item);
+        }
+    });
+});
+[
+    { id: "chocolate", name: "朱古力", art: "chocolate" },
+    { id: "strawberry", name: "士多啤梨", art: "strawberry" },
+    { id: "ketchup", name: "茄汁", art: "ketchup" },
+    { id: "ice_cream", name: "雪糕", art: "ice_cream" },
+    { id: "lemon", name: "檸檬", art: "lemon" },
+    { id: "watermelon", name: "西瓜", art: "watermelon" }
+].forEach(item => ALL_INGREDIENTS_MAP.set(item.id, item));
+
+const ALL_INGREDIENTS_LIST = Array.from(ALL_INGREDIENTS_MAP.values());
+
+/**
+ * 每次開局動態生成 5 個漸進難度關卡：
+ * 第 1 關：3 目標食材 + 3 干擾食材
+ * 第 2 關：3 目標食材 + 4 干擾食材
+ * 第 3 關：4 目標食材 + 4 干擾食材
+ * 第 4 關：4 目標食材 + 5 干擾食材
+ * 第 5 關：5 目標食材 + 5 干擾食材
+ */
+function generateRandomizedLevels() {
+    const pool3 = shuffleArray(DISH_POOL.filter(d => d.required.length === 3));
+    const pool4 = shuffleArray(DISH_POOL.filter(d => d.required.length === 4));
+    const pool5 = shuffleArray(DISH_POOL.filter(d => d.required.length === 5));
+
+    // 從各難度組隨機挑選不重複的 5 道菜
+    const selectedDishes = [
+        pool3[0],
+        pool3[1],
+        pool4[0],
+        pool4[1],
+        pool5[0]
+    ];
+
+    const distractorCounts = [3, 4, 4, 5, 5];
+
+    return selectedDishes.map((dish, idx) => {
+        const reqIds = new Set(dish.required.map(r => r.id));
+        const reqNames = new Set(dish.required.map(r => r.name));
+        // 排除本道菜的正確食材（依 ID 與名稱雙重過濾避免歧義）
+        const nonMatchingPool = ALL_INGREDIENTS_LIST.filter(
+            item => !reqIds.has(item.id) && !reqNames.has(item.name)
+        );
+        const randomDistractors = shuffleArray(nonMatchingPool).slice(0, distractorCounts[idx]);
+
+        return {
+            level: idx + 1,
+            name: dish.name,
+            artKey: dish.artKey,
+            description: dish.description,
+            required: dish.required,
+            distractors: randomDistractors
+        };
+    });
+}
+
+let activeLevelsData = [];
+
+/**
+ * ============================================================================
+ * 4. 遊戲狀態管理與邏輯控制
+ * ============================================================================
+ */
+const TOTAL_TIME_SECONDS = 120;
+
+let gameState = {
+    currentLevelIndex: 0,     // 0 ~ 4
+    score: 0,
+    timeLeft: TOTAL_TIME_SECONDS,
+    timerInterval: null,
+    selectedIds: new Set(),
+    completedDishes: 0,
+    isTransitioning: false
+};
+
+// DOM 元素快取
+const screens = {
+    start: document.getElementById('startScreen'),
+    game: document.getElementById('gameScreen'),
+    end: document.getElementById('endScreen')
+};
+
+const els = {
+    soundToggleBtn: document.getElementById('soundToggleBtn'),
+    soundIcon: document.getElementById('soundIcon'),
+    soundText: document.getElementById('soundText'),
+    startGameBtn: document.getElementById('startGameBtn'),
+    hudLevel: document.getElementById('hudLevel'),
+    hudScore: document.getElementById('hudScore'),
+    hudTimer: document.getElementById('hudTimer'),
+    timerProgressBar: document.getElementById('timerProgressBar'),
+    targetDishArt: document.getElementById('targetDishArt'),
+    dishLevelTag: document.getElementById('dishLevelTag'),
+    targetDishName: document.getElementById('targetDishName'),
+    targetDishDesc: document.getElementById('targetDishDesc'),
+    slotsProgressText: document.getElementById('slotsProgressText'),
+    slotsWrapper: document.getElementById('slotsWrapper'),
+    feedbackBanner: document.getElementById('feedbackBanner'),
+    feedbackText: document.getElementById('feedbackText'),
+    ingredientsGrid: document.getElementById('ingredientsGrid'),
+    hintBtn: document.getElementById('hintBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    levelClearOverlay: document.getElementById('levelClearOverlay'),
+    clearDishArt: document.getElementById('clearDishArt'),
+    clearMessage: document.getElementById('clearMessage'),
+    nextLevelBtn: document.getElementById('nextLevelBtn'),
+    resultIllustration: document.getElementById('resultIllustration'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultPraise: document.getElementById('resultPraise'),
+    finalDishesCount: document.getElementById('finalDishesCount'),
+    finalScore: document.getElementById('finalScore'),
+    finalTimeLeft: document.getElementById('finalTimeLeft'),
+    playAgainBtn: document.getElementById('playAgainBtn')
+};
+
+// 洗牌工具函數 (Fisher-Yates)
+function shuffleArray(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// 切換畫面
+function showScreen(screenKey) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[screenKey].classList.add('active');
+}
+
+// 更新回饋提示訊息
+function setFeedback(message, type = 'neutral', icon = '👆') {
+    els.feedbackBanner.className = `feedback-banner feedback-${type}`;
+    els.feedbackBanner.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+}
+
+// 開始新遊戲
+function startNewGame() {
+    sound.init();
+    sound.playClick();
+
+    // 每次開局重新隨機生成 5 道不同難度的經典美食與干擾食材
+    activeLevelsData = generateRandomizedLevels();
+
+    // 重設所有狀態
+    clearInterval(gameState.timerInterval);
+    gameState = {
+        currentLevelIndex: 0,
+        score: 0,
+        timeLeft: TOTAL_TIME_SECONDS,
+        timerInterval: null,
+        selectedIds: new Set(),
+        completedDishes: 0,
+        isTransitioning: false
+    };
+
+    els.levelClearOverlay.classList.remove('show');
+    updateHUD();
+    loadLevel(0);
+    showScreen('game');
+    startTimer();
+}
+
+// 啟動 120 秒倒數計時器
+function startTimer() {
+    clearInterval(gameState.timerInterval);
+    gameState.timerInterval = setInterval(() => {
+        if (gameState.isTransitioning) return;
+
+        gameState.timeLeft--;
+        updateHUD();
+
+        if (gameState.timeLeft <= 0) {
+            gameState.timeLeft = 0;
+            updateHUD();
+            endGame(false);
+        }
+    }, 1000);
+}
+
+// 更新頂部關卡、分數與時間顯示
+function updateHUD() {
+    const totalLevels = activeLevelsData.length || 5;
+    els.hudLevel.textContent = `第 ${gameState.currentLevelIndex + 1} / ${totalLevels} 關`;
+    els.hudScore.textContent = `${gameState.score} 分`;
+    els.hudTimer.textContent = `${gameState.timeLeft} 秒`;
+
+    // 剩餘 20 秒時提醒
+    if (gameState.timeLeft <= 20) {
+        els.hudTimer.classList.add('timer-warning');
+    } else {
+        els.hudTimer.classList.remove('timer-warning');
+    }
+
+    // 更新進度條寬度與顏色
+    const pct = Math.max(0, (gameState.timeLeft / TOTAL_TIME_SECONDS) * 100);
+    els.timerProgressBar.style.width = `${pct}%`;
+    if (pct > 50) {
+        els.timerProgressBar.style.background = 'linear-gradient(90deg, #27AE60, #2ECC71)';
+    } else if (pct > 20) {
+        els.timerProgressBar.style.background = 'linear-gradient(90deg, #F39C12, #F1C40F)';
+    } else {
+        els.timerProgressBar.style.background = 'linear-gradient(90deg, #C0392B, #E74C3C)';
+    }
+}
+
+// 載入指定關卡
+function loadLevel(index) {
+    const levelData = activeLevelsData[index];
+    gameState.selectedIds.clear();
+    gameState.isTransitioning = false;
+
+    // 渲染目標美食資訊
+    els.dishLevelTag.textContent = `第 ${levelData.level} 關任務`;
+    els.targetDishName.textContent = levelData.name;
+    els.targetDishDesc.textContent = levelData.description;
+    els.targetDishArt.innerHTML = SVG_ART[levelData.artKey] || '';
+
+    updateSlotsUI();
+    setFeedback(`請從下方選出製作「${levelData.name}」的 ${levelData.required.length} 種食材！`, 'neutral', '👨‍🍳');
+
+    // 混合正確食材與干擾食材並隨機排列
+    const allOptions = shuffleArray([...levelData.required, ...levelData.distractors]);
+
+    els.ingredientsGrid.innerHTML = '';
+    allOptions.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'ingredient-card';
+        card.dataset.id = item.id;
+        card.innerHTML = `
+            <div class="ingredient-svg-wrap">${SVG_ART[item.art] || ''}</div>
+            <div class="ingredient-name">${item.name}</div>
+        `;
+        card.addEventListener('click', () => handleIngredientClick(item, card));
+        els.ingredientsGrid.appendChild(card);
+    });
+}
+
+// 更新已選材料進度槽
+function updateSlotsUI() {
+    const levelData = activeLevelsData[gameState.currentLevelIndex];
+    const reqCount = levelData.required.length;
+    const selectedCount = gameState.selectedIds.size;
+
+    els.slotsProgressText.textContent = `已選材料 (${selectedCount} / ${reqCount})：`;
+    els.slotsWrapper.innerHTML = '';
+
+    // 顯示已選中的名稱
+    const selectedNames = [];
+    levelData.required.forEach(req => {
+        if (gameState.selectedIds.has(req.id)) {
+            selectedNames.push(req.name);
+        }
+    });
+
+    for (let i = 0; i < reqCount; i++) {
+        const slot = document.createElement('span');
+        if (selectedNames[i]) {
+            slot.className = 'ingredient-slot filled';
+            slot.textContent = `✔ ${selectedNames[i]}`;
+        } else {
+            slot.className = 'ingredient-slot';
+            slot.textContent = `第 ${i + 1} 項材料`;
+        }
+        els.slotsWrapper.appendChild(slot);
+    }
+}
+
+// 點擊食材卡片邏輯（長者友善：即時回饋與溫和引導）
+function handleIngredientClick(item, cardEl) {
+    if (gameState.isTransitioning) return;
+
+    const levelData = activeLevelsData[gameState.currentLevelIndex];
+    const requiredIds = new Set(levelData.required.map(r => r.id));
+
+    // 移除所有卡片的提示發光狀態
+    document.querySelectorAll('.ingredient-card').forEach(c => c.classList.remove('hint-glow'));
+
+    // 如果已經選過，點擊則取消選取
+    if (gameState.selectedIds.has(item.id)) {
+        sound.playClick();
+        gameState.selectedIds.delete(item.id);
+        cardEl.classList.remove('selected');
+        updateSlotsUI();
+        setFeedback(`已取消選擇「${item.name}」。`, 'neutral', '🔄');
+        return;
+    }
+
+    // 檢查是否為這道菜需要的正確食材
+    if (requiredIds.has(item.id)) {
+        sound.playCorrect();
+        gameState.selectedIds.add(item.id);
+        cardEl.classList.add('selected');
+        gameState.score += 20;
+        updateHUD();
+        updateSlotsUI();
+
+        const remaining = levelData.required.length - gameState.selectedIds.size;
+        if (remaining > 0) {
+            setFeedback(`答對了！「${item.name}」是重要材料，還差 ${remaining} 種！`, 'success', '👏');
+        } else {
+            // 全部材料配對成功！
+            handleLevelSuccess();
+        }
+    } else {
+        // 選錯干擾食材：給予溫和鼓勵的提示，不扣時間，讓長者無壓力學習
+        sound.playWrong();
+        cardEl.style.animation = 'shakeGentle 0.4s ease';
+        setTimeout(() => { cardEl.style.animation = ''; }, 420);
+        setFeedback(`哎呀，「${item.name}」不是「${levelData.name}」的材料喔，再試試看！`, 'warn', '💡');
+    }
+}
+
+// 單關完成處理
+function handleLevelSuccess() {
+    gameState.isTransitioning = true;
+    gameState.completedDishes++;
+    gameState.score += 50; // 過關額外獎勵分
+    updateHUD();
+    sound.playLevelWin();
+
+    const levelData = activeLevelsData[gameState.currentLevelIndex];
+    setFeedback(`太棒了！材料齊全，「${levelData.name}」美味完成！`, 'success', '🎉');
+
+    // 顯示單關完成慶祝彈窗
+    els.clearDishArt.innerHTML = SVG_ART[levelData.artKey] || '';
+    els.clearMessage.textContent = `您成功配對了「${levelData.name}」的所有食材，獲得過關獎勵！`;
+
+    if (gameState.currentLevelIndex === activeLevelsData.length - 1) {
+        els.nextLevelBtn.textContent = '查看總成績 🏆';
+    } else {
+        els.nextLevelBtn.textContent = '進入下一關 ➔';
+    }
+
+    setTimeout(() => {
+        els.levelClearOverlay.classList.add('show');
+    }, 550);
+}
+
+// 前往下一關或結算
+function goToNextStep() {
+    sound.playClick();
+    els.levelClearOverlay.classList.remove('show');
+
+    if (gameState.currentLevelIndex < activeLevelsData.length - 1) {
+        gameState.currentLevelIndex++;
+        updateHUD();
+        loadLevel(gameState.currentLevelIndex);
+    } else {
+        endGame(true);
+    }
+}
+
+// 提示功能：溫和亮起其中一個尚未選取的正確食材
+function useHint() {
+    if (gameState.isTransitioning) return;
+    sound.playHint();
+
+    const levelData = activeLevelsData[gameState.currentLevelIndex];
+    const missingItem = levelData.required.find(r => !gameState.selectedIds.has(r.id));
+
+    if (missingItem) {
+        const targetCard = document.querySelector(`.ingredient-card[data-id="${missingItem.id}"]`);
+        if (targetCard) {
+            document.querySelectorAll('.ingredient-card').forEach(c => c.classList.remove('hint-glow'));
+            targetCard.classList.add('hint-glow');
+            setFeedback(`小貼士：試試看點擊發光框框裡的「${missingItem.name}」吧！`, 'neutral', '💡');
+        }
+    }
+}
+
+// 清除目前關卡已選食材
+function clearSelection() {
+    if (gameState.isTransitioning) return;
+    sound.playClick();
+    gameState.selectedIds.clear();
+    document.querySelectorAll('.ingredient-card').forEach(c => {
+        c.classList.remove('selected', 'hint-glow');
+    });
+    updateSlotsUI();
+    setFeedback('已清空選擇，請重新點擊正確的食材！', 'neutral', '🔄');
+}
+
+// 遊戲結束與結算
+function endGame(isAllCleared) {
+    clearInterval(gameState.timerInterval);
+    gameState.isTransitioning = true;
+    els.levelClearOverlay.classList.remove('show');
+
+    if (isAllCleared) {
+        // 加上剩餘時間獎勵分
+        const timeBonus = gameState.timeLeft * 2;
+        gameState.score += timeBonus;
+        sound.playLevelWin();
+
+        els.resultTitle.textContent = '🎉 恭喜大廚！全部美食完成！';
+        els.resultPraise.textContent = '廚神級水準！您對香港傳統美食瞭如指掌，眼明手快，記性真好！';
+        els.resultIllustration.innerHTML = SVG_ART.poon_choi;
+    } else {
+        sound.playHint();
+        els.resultTitle.textContent = '⏰ 時間到囉！辛苦大廚了！';
+        if (gameState.completedDishes >= 3) {
+            els.resultPraise.textContent = `您已經成功煮出 ${gameState.completedDishes} 道香港經典美食，表現非常出色！再接再厲！`;
+        } else {
+            els.resultPraise.textContent = '慢慢來沒關係，多玩幾次就會越來越熟練喔！隨時歡迎再挑戰！';
+        }
+        els.resultIllustration.innerHTML = SVG_ART.milk_tea;
+    }
+
+    els.finalDishesCount.textContent = `${gameState.completedDishes} / ${activeLevelsData.length} 道`;
+    els.finalScore.textContent = `${gameState.score} 分`;
+    els.finalTimeLeft.textContent = `${gameState.timeLeft} 秒`;
+
+    showScreen('end');
+}
+
+/**
+ * ============================================================================
+ * 5. 事件監聽綁定 (支援滑鼠與觸控點擊)
+ * ============================================================================
+ */
+els.soundToggleBtn.addEventListener('click', () => {
+    const isOn = sound.toggle();
+    els.soundIcon.textContent = isOn ? '🔊' : '🔇';
+    els.soundText.textContent = isOn ? '音效：開啟' : '音效：靜音';
+    if (isOn) sound.playClick();
+});
+
+els.startGameBtn.addEventListener('click', startNewGame);
+els.hintBtn.addEventListener('click', useHint);
+els.clearBtn.addEventListener('click', clearSelection);
+els.nextLevelBtn.addEventListener('click', goToNextStep);
+els.playAgainBtn.addEventListener('click', startNewGame);
+</script>
+</body>
+</html>

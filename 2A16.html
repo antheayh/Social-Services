@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港美食與地標四選一問答遊戲</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* 全白背景與高對比長者友善字體設定 */
+    :root {
+      --font-scale: 1;
+    }
+    body {
+      background-color: #ffffff;
+      color: #111827;
+      font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body.large-font {
+      --font-scale: 1.18;
+    }
+
+    .scaled-title {
+      font-size: calc(1.75rem * var(--font-scale));
+      line-height: 1.35;
+    }
+    .scaled-heading {
+      font-size: calc(1.45rem * var(--font-scale));
+      line-height: 1.4;
+    }
+    .scaled-body {
+      font-size: calc(1.25rem * var(--font-scale));
+      line-height: 1.6;
+    }
+    .scaled-option {
+      font-size: calc(1.35rem * var(--font-scale));
+      line-height: 1.45;
+    }
+    .scaled-badge {
+      font-size: calc(1.05rem * var(--font-scale));
+    }
+
+    /* 按鈕立體與觸控回饋 */
+    .elderly-btn {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .elderly-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    /* 淡入動畫 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 min-h-screen flex flex-col">
+
+  <!-- 頂部工具列：字體大小切換與遊戲標題 -->
+  <header class="w-full bg-white border-b-2 border-gray-200 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-red-600 text-white font-black text-xl shadow-sm" aria-hidden="true">港</span>
+        <div>
+          <h1 class="font-black text-gray-900 text-xl sm:text-2xl tracking-tight">香港美食與地標問答</h1>
+          <p class="text-sm sm:text-base text-gray-600 font-medium">長者益智四選一挑戰</p>
+        </div>
+      </div>
+
+      <!-- 字體放大按鈕（長者貼心功能） -->
+      <div class="flex items-center gap-2">
+        <button
+          id="fontToggleBtn"
+          type="button"
+          onclick="toggleFontSize()"
+          class="elderly-btn px-4 py-2.5 rounded-2xl border-2 border-gray-800 bg-white hover:bg-gray-100 text-gray-900 font-bold text-base sm:text-lg flex items-center gap-2 shadow-sm"
+          aria-label="切換字體大小"
+        >
+          <span aria-hidden="true">🔍</span>
+          <span id="fontToggleLabel">字體：標準</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+
+    <!-- ==================== 1. 開始畫面 ==================== -->
+    <section id="startScreen" class="bg-white border-2 border-gray-300 rounded-3xl p-6 sm:p-10 shadow-sm animate-fade-up">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-block px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 font-bold scaled-badge mb-3 border border-amber-300">
+          輕鬆動動腦・認識香港情懷
+        </div>
+        <h2 class="scaled-title font-black text-gray-900 mb-3">
+          香港地道美食與著名建築<br class="hidden sm:inline" />四選一問答遊戲
+        </h2>
+        <p class="scaled-body text-gray-700 max-w-2xl mx-auto">
+          歡迎參加！本遊戲共有 <strong class="text-gray-900">10 題</strong>，分為三個關卡，帶您重溫香港經典美食與熟悉地標。
+        </p>
+      </div>
+
+      <!-- 遊戲規則說明卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-8">
+        <div class="bg-gray-50 border-2 border-gray-200 rounded-2xl p-5">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="text-2xl" aria-hidden="true">🏆</span>
+            <h3 class="scaled-heading font-extrabold text-gray-900">計分規則（滿分 25,000 分）</h3>
+          </div>
+          <ul class="scaled-body text-gray-800 space-y-1.5 pl-1">
+            <li>• 共有 10 題，每題答對 <strong class="text-emerald-700">+2,500 分</strong></li>
+            <li>• 答錯會扣減 <strong class="text-red-700">-1,000 分</strong>（最低 0 分）</li>
+            <li>• 全部答對即可獲得 <strong class="text-amber-700">25,000 分滿分</strong>！</li>
+          </ul>
+        </div>
+
+        <div class="bg-gray-50 border-2 border-gray-200 rounded-2xl p-5">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="text-2xl" aria-hidden="true">💡</span>
+            <h3 class="scaled-heading font-extrabold text-gray-900">長者貼心設計</h3>
+          </div>
+          <ul class="scaled-body text-gray-800 space-y-1.5 pl-1">
+            <li>• 每題設有充足的 <strong class="text-blue-800">10 分鐘</strong> 作答時間</li>
+            <li>• 不確定時可按 <strong class="text-amber-800">「貼心提示」</strong>，提供附近地點或相關線索</li>
+            <li>• 大字體、大按鈕，輕鬆點擊無壓力</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 關卡預覽 -->
+      <div class="bg-white border-2 border-gray-200 rounded-2xl p-4 sm:p-5 mb-8">
+        <p class="scaled-badge font-bold text-gray-600 mb-3 text-center">三個漸進關卡：</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-200">
+            <div class="font-black text-orange-900 scaled-badge">第一關（第 1–4 題）</div>
+            <div class="text-gray-800 font-bold mt-1">經典地道美食</div>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="font-black text-sky-900 scaled-badge">第二關（第 5–8 題）</div>
+            <div class="text-gray-800 font-bold mt-1">香港著名建築與地標</div>
+          </div>
+          <div class="p-3 rounded-xl bg-purple-50 border border-purple-200">
+            <div class="font-black text-purple-900 scaled-badge">第三關（第 9–10 題）</div>
+            <div class="text-gray-800 font-bold mt-1">進階綜合挑戰</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button
+          type="button"
+          onclick="startGame()"
+          class="elderly-btn w-full sm:w-auto px-10 py-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black scaled-heading shadow-md border-2 border-emerald-900"
+        >
+          開始遊戲 ▶
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 遊戲作答畫面 ==================== -->
+    <section id="quizScreen" class="hidden space-y-5 animate-fade-up">
+
+      <!-- 狀態列：關卡、進度、分數、10分鐘倒數計時 -->
+      <div class="bg-white border-2 border-gray-300 rounded-3xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-gray-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="levelBadge" class="px-3.5 py-1.5 rounded-xl bg-blue-100 text-blue-900 font-black scaled-badge border border-blue-300">
+              第一關：經典地道美食
+            </span>
+            <span id="progressBadge" class="px-3.5 py-1.5 rounded-xl bg-gray-100 text-gray-900 font-extrabold scaled-badge border border-gray-300">
+              第 1 / 10 題
+            </span>
+          </div>
+
+          <!-- 每題 10 分鐘計時器 -->
+          <div id="timerBox" class="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gray-50 border-2 border-gray-300">
+            <span class="text-xl" aria-hidden="true">⏱️</span>
+            <span class="scaled-badge font-bold text-gray-700">本題剩餘時間：</span>
+            <span id="timerDisplay" class="scaled-badge font-black text-gray-900 tabular-nums">10:00</span>
+          </div>
+        </div>
+
+        <!-- 目前分數與滿分目標 -->
+        <div class="pt-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl" aria-hidden="true">⭐</span>
+            <span class="scaled-body font-bold text-gray-700">目前得分：</span>
+            <span id="scoreDisplay" class="scaled-heading font-black text-emerald-700 tabular-nums">0</span>
+            <span class="scaled-badge font-bold text-gray-500">/ 25,000 分（滿分）</span>
+          </div>
+          <div class="scaled-badge font-bold text-gray-600">
+            答對 <span class="text-emerald-700">+2,500</span> ｜ 答錯 <span class="text-red-700">-1,000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 題目主卡片 -->
+      <div class="bg-white border-2 border-gray-300 rounded-3xl p-5 sm:p-8 shadow-sm">
+        <!-- 視覺插畫與線索卡 -->
+        <div class="flex flex-col md:flex-row items-center gap-6 mb-6">
+          <!-- 自訂高對比 SVG 插畫容器 -->
+          <div id="illustrationContainer" class="w-full md:w-64 h-52 sm:h-56 shrink-0 bg-gray-50 border-2 border-gray-200 rounded-2xl flex items-center justify-center p-4 overflow-hidden">
+            <!-- 由 JS 動態插入專屬 SVG -->
+          </div>
+
+          <!-- 題目文字與提示按鈕 -->
+          <div class="flex-1 w-full">
+            <div class="inline-block px-3 py-1 rounded-lg bg-gray-100 text-gray-700 font-bold text-sm sm:text-base mb-2">
+              請選出正確名稱（四選一）
+            </div>
+            <h2 id="questionText" class="scaled-heading font-black text-gray-900 mb-4">
+              題目載入中...
+            </h2>
+
+            <!-- 貼心提示按鈕（提供附近地點或相關事物線索） -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                id="hintBtn"
+                type="button"
+                onclick="showHint()"
+                class="elderly-btn px-5 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-black scaled-body border-2 border-amber-700 shadow-sm flex items-center gap-2"
+              >
+                <span class="text-2xl" aria-hidden="true">💡</span>
+                <span>貼心提示（附近線索）</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 提示內容顯示框（點擊提示按鈕後展開） -->
+        <div id="hintBox" class="hidden mb-6 p-5 rounded-2xl bg-amber-50 border-2 border-amber-400 text-gray-900 animate-fade-up">
+          <div class="flex items-start gap-3">
+            <span class="text-2xl shrink-0 mt-0.5" aria-hidden="true">📍</span>
+            <div>
+              <p class="font-black text-amber-950 scaled-badge mb-1">貼心提示（附近地點／相關聯想）：</p>
+              <p id="hintText" class="scaled-body font-bold text-gray-900"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四選一大型按鈕區 -->
+        <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4" role="group" aria-label="四個選擇答案">
+          <!-- 由 JS 動態生成 4 個大按鈕 -->
+        </div>
+
+        <!-- 作答結果回饋與下一題按鈕 -->
+        <div id="feedbackBox" class="hidden mt-6 p-5 sm:p-6 rounded-2xl border-2 animate-fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <p id="feedbackTitle" class="scaled-heading font-black"></p>
+              <p id="feedbackDetail" class="scaled-body text-gray-800 font-medium"></p>
+            </div>
+            <button
+              id="nextBtn"
+              type="button"
+              onclick="nextQuestion()"
+              class="elderly-btn shrink-0 px-7 py-4 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-black scaled-body border-2 border-blue-950 shadow-md"
+            >
+              下一題 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 結算畫面 ==================== -->
+    <section id="resultScreen" class="hidden bg-white border-2 border-gray-300 rounded-3xl p-6 sm:p-10 shadow-sm text-center animate-fade-up">
+      <div id="resultEmoji" class="text-6xl sm:text-7xl mb-4" aria-hidden="true">🎉</div>
+      <h2 id="resultHeading" class="scaled-title font-black text-gray-900 mb-2">恭喜完成全部挑戰！</h2>
+      <p id="resultSubtext" class="scaled-body text-gray-700 mb-6">您對香港地道美食與著名建築非常熟悉！</p>
+
+      <!-- 最終分數大卡片 -->
+      <div class="max-w-lg mx-auto bg-gray-50 border-2 border-gray-300 rounded-3xl p-6 mb-8">
+        <p class="scaled-badge font-bold text-gray-600 mb-1">您的最終總得分（滿分 25,000 分）</p>
+        <div class="flex items-baseline justify-center gap-2 my-2">
+          <span id="finalScoreDisplay" class="text-5xl sm:text-6xl font-black text-emerald-700 tabular-nums">25,000</span>
+          <span class="scaled-heading font-bold text-gray-700">分</span>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-200 flex justify-around text-center">
+          <div>
+            <p class="text-sm sm:text-base text-gray-600 font-bold">答對題數</p>
+            <p id="correctCountDisplay" class="scaled-heading font-black text-emerald-700">10 / 10 題</p>
+          </div>
+          <div>
+            <p class="text-sm sm:text-base text-gray-600 font-bold">稱號評級</p>
+            <p id="rankDisplay" class="scaled-heading font-black text-amber-700">老香港通</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 題目回顧列表 -->
+      <div class="text-left max-w-2xl mx-auto mb-8">
+        <h3 class="scaled-heading font-black text-gray-900 mb-3">📋 各題作答回顧：</h3>
+        <div id="reviewList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          <!-- 由 JS 動態填充 -->
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="restartGame()"
+        class="elderly-btn w-full sm:w-auto px-10 py-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black scaled-heading shadow-md border-2 border-emerald-900"
+      >
+        再玩一次 ↻
+      </button>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="w-full bg-white border-t border-gray-200 py-4 text-center text-gray-500 text-sm sm:text-base">
+    香港長者友善益智遊戲・繁體中文版
+  </footer>
+
+  <script>
+    /**
+     * 題庫資料（共 10 題，分為 3 個關卡）
+     * 每題皆包含：
+     * - level: 關卡名稱
+     * - category: 'food'（美食）或 'building'（建築地標）
+     * - question: 題目描述
+     * - options: 4 個繁體中文選項
+     * - answerIndex: 正確答案索引 (0-3)
+     * - hint: 「貼心提示」，提供附近地點、港鐵站、搭配食物或生活場景線索
+     * - fact: 答題後的知識補充
+     * - svg: 清晰高對比自訂向量圖示（免外部圖片載入失敗風險）
+     */
+    const QUESTIONS = [
+      // ================= 第一關：經典地道美食（第 1–4 題） =================
+      {
+        level: "第一關：經典地道美食",
+        category: "food",
+        question: "這種香港茶餐廳經典麵包，表面有香脆金黃的凹凸糖皮，熱騰騰夾一塊冰凍牛油最受歡迎，它是甚麼？",
+        options: ["菠蘿包", "雞尾包", "叉燒包", "腸仔包"],
+        answerIndex: 0,
+        hint: "在茶餐廳或冰室常見，通常就放在「蛋撻」旁邊的保溫櫃裡，配一杯熱奶茶或凍鴛鴦最對味！",
+        fact: "菠蘿包雖然名字有「菠蘿」，但其實不含菠蘿成分，而是因為烘焙後表面的金黃脆皮形似菠蘿而得名，夾入牛油後稱為「菠蘿油」。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="菠蘿包插畫">
+            <rect x="20" y="118" width="180" height="16" rx="8" fill="#E5E7EB"/>
+            <ellipse cx="110" cy="95" rx="74" ry="42" fill="#D97706"/>
+            <path d="M42 92 Q110 38 178 92 Z" fill="#F59E0B"/>
+            <!-- 格仔脆皮紋理 -->
+            <path d="M68 62 L95 92 M95 54 L125 92 M122 58 L150 90" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+            <path d="M150 62 L120 92 M122 54 L92 92 M95 58 L68 90" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+            <!-- 中間牛油片 -->
+            <rect x="52" y="88" width="116" height="12" rx="4" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/>
+          </svg>
+        `
+      },
+      {
+        level: "第一關：經典地道美食",
+        category: "food",
+        question: "這款飲品用多種紅茶葉拼配沖泡，再用細密白布袋反覆拉茶過濾，加入淡奶後香滑濃厚，它是甚麼？",
+        options: ["絲襪奶茶", "竹蔗茅根", "鹹檸七", "紅豆冰"],
+        answerIndex: 0,
+        hint: "在中環結志街大排檔或各區茶餐廳最出名，常與「西多士」或「沙嗲牛肉麵」一起點來做下午茶。",
+        fact: "絲襪奶茶並非真的用絲襪沖泡，而是因為重複拉茶的棉質濾茶袋被紅茶染成深啡色，外觀看起來像絲襪而得名。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="絲襪奶茶插畫">
+            <ellipse cx="105" cy="134" rx="68" ry="12" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/>
+            <!-- 杯耳 -->
+            <path d="M148 56 C176 56, 176 106, 148 106" fill="none" stroke="#1F2937" stroke-width="9" stroke-linecap="round"/>
+            <!-- 奶茶杯身 -->
+            <path d="M62 44 L148 44 L140 124 C139 130, 71 130, 70 124 Z" fill="#FFFFFF" stroke="#1F2937" stroke-width="4"/>
+            <!-- 奶茶液面 -->
+            <ellipse cx="105" cy="48" rx="41" ry="10" fill="#B45309"/>
+            <path d="M66 52 L144 52 L138 118 L72 118 Z" fill="#D97706" opacity="0.85"/>
+            <!-- 熱氣 -->
+            <path d="M88 30 Q82 20 90 12 M108 28 Q102 18 110 10 M126 30 Q120 20 128 12" fill="none" stroke="#6B7280" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        level: "第一關：經典地道美食",
+        category: "food",
+        question: "去酒樓「一盅兩件」飲茶時，這種用澄麵製成透明外皮、裡面包著鮮美大蝦的點心叫甚麼？",
+        options: ["蝦餃", "叉燒酥", "馬拉糕", "鳳爪"],
+        answerIndex: 0,
+        hint: "在酒樓點心紙上，它永遠排在最前面，而且經常和「蟹籽燒賣」擺在同一張點心推車上！",
+        fact: "傳統正宗的蝦餃讲究外皮晶瑩剔透、有十二至十三道摺紋，一口咬下鮮甜彈牙，是粵式點心的「四大天王」之首。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="蒸籠蝦餃插畫">
+            <!-- 竹蒸籠 -->
+            <rect x="36" y="96" width="148" height="36" rx="10" fill="#D97706" stroke="#92400E" stroke-width="3"/>
+            <line x1="36" y1="114" x2="184" y2="114" stroke="#92400E" stroke-width="3"/>
+            <!-- 兩粒蝦餃 -->
+            <path d="M56 96 C56 64, 106 64, 106 96 Z" fill="#FFF7ED" stroke="#FDBA74" stroke-width="3"/>
+            <path d="M68 86 Q81 74 94 86" fill="none" stroke="#FB7185" stroke-width="6" stroke-linecap="round"/>
+            <path d="M114 96 C114 64, 164 64, 164 96 Z" fill="#FFF7ED" stroke="#FDBA74" stroke-width="3"/>
+            <path d="M126 86 Q139 74 152 86" fill="none" stroke="#FB7185" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        level: "第一關：經典地道美食",
+        category: "food",
+        question: "這種香港街頭小食通常一串串在咖喱汁或沙嗲汁中煮得入味，彈牙爽口，很多學生和街坊放學下班都會買一串，它是甚麼？",
+        options: ["咖喱魚蛋", "煎釀三寶", "碗仔翅", "格仔餅"],
+        answerIndex: 0,
+        hint: "在旺角花園街、廟街或屋邨商場小食店，常常和「腸粉」、「燒賣」放在同一個熱氣騰騰的爐格裡賣。",
+        fact: "咖喱魚蛋自 1950 年代起在香港街頭普及，金黃彈牙的魚蛋配上香濃微辣的港式咖喱汁，是極具代表性的地道街頭小吃。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="咖喱魚蛋插畫">
+            <!-- 竹籤 -->
+            <line x1="35" y1="130" x2="185" y2="30" stroke="#92400E" stroke-width="6" stroke-linecap="round"/>
+            <!-- 三粒魚蛋 -->
+            <circle cx="82" cy="98" r="22" fill="#F59E0B" stroke="#B45309" stroke-width="3"/>
+            <circle cx="116" cy="76" r="22" fill="#FBBF24" stroke="#B45309" stroke-width="3"/>
+            <circle cx="150" cy="54" r="22" fill="#F59E0B" stroke="#B45309" stroke-width="3"/>
+            <!-- 光澤點 -->
+            <circle cx="75" cy="91" r="5" fill="#FEF3C7"/>
+            <circle cx="109" cy="69" r="5" fill="#FEF3C7"/>
+            <circle cx="143" cy="47" r="5" fill="#FEF3C7"/>
+          </svg>
+        `
+      },
+
+      // ================= 第二關：香港著名建築與地標（第 5–8 題） =================
+      {
+        level: "第二關：香港著名建築與地標",
+        category: "building",
+        question: "這座位於尖沙咀海旁的紅磚花崗岩建築，高 44 米，以前是九廣鐵路總站的遺跡，現在是法定古蹟，它是甚麼？",
+        options: ["前九廣鐵路鐘樓", "雷生春", "美利樓", "大館"],
+        answerIndex: 0,
+        hint: "它就在「尖沙咀天星碼頭」和「香港文化中心」旁邊，過年過節維港放煙花時，很多市民都會在它附近聚集。",
+        fact: "尖沙咀鐘樓建於 1915 年，由紅磚及花崗岩建成，見證了香港百年鐵路歷史，是維多利亞港海旁最著名的歷史地標之一。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="尖沙咀鐘樓插畫">
+            <rect x="30" y="136" width="160" height="10" rx="4" fill="#9CA3AF"/>
+            <!-- 塔身紅磚 -->
+            <rect x="82" y="48" width="56" height="88" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3"/>
+            <!-- 頂部圓頂 -->
+            <path d="M82 48 L110 18 L138 48 Z" fill="#F3F4F6" stroke="#374151" stroke-width="3"/>
+            <line x1="110" y1="8" x2="110" y2="18" stroke="#374151" stroke-width="3"/>
+            <!-- 時鐘面 -->
+            <circle cx="110" cy="68" r="15" fill="#FFFFFF" stroke="#1F2937" stroke-width="3"/>
+            <line x1="110" y1="68" x2="110" y2="58" stroke="#1F2937" stroke-width="2.5"/>
+            <line x1="110" y1="68" x2="118" y2="68" stroke="#1F2937" stroke-width="2.5"/>
+            <!-- 拱門 -->
+            <path d="M98 136 L98 112 A12 12 0 0 1 122 112 L122 136 Z" fill="#FDE68A"/>
+          </svg>
+        `
+      },
+      {
+        level: "第二關：香港著名建築與地標",
+        category: "building",
+        question: "這座位於中環的摩天大樓由著名建築師貝聿銘設計，外牆由玻璃幕牆與三角形幾何鋼架組成，節節高升，它是甚麼？",
+        options: ["中銀大廈", "國際金融中心（IFC）", "合和中心", "怡和大廈"],
+        answerIndex: 0,
+        hint: "它就在中環花園道附近，旁邊是「長江集團中心」和「香港公園」，坐山頂纜車總站就在它附近不遠處！",
+        fact: "中銀大廈於 1990 年落成，建築靈感源自竹子「節節高升」的寓意，其獨特的三角形幾何外型是香港天際線最具代表性的建築之一。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="中銀大廈插畫">
+            <rect x="40" y="140" width="140" height="8" rx="4" fill="#9CA3AF"/>
+            <!-- 大廈主體 -->
+            <polygon points="82,140 82,42 110,22 138,42 138,140" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="3"/>
+            <!-- 標誌性斜向三角形結構線 -->
+            <line x1="110" y1="22" x2="110" y2="140" stroke="#1E3A8A" stroke-width="2.5"/>
+            <line x1="82" y1="55" x2="138" y2="95" stroke="#1E3A8A" stroke-width="2.5"/>
+            <line x1="138" y1="55" x2="82" y2="95" stroke="#1E3A8A" stroke-width="2.5"/>
+            <line x1="82" y1="95" x2="138" y2="135" stroke="#1E3A8A" stroke-width="2.5"/>
+            <line x1="138" y1="95" x2="82" y2="135" stroke="#1E3A8A" stroke-width="2.5"/>
+            <!-- 雙天線 -->
+            <line x1="102" y1="28" x2="102" y2="8" stroke="#1E3A8A" stroke-width="2.5"/>
+            <line x1="118" y1="28" x2="118" y2="8" stroke="#1E3A8A" stroke-width="2.5"/>
+          </svg>
+        `
+      },
+      {
+        level: "第二關：香港著名建築與地標",
+        category: "building",
+        question: "這座位於太平山頂的碗狀特色建築，設有觀景台可以俯瞰維多利亞港兩岸景色，也是山頂纜車的終點站，它是甚麼？",
+        options: ["山頂凌霄閣", "海洋公園海洋摩天塔", "昂坪市集", "西九戲曲中心"],
+        answerIndex: 0,
+        hint: "乘搭歷史悠久的「山頂纜車」一直上到最高點，一出站便置身在這座建築物裡面，旁邊還有杜莎夫人蠟像館。",
+        fact: "山頂凌霄閣位於海拔 396 米的太平山爐峰峽，獨特的「碗形」設計讓遊人可以在摩天台 428 飽覽香港日夜全景。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="山頂凌霄閣插畫">
+            <!-- 山坡 -->
+            <path d="M20 144 Q110 112 200 144 Z" fill="#15803D"/>
+            <!-- 凌霄閣底座 -->
+            <rect x="76" y="88" width="68" height="42" fill="#E5E7EB" stroke="#374151" stroke-width="3"/>
+            <!-- 標誌性碗狀上蓋 -->
+            <polygon points="50,52 170,52 148,88 72,88" fill="#F3F4F6" stroke="#1F2937" stroke-width="3"/>
+            <line x1="56" y1="64" x2="164" y2="64" stroke="#2563EB" stroke-width="3"/>
+            <line x1="64" y1="76" x2="156" y2="76" stroke="#2563EB" stroke-width="3"/>
+          </svg>
+        `
+      },
+      {
+        level: "第二關：香港著名建築與地標",
+        category: "building",
+        question: "這座位於紅磡灣旁、外型像倒轉金字塔的室內大型場館，是香港舉辦大型演唱會及體育盛事的聖地，它是甚麼？",
+        options: ["香港體育館（紅館）", "伊利沙伯體育館", "香港大球場", "啟德郵輪碼頭"],
+        answerIndex: 0,
+        hint: "它就在港鐵「紅磡站」一出站旁邊，緊鄰海底隧道九龍入口，很多歌星都以在這裡開演唱會為榮！",
+        fact: "香港體育館（俗稱「紅館」）於 1983 年開幕，獨特的倒金字塔設計可容納超過一萬名觀眾，見證無數經典香港金曲演唱會。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="香港體育館紅館插畫">
+            <rect x="30" y="134" width="160" height="10" rx="4" fill="#9CA3AF"/>
+            <!-- 倒金字塔外型 -->
+            <polygon points="44,44 176,44 148,116 72,116" fill="#E5E7EB" stroke="#1F2937" stroke-width="3.5"/>
+            <rect x="68" y="116" width="84" height="18" fill="#4B5563"/>
+            <!-- 玻璃格線 -->
+            <line x1="55" y1="68" x2="165" y2="68" stroke="#6B7280" stroke-width="2.5"/>
+            <line x1="64" y1="92" x2="156" y2="92" stroke="#6B7280" stroke-width="2.5"/>
+            <line x1="110" y1="44" x2="110" y2="116" stroke="#6B7280" stroke-width="2.5"/>
+          </svg>
+        `
+      },
+
+      // ================= 第三關：進階綜合挑戰（第 9–10 題） =================
+      {
+        level: "第三關：進階綜合挑戰",
+        category: "food",
+        question: "這種港式餅點有著金黃鬆脆的牛油皮或酥皮，中間是香滑甜美的蛋漿，剛出爐時香氣撲鼻，它是甚麼？",
+        options: ["蛋撻", "老婆餅", "合桃酥", "光酥餅"],
+        answerIndex: 0,
+        hint: "在中環擺花街老字號餅店或各區麵包舖，每天新鮮出爐時常大排長龍，很多人買來配「絲襪奶茶」一起享用。",
+        fact: "港式蛋撻分為「牛油皮」和「酥皮」兩大派系，外脆內嫩、蛋香濃郁，2014 年更被列入香港非物質文化遺產清單。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="港式蛋撻插畫">
+            <!-- 撻皮外殼 -->
+            <polygon points="48,76 172,76 154,126 66,126" fill="#D97706" stroke="#92400E" stroke-width="3.5"/>
+            <!-- 摺紋 -->
+            <line x1="74" y1="76" x2="82" y2="126" stroke="#92400E" stroke-width="2.5"/>
+            <line x1="110" y1="76" x2="110" y2="126" stroke="#92400E" stroke-width="2.5"/>
+            <line x1="146" y1="76" x2="138" y2="126" stroke="#92400E" stroke-width="2.5"/>
+            <!-- 香滑蛋漿頂面 -->
+            <ellipse cx="110" cy="76" rx="62" ry="18" fill="#FACC15" stroke="#CA8A04" stroke-width="3"/>
+            <ellipse cx="96" cy="73" rx="18" ry="5" fill="#FEF9C3" opacity="0.8"/>
+          </svg>
+        `
+      },
+      {
+        level: "第三關：進階綜合挑戰",
+        category: "building",
+        question: "這座位於中環皇后大道中 1 號的著名銀行總部大樓，門前擺放著一對威武的銅獅子「史提芬」和「施迪」，它是甚麼？",
+        options: ["匯豐總行大廈", "渣打銀行大廈", "東亞銀行大廈", "恒生銀行總行"],
+        answerIndex: 0,
+        hint: "它正對著中環「皇后像廣場」和「立法會綜合大樓（舊最高法院）」，地下是全開放式廣場，星期日非常熱鬧。",
+        fact: "匯豐總行大廈由著名建築師諾曼·福斯特設計，採用獨特的鋼結構外露設計，門前的兩隻銅獅子更是香港人熟悉的吉祥象徵。",
+        svg: `
+          <svg viewBox="0 0 220 160" class="w-full h-full" aria-label="匯豐總行大廈插畫">
+            <rect x="35" y="138" width="150" height="8" rx="4" fill="#9CA3AF"/>
+            <!-- 鋼結構主樓 -->
+            <rect x="66" y="24" width="88" height="114" fill="#E5E7EB" stroke="#1F2937" stroke-width="3.5"/>
+            <!-- 外露桁架結構 -->
+            <line x1="66" y1="54" x2="154" y2="54" stroke="#1F2937" stroke-width="3"/>
+            <line x1="66" y1="84" x2="154" y2="84" stroke="#1F2937" stroke-width="3"/>
+            <line x1="66" y1="114" x2="154" y2="114" stroke="#1F2937" stroke-width="3"/>
+            <line x1="94" y1="24" x2="94" y2="138" stroke="#374151" stroke-width="3"/>
+            <line x1="126" y1="24" x2="126" y2="138" stroke="#374151" stroke-width="3"/>
+            <!-- 門前兩座銅獅象徵 -->
+            <rect x="52" y="122" width="14" height="16" rx="3" fill="#B45309"/>
+            <rect x="154" y="122" width="14" height="16" rx="3" fill="#B45309"/>
+          </svg>
+        `
+      }
+    ];
+
+    // 遊戲核心狀態
+    const POINTS_CORRECT = 2500;   // 答對加 2,500 分（10 題滿分 25,000 分）
+    const POINTS_WRONG = 1000;     // 答錯扣 1,000 分
+    const QUESTION_TIME_SEC = 600; // 每題 10 分鐘（600 秒）
+
+    let currentIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let timeRemaining = QUESTION_TIME_SEC;
+    let timerInterval = null;
+    let isAnswered = false;
+    let isLargeFont = false;
+    let answerHistory = [];
+
+    // 切換標準 / 特大字體
+    function toggleFontSize() {
+      isLargeFont = !isLargeFont;
+      document.body.classList.toggle('large-font', isLargeFont);
+      const label = document.getElementById('fontToggleLabel');
+      label.textContent = isLargeFont ? '字體：特大' : '字體：標準';
+    }
+
+    // 格式化數字（加上千分位逗號）
+    function formatNumber(num) {
+      return num.toLocaleString('zh-HK');
+    }
+
+    // 格式化秒數為 MM:SS
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // 開始遊戲
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      answerHistory = [];
+
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('quizScreen').classList.remove('hidden');
+
+      updateScoreUI();
+      loadQuestion();
+    }
+
+    // 重新開始
+    function restartGame() {
+      startGame();
+    }
+
+    // 更新頂部分數顯示
+    function updateScoreUI() {
+      document.getElementById('scoreDisplay').textContent = formatNumber(score);
+    }
+
+    // 啟動每題 10 分鐘計時器
+    function startQuestionTimer() {
+      clearInterval(timerInterval);
+      timeRemaining = QUESTION_TIME_SEC;
+      const timerDisplay = document.getElementById('timerDisplay');
+      const timerBox = document.getElementById('timerBox');
+
+      timerDisplay.textContent = formatTime(timeRemaining);
+      timerBox.classList.remove('border-red-500', 'bg-red-50');
+      timerBox.classList.add('border-gray-300', 'bg-gray-50');
+
+      timerInterval = setInterval(() => {
+        if (isAnswered) {
+          clearInterval(timerInterval);
+          return;
+        }
+        timeRemaining--;
+        timerDisplay.textContent = formatTime(Math.max(0, timeRemaining));
+
+        // 最後 1 分鐘溫和提醒變色
+        if (timeRemaining <= 60) {
+          timerBox.classList.remove('border-gray-300', 'bg-gray-50');
+          timerBox.classList.add('border-red-500', 'bg-red-50');
+        }
+
+        // 10 分鐘時間到處理
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    // 載入當前題目
+    function loadQuestion() {
+      isAnswered = false;
+      const q = QUESTIONS[currentIndex];
+
+      // 更新關卡與進度徽章
+      document.getElementById('levelBadge').textContent = q.level;
+      document.getElementById('progressBadge').textContent = `第 ${currentIndex + 1} / ${QUESTIONS.length} 題`;
+
+      // 更新題目與插畫
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('illustrationContainer').innerHTML = q.svg;
+
+      // 重設提示框與按鈕
+      const hintBox = document.getElementById('hintBox');
+      const hintBtn = document.getElementById('hintBtn');
+      hintBox.classList.add('hidden');
+      document.getElementById('hintText').textContent = q.hint;
+      hintBtn.disabled = false;
+      hintBtn.classList.remove('opacity-60');
+
+      // 隱藏回饋區
+      const feedbackBox = document.getElementById('feedbackBox');
+      feedbackBox.classList.add('hidden');
+
+      // 渲染四個大型選項按鈕
+      const optionsGrid = document.getElementById('optionsGrid');
+      optionsGrid.innerHTML = '';
+      const optionLabels = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'elderly-btn w-full text-left p-5 sm:p-6 rounded-2xl bg-white hover:bg-blue-50 border-2 border-gray-800 hover:border-blue-700 text-gray-900 font-black scaled-option shadow-sm flex items-center gap-4';
+        btn.innerHTML = `
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gray-900 text-white font-black text-xl shrink-0">${optionLabels[idx]}</span>
+          <span>${optText}</span>
+        `;
+        btn.onclick = () => selectAnswer(idx);
+        optionsGrid.appendChild(btn);
+      });
+
+      // 啟動 10 分鐘倒數
+      startQuestionTimer();
+    }
+
+    // 點擊「貼心提示」按鈕
+    function showHint() {
+      const hintBox = document.getElementById('hintBox');
+      hintBox.classList.remove('hidden');
+      // 平滑捲動確保長者看到提示
+      hintBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 處理玩家選擇答案
+    function selectAnswer(selectedIdx) {
+      if (isAnswered) return;
+      isAnswered = true;
+      clearInterval(timerInterval);
+
+      const q = QUESTIONS[currentIndex];
+      const isCorrect = selectedIdx === q.answerIndex;
+      const optionButtons = document.querySelectorAll('#optionsGrid button');
+
+      // 鎖定所有按鈕並標示正確與錯誤樣式
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-blue-50', 'hover:border-blue-700');
+
+        if (idx === q.answerIndex) {
+          btn.classList.remove('bg-white', 'border-gray-800');
+          btn.classList.add('bg-emerald-100', 'border-emerald-700', 'text-emerald-950');
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.remove('bg-white', 'border-gray-800');
+          btn.classList.add('bg-red-100', 'border-red-700', 'text-red-950');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      // 計分邏輯：答對 +2,500，答錯 -1,000（最低 0 分）
+      let deltaText = '';
+      if (isCorrect) {
+        score += POINTS_CORRECT;
+        correctCount++;
+        deltaText = `+${formatNumber(POINTS_CORRECT)} 分`;
+      } else {
+        const deducted = Math.min(score, POINTS_WRONG);
+        score = Math.max(0, score - POINTS_WRONG);
+        deltaText = deducted > 0 ? `-${formatNumber(deducted)} 分` : '0 分（已是最低分）';
+      }
+      updateScoreUI();
+
+      // 記錄作答歷史
+      answerHistory.push({
+        questionNum: currentIndex + 1,
+        correctAnswer: q.options[q.answerIndex],
+        userAnswer: q.options[selectedIdx],
+        isCorrect: isCorrect
+      });
+
+      // 顯示友善回饋框
+      showFeedback(isCorrect, deltaText, q);
+    }
+
+    // 10 分鐘超時處理
+    function handleTimeout() {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const q = QUESTIONS[currentIndex];
+      const optionButtons = document.querySelectorAll('#optionsGrid button');
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answerIndex) {
+          btn.classList.remove('bg-white', 'border-gray-800');
+          btn.classList.add('bg-emerald-100', 'border-emerald-700', 'text-emerald-950');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      const deducted = Math.min(score, POINTS_WRONG);
+      score = Math.max(0, score - POINTS_WRONG);
+      updateScoreUI();
+
+      answerHistory.push({
+        questionNum: currentIndex + 1,
+        correctAnswer: q.options[q.answerIndex],
+        userAnswer: '時間到未作答',
+        isCorrect: false
+      });
+
+      const feedbackBox = document.getElementById('feedbackBox');
+      const feedbackTitle = document.getElementById('feedbackTitle');
+      const feedbackDetail = document.getElementById('feedbackDetail');
+      const nextBtn = document.getElementById('nextBtn');
+
+      feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-2 bg-red-50 border-red-400 animate-fade-up';
+      feedbackTitle.className = 'scaled-heading font-black text-red-800';
+      feedbackTitle.textContent = `⏰ 10 分鐘時間已到（${deducted > 0 ? '-' + formatNumber(deducted) + ' 分' : '0 分'}）`;
+      feedbackDetail.textContent = `正確答案是「${q.options[q.answerIndex]}」。${q.fact}`;
+
+      nextBtn.textContent = currentIndex === QUESTIONS.length - 1 ? '查看總成績 🏆' : '下一題 ➔';
+      feedbackBox.classList.remove('hidden');
+    }
+
+    // 顯示作答後的回饋卡片
+    function showFeedback(isCorrect, deltaText, q) {
+      const feedbackBox = document.getElementById('feedbackBox');
+      const feedbackTitle = document.getElementById('feedbackTitle');
+      const feedbackDetail = document.getElementById('feedbackDetail');
+      const nextBtn = document.getElementById('nextBtn');
+
+      if (isCorrect) {
+        feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-2 bg-emerald-50 border-emerald-500 animate-fade-up';
+        feedbackTitle.className = 'scaled-heading font-black text-emerald-800';
+        feedbackTitle.textContent = `✅ 答對了！真厲害！（${deltaText}）`;
+      } else {
+        feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-2 bg-red-50 border-red-400 animate-fade-up';
+        feedbackTitle.className = 'scaled-heading font-black text-red-800';
+        feedbackTitle.textContent = `❌ 差一點點！正確答案是「${q.options[q.answerIndex]}」（${deltaText}）`;
+      }
+
+      feedbackDetail.textContent = q.fact;
+      nextBtn.textContent = currentIndex === QUESTIONS.length - 1 ? '查看總成績 🏆' : '下一題 ➔';
+      feedbackBox.classList.remove('hidden');
+      feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 前往下一題或結算畫面
+    function nextQuestion() {
+      if (currentIndex < QUESTIONS.length - 1) {
+        currentIndex++;
+        loadQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResults();
+      }
+    }
+
+    // 顯示最終結算成績
+    function showResults() {
+      clearInterval(timerInterval);
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      document.getElementById('finalScoreDisplay').textContent = formatNumber(score);
+      document.getElementById('correctCountDisplay').textContent = `${correctCount} / ${QUESTIONS.length} 題`;
+
+      // 根據得分給予鼓勵評語與稱號
+      const resultEmoji = document.getElementById('resultEmoji');
+      const resultHeading = document.getElementById('resultHeading');
+      const resultSubtext = document.getElementById('resultSubtext');
+      const rankDisplay = document.getElementById('rankDisplay');
+
+      if (score === 25000) {
+        resultEmoji.textContent = '👑';
+        resultHeading.textContent = '太棒了！獲得 25,000 分滿分！';
+        resultSubtext.textContent = '題題精準無誤，您是名副其實的「香港通達人」！';
+        rankDisplay.textContent = '滿分香港通';
+      } else if (score >= 17500) {
+        resultEmoji.textContent = '🎉';
+        resultHeading.textContent = '表現非常出色！';
+        resultSubtext.textContent = '您對香港地道美食與著名建築瞭如指掌，繼續保持活力！';
+        rankDisplay.textContent = '老香港專家';
+      } else {
+        resultEmoji.textContent = '👏';
+        resultHeading.textContent = '完成挑戰，精神可嘉！';
+        resultSubtext.textContent = '多動動腦筋最健康，歡迎再挑戰一次衝擊 25,000 滿分！';
+        rankDisplay.textContent = '精靈街坊';
+      }
+
+      // 生成各題回顧列表
+      const reviewList = document.getElementById('reviewList');
+      reviewList.innerHTML = answerHistory.map(item => `
+        <div class="p-3.5 rounded-xl border ${item.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'} flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold text-gray-900 scaled-badge">
+            第 ${item.questionNum} 題：${item.correctAnswer}
+          </div>
+          <div class="font-extrabold scaled-badge ${item.isCorrect ? 'text-emerald-700' : 'text-red-700'}">
+            ${item.isCorrect ? '✔ 答對 (+2,500)' : `✘ 您的選擇：${item.userAnswer}`}
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

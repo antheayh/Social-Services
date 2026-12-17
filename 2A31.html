@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>陽光花園配對樂 — 輕鬆益智記憶遊戲</title>
+    <!-- Load Tailwind CSS for responsive layout utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load legible, high-clarity Google Fonts including Traditional Chinese -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom CSS Variables for High-Contrast, Warm & Soothing Elderly-Friendly Palette */
+        :root {
+            --bg-linen: #F7F3EB;
+            --bg-card-front: #FFFFFF;
+            --bg-card-back: #265344;
+            --bg-card-back-hover: #1E4337;
+            --accent-gold: #D99B26;
+            --accent-gold-light: #FEF3C7;
+            --accent-green: #2E6F40;
+            --accent-green-hover: #235631;
+            --matched-bg: #ECFDF5;
+            --matched-border: #10B981;
+            --text-primary: #1A2421;
+            --text-secondary: #43524D;
+            --border-strong: #2C3E38;
+            --font-scale: 1;
+        }
+
+        /* Large Text Mode Toggle */
+        body.large-text-mode {
+            --font-scale: 1.18;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', 'Atkinson Hyperlegible', sans-serif;
+            background-color: var(--bg-linen);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-size: calc(18px * var(--font-scale));
+            line-height: 1.5;
+            transition: font-size 0.2s ease;
+        }
+
+        h1, h2, h3, .serif-heading {
+            font-family: 'Noto Serif TC', 'Fraunces', Georgia, serif;
+        }
+
+        /* Tactile, Accessible 3D-Style Buttons */
+        .senior-btn {
+            font-weight: 700;
+            border-radius: 16px;
+            border: 3px solid var(--border-strong);
+            box-shadow: 0 4px 0 var(--border-strong);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+            cursor: pointer;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .senior-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 var(--border-strong);
+        }
+
+        .senior-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--border-strong);
+        }
+
+        .senior-btn:focus-visible {
+            outline: 4px solid #D97706;
+            outline-offset: 3px;
+        }
+
+        .senior-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* Difficulty Pill Active State */
+        .diff-btn.active {
+            background-color: var(--bg-card-back);
+            color: #FFFFFF;
+            border-color: #142E25;
+            box-shadow: 0 4px 0 #142E25;
+        }
+
+        /* Card Flip Container & Animation */
+        .card-scene {
+            perspective: 1000px;
+            width: 100%;
+            aspect-ratio: 4 / 4.3;
+            min-height: 135px;
+        }
+
+        .memory-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            border-radius: 20px;
+            border: none;
+            background: transparent;
+            padding: 0;
+        }
+
+        .memory-card:focus-visible {
+            outline: 4px solid #D97706;
+            outline-offset: 4px;
+            border-radius: 20px;
+        }
+
+        .memory-card.is-flipped,
+        .memory-card.is-matched {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.65rem;
+            box-shadow: 0 6px 14px rgba(26, 36, 33, 0.12);
+        }
+
+        /* Back of the Card (Botanical Leaf Pattern) */
+        .card-back {
+            background-color: var(--bg-card-back);
+            border: 4px solid #18362C;
+            color: #FDF8EE;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .memory-card:hover:not(.is-flipped):not(.is-matched) .card-back {
+            background-color: var(--bg-card-back-hover);
+            border-color: var(--accent-gold);
+        }
+
+        /* Front of the Card (High Contrast Picture + Clear Label) */
+        .card-front {
+            background-color: var(--bg-card-front);
+            border: 4px solid var(--border-strong);
+            transform: rotateY(180deg);
+            justify-content: space-between;
+        }
+
+        .memory-card.is-matched .card-front {
+            background-color: var(--matched-bg);
+            border-color: var(--matched-border);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+        }
+
+        /* Gentle Pulse for Hint Highlight */
+        @keyframes gentleHintPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(217, 155, 38, 0.7);
+            }
+            50% {
+                transform: scale(1.04);
+                box-shadow: 0 0 0 12px rgba(217, 155, 38, 0);
+            }
+        }
+
+        .hint-highlight .card-back {
+            border-color: #FBBF24 !important;
+            background-color: #3B7A64 !important;
+            animation: gentleHintPulse 1.2s infinite ease-in-out;
+        }
+
+        /* Gentle Floating Petals for Celebration */
+        @keyframes floatDown {
+            0% {
+                transform: translateY(-20px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(320px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .petal {
+            position: absolute;
+            top: -10px;
+            pointer-events: none;
+            animation: floatDown 3.5s ease-in forwards;
+        }
+
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background-color: rgba(20, 30, 27, 0.72);
+            backdrop-filter: blur(3px);
+        }
+    </style>
+</head>
+<body class="selection:bg-amber-200">
+
+    <!-- Top Accessible Header Bar -->
+    <header class="w-full bg-white border-b-4 border-[#2C3E38] shadow-sm px-4 py-3 sm:px-6">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Game Brand & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-100 border-3 border-[#2C3E38] flex items-center justify-center shrink-0" aria-hidden="true">
+                    <!-- Sun Icon SVG -->
+                    <svg class="w-9 h-9 text-amber-500" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="32" r="14" fill="#F59E0B" stroke="#78350F" stroke-width="3"/>
+                        <path d="M32 6V12M32 52V58M6 32H12M52 32H58M13.6 13.6L17.9 17.9M46.1 46.1L50.4 50.4M50.4 13.6L46.1 17.9M17.9 46.1L13.6 50.4" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-[#1A2421] leading-tight">陽光花園配對樂</h1>
+                    <p class="text-sm sm:text-base text-[#43524D] font-medium">輕鬆尋找相同的花園圖案，不限時間</p>
+                </div>
+            </div>
+
+            <!-- Accessibility & Help Controls -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <button id="soundToggleBtn" type="button" class="senior-btn bg-[#FDF8EE] hover:bg-amber-50 text-[#1A2421] px-3.5 py-2.5 text-base sm:text-lg" aria-pressed="true" title="開啟或關閉音效">
+                    <span id="soundIcon" aria-hidden="true">🔊</span>
+                    <span id="soundLabel">音效：開</span>
+                </button>
+
+                <button id="textSizeBtn" type="button" class="senior-btn bg-[#FDF8EE] hover:bg-amber-50 text-[#1A2421] px-3.5 py-2.5 text-base sm:text-lg" aria-pressed="false" title="放大文字">
+                    <span aria-hidden="true" class="font-bold">字+</span>
+                    <span id="textSizeLabel">放大字體</span>
+                </button>
+
+                <button id="helpBtn" type="button" class="senior-btn bg-amber-100 hover:bg-amber-200 text-[#1A2421] px-3.5 py-2.5 text-base sm:text-lg" title="閱讀簡單遊戲說明">
+                    <span aria-hidden="true">❓</span>
+                    <span>遊戲說明</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-5 sm:px-6 flex flex-col gap-5">
+
+        <!-- Garden Size / Difficulty & Status Bar -->
+        <section aria-label="遊戲設定與進度" class="bg-white rounded-3xl border-3 border-[#2C3E38] p-4 sm:p-5 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+            <!-- Difficulty Buttons -->
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3" role="group" aria-label="選擇花園大小">
+                <button type="button" data-pairs="3" class="senior-btn diff-btn active px-4 py-2.5 text-base sm:text-lg bg-[#FDF8EE]">
+                    <span aria-hidden="true">🌱</span> 簡單（6 張牌）
+                </button>
+                <button type="button" data-pairs="6" class="senior-btn diff-btn px-4 py-2.5 text-base sm:text-lg bg-[#FDF8EE]">
+                    <span aria-hidden="true">🌿</span> 中等（12 張牌）
+                </button>
+                <button type="button" data-pairs="8" class="senior-btn diff-btn px-4 py-2.5 text-base sm:text-lg bg-[#FDF8EE]">
+                    <span aria-hidden="true">🌻</span> 完整（16 張牌）
+                </button>
+            </div>
+
+            <!-- Gentle Progress Counters (No stressful timer!) -->
+            <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-center">
+                <div class="bg-[#F7F3EB] border-2 border-[#2C3E38] rounded-2xl px-4 py-2 min-w-[125px]">
+                    <div class="text-xs sm:text-sm tracking-wider font-bold text-[#43524D]">已配對組數</div>
+                    <div id="pairsCounter" class="text-xl sm:text-2xl font-bold text-[#265344]" aria-live="polite">0 / 3 組</div>
+                </div>
+                <div class="bg-[#F7F3EB] border-2 border-[#2C3E38] rounded-2xl px-4 py-2 min-w-[125px]">
+                    <div class="text-xs sm:text-sm tracking-wider font-bold text-[#43524D]">完成花園數</div>
+                    <div id="gardensWonCounter" class="text-xl sm:text-2xl font-bold text-amber-700">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Friendly Live Announcement Banner -->
+        <div id="statusBanner" role="status" aria-live="polite" class="bg-amber-50 border-3 border-amber-600/60 rounded-2xl px-4 py-3 text-center font-bold text-lg sm:text-xl text-[#1A2421] shadow-sm">
+            請點擊任意一張綠色卡片，翻開花園圖案！
+        </div>
+
+        <!-- Game Board Grid (Cards) -->
+        <section aria-label="記憶卡片區" class="w-full flex-1 flex items-center justify-center my-1">
+            <div id="cardGrid" class="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5 max-w-4xl mx-auto">
+                <!-- Cards are dynamically rendered here -->
+            </div>
+        </section>
+
+        <!-- Bottom Action Buttons (Placed outside the game board with generous touch targets) -->
+        <section aria-label="遊戲操作按鈕" class="w-full py-2 flex flex-wrap items-center justify-center gap-4">
+            <button id="hintBtn" type="button" class="senior-btn bg-amber-300 hover:bg-amber-400 text-[#1A2421] px-6 py-3.5 text-lg sm:text-xl">
+                <span aria-hidden="true">💡</span>
+                <span>貼心提示</span>
+            </button>
+
+            <button id="peekBtn" type="button" class="senior-btn bg-sky-100 hover:bg-sky-200 text-[#1A2421] px-6 py-3.5 text-lg sm:text-xl">
+                <span aria-hidden="true">👀</span>
+                <span>偷看卡片</span>
+            </button>
+
+            <button id="newGameBtn" type="button" class="senior-btn bg-[#2E6F40] hover:bg-[#235631] text-white px-6 py-3.5 text-lg sm:text-xl">
+                <span aria-hidden="true">🔄</span>
+                <span>重新開始</span>
+            </button>
+        </section>
+    </main>
+
+    <!-- How to Play Modal (Large Print, Easy Dismiss) -->
+    <div id="helpModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+        <div class="bg-white border-4 border-[#2C3E38] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative">
+            <h2 id="helpModalTitle" class="text-2xl sm:text-3xl font-bold text-[#1A2421] mb-4 flex items-center gap-2">
+                <span aria-hidden="true">🌻</span> 遊戲說明
+            </h2>
+            <ul class="space-y-4 text-lg sm:text-xl text-[#1A2421] mb-6 list-none pl-0">
+                <li class="flex items-start gap-3">
+                    <span class="bg-amber-200 border-2 border-[#2C3E38] rounded-full w-8 h-8 flex items-center justify-center font-bold shrink-0 mt-0.5">1</span>
+                    <span><strong>點擊任意一張綠色卡片</strong>，將它翻開並查看裡面的花園圖案與名稱。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="bg-amber-200 border-2 border-[#2C3E38] rounded-full w-8 h-8 flex items-center justify-center font-bold shrink-0 mt-0.5">2</span>
+                    <span><strong>再點擊第二張卡片</strong>，試著找出與第一張一模一樣的圖案。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="bg-amber-200 border-2 border-[#2C3E38] rounded-full w-8 h-8 flex items-center justify-center font-bold shrink-0 mt-0.5">3</span>
+                    <span><strong>請慢慢來，放鬆心情！</strong>這裡沒有計時器或時間限制。隨時都可以點擊<strong>「貼心提示」</strong>或<strong>「偷看卡片」</strong>來幫忙。</span>
+                </li>
+            </ul>
+            <div class="flex justify-center">
+                <button id="closeHelpBtn" type="button" class="senior-btn bg-[#2E6F40] hover:bg-[#235631] text-white px-8 py-3.5 text-xl w-full sm:w-auto">
+                    知道了，開始遊戲！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Garden Complete Celebration Modal -->
+    <div id="winModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+        <div id="winCard" class="bg-white border-4 border-[#2C3E38] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden">
+            <div id="petalContainer" class="absolute inset-0 pointer-events-none"></div>
+            <div class="text-6xl mb-3" aria-hidden="true">💐</div>
+            <h2 id="winModalTitle" class="text-3xl sm:text-4xl font-bold text-[#265344] mb-3">太棒了！</h2>
+            <p id="winMessage" class="text-lg sm:text-xl text-[#1A2421] mb-6">
+                您成功找出了所有配對的花園圖案，花園已經百花齊放啦！
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="playAgainBtn" type="button" class="senior-btn bg-[#2E6F40] hover:bg-[#235631] text-white px-7 py-4 text-xl">
+                    <span aria-hidden="true">🌱</span> 再玩一局
+                </button>
+                <button id="closeWinBtn" type="button" class="senior-btn bg-[#FDF8EE] hover:bg-amber-50 text-[#1A2421] px-6 py-4 text-xl">
+                    欣賞卡片
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SUNNY GARDEN MATCH — Self-Contained Accessible Memory Game
+         * Designed with high-contrast visuals, dual coding (SVG + Word),
+         * generous timing, and gentle synthesized audio.
+         */
+
+        // 1. High-Clarity Custom SVG Botanical & Cozy Items
+        const GARDEN_ITEMS = [
+            {
+                id: 'sunflower',
+                label: '向日葵',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <rect x="46" y="55" width="8" height="38" rx="4" fill="#2E7D32"/>
+                    <ellipse cx="36" cy="74" rx="12" ry="6" transform="rotate(-25 36 74)" fill="#43A047"/>
+                    <ellipse cx="64" cy="70" rx="12" ry="6" transform="rotate(25 64 70)" fill="#43A047"/>
+                    <g fill="#FBBF24" stroke="#B45309" stroke-width="2">
+                        <ellipse cx="50" cy="16" rx="7" ry="14"/>
+                        <ellipse cx="50" cy="60" rx="7" ry="14"/>
+                        <ellipse cx="28" cy="38" rx="14" ry="7"/>
+                        <ellipse cx="72" cy="38" rx="14" ry="7"/>
+                        <ellipse cx="34" cy="22" rx="7" ry="14" transform="rotate(-45 34 22)"/>
+                        <ellipse cx="66" cy="54" rx="7" ry="14" transform="rotate(-45 66 54)"/>
+                        <ellipse cx="66" cy="22" rx="7" ry="14" transform="rotate(45 66 22)"/>
+                        <ellipse cx="34" cy="54" rx="7" ry="14" transform="rotate(45 34 54)"/>
+                    </g>
+                    <circle cx="50" cy="38" r="14" fill="#5D4037" stroke="#3E2723" stroke-width="2.5"/>
+                    <circle cx="46" cy="34" r="2" fill="#D7CCC8"/>
+                    <circle cx="54" cy="35" r="2" fill="#D7CCC8"/>
+                    <circle cx="50" cy="42" r="2" fill="#D7CCC8"/>
+                </svg>`
+            },
+            {
+                id: 'teapot',
+                label: '茶壺',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M25 52 C12 52, 12 36, 26 40" fill="none" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M72 48 C84 42, 86 30, 88 26" fill="none" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round"/>
+                    <ellipse cx="50" cy="58" rx="26" ry="22" fill="#3B82F6" stroke="#1E3A8A" stroke-width="3"/>
+                    <path d="M32 38 Q50 30 68 38" fill="#60A5FA" stroke="#1E3A8A" stroke-width="3"/>
+                    <circle cx="50" cy="30" r="5" fill="#FBBF24" stroke="#1E3A8A" stroke-width="2.5"/>
+                    <path d="M26 58 Q50 66 74 58" fill="none" stroke="#DBEAFE" stroke-width="3.5" stroke-linecap="round"/>
+                    <rect x="34" y="78" width="32" height="6" rx="3" fill="#1E3A8A"/>
+                </svg>`
+            },
+            {
+                id: 'bluebird',
+                label: '藍知更鳥',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M44 74 L44 88 M38 88 L50 88 M58 74 L58 88 M52 88 L64 88" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M16 54 L34 48 L30 62 Z" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="2.5"/>
+                    <path d="M28 52 C28 32, 54 22, 68 36 C78 46, 74 72, 50 74 C34 75, 28 64, 28 52 Z" fill="#2563EB" stroke="#1E3A8A" stroke-width="3"/>
+                    <path d="M46 52 C56 48, 70 52, 66 66 C60 74, 44 72, 42 62 Z" fill="#F97316"/>
+                    <path d="M72 38 L86 42 L72 47 Z" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+                    <circle cx="63" cy="38" r="4" fill="#FFFFFF"/>
+                    <circle cx="64" cy="38" r="2.2" fill="#111827"/>
+                    <path d="M36 48 Q50 42 56 54 Q44 58 36 48 Z" fill="#60A5FA" stroke="#1E3A8A" stroke-width="2"/>
+                </svg>`
+            },
+            {
+                id: 'apple',
+                label: '紅蘋果',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M50 32 Q52 16 60 14" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M51 24 Q68 14 74 26 Q62 32 51 24 Z" fill="#2E7D32" stroke="#1B5E20" stroke-width="2"/>
+                    <path d="M50 34 C34 26, 18 38, 22 60 C25 78, 38 86, 50 82 C62 86, 75 78, 78 60 C82 38, 66 26, 50 34 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="3"/>
+                    <path d="M32 42 Q28 54 33 64" fill="none" stroke="#FCA5A5" stroke-width="4" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'butterfly',
+                label: '蝴蝶',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M46 28 Q38 14 30 16 M54 28 Q62 14 70 16" fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M48 44 C26 20, 10 32, 18 52 C22 60, 38 56, 48 52 Z" fill="#F97316" stroke="#1F2937" stroke-width="3"/>
+                    <path d="M52 44 C74 20, 90 32, 82 52 C78 60, 62 56, 52 52 Z" fill="#F97316" stroke="#1F2937" stroke-width="3"/>
+                    <path d="M48 54 C30 54, 18 72, 30 82 C40 88, 48 72, 48 60 Z" fill="#FB923C" stroke="#1F2937" stroke-width="3"/>
+                    <path d="M52 54 C70 54, 82 72, 70 82 C60 88, 52 72, 52 60 Z" fill="#FB923C" stroke="#1F2937" stroke-width="3"/>
+                    <circle cx="28" cy="40" r="4" fill="#FEF3C7"/>
+                    <circle cx="72" cy="40" r="4" fill="#FEF3C7"/>
+                    <rect x="46" y="26" width="8" height="52" rx="4" fill="#1F2937"/>
+                </svg>`
+            },
+            {
+                id: 'acorn',
+                label: '橡果',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M50 22 L50 12" stroke="#4E342E" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M28 44 C28 68, 40 82, 50 88 C60 82, 72 68, 72 44 Z" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+                    <path d="M22 42 C22 24, 78 24, 78 42 C78 48, 22 48, 22 42 Z" fill="#6D4C41" stroke="#3E2723" stroke-width="3"/>
+                    <path d="M32 34 L68 34 M38 28 L62 28" stroke="#3E2723" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M36 52 Q36 66 44 74" fill="none" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'honeybee',
+                label: '小蜜蜂',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <ellipse cx="38" cy="30" rx="14" ry="18" transform="rotate(-25 38 30)" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+                    <ellipse cx="62" cy="30" rx="14" ry="18" transform="rotate(25 62 30)" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="56" rx="28" ry="20" fill="#FACC15" stroke="#1F2937" stroke-width="3"/>
+                    <path d="M38 38 V74 M50 36 V76 M62 38 V74" stroke="#1F2937" stroke-width="6"/>
+                    <circle cx="76" cy="52" r="10" fill="#1F2937"/>
+                    <circle cx="79" cy="49" r="2.5" fill="#FFFFFF"/>
+                    <path d="M80 43 L88 34 M74 42 L78 32" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'strawberry',
+                label: '草莓',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+                    <path d="M24 36 C24 22, 76 22, 76 36 C76 62, 58 84, 50 88 C42 84, 24 62, 24 36 Z" fill="#E11D48" stroke="#881337" stroke-width="3"/>
+                    <path d="M30 32 L40 20 L50 30 L60 20 L70 32 L50 38 Z" fill="#16A34A" stroke="#14532D" stroke-width="2.5" stroke-linejoin="round"/>
+                    <g fill="#FDE047">
+                        <circle cx="38" cy="46" r="2.5"/>
+                        <circle cx="50" cy="48" r="2.5"/>
+                        <circle cx="62" cy="46" r="2.5"/>
+                        <circle cx="43" cy="60" r="2.5"/>
+                        <circle cx="57" cy="60" r="2.5"/>
+                        <circle cx="50" cy="72" r="2.5"/>
+                    </g>
+                </svg>`
+            }
+        ];
+
+        // 2. Game State
+        const state = {
+            pairCount: 3, // Default: Easy (6 cards)
+            cards: [],
+            flippedIndices: [],
+            matchedPairs: 0,
+            gardensWon: 0,
+            soundEnabled: true,
+            largeText: false,
+            mismatchTimeout: null,
+            peekTimeout: null,
+            isPeeking: false
+        };
+
+        // Load saved progress safely
+        try {
+            const savedWins = localStorage.getItem('sunny_garden_wins');
+            if (savedWins) state.gardensWon = parseInt(savedWins, 10) || 0;
+        } catch (e) {
+            // Ignore storage restrictions
+        }
+
+        // 3. Gentle Web Audio API Synthesizer (Warm Marimba / Harp Chimes)
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration = 0.25, type = 'sine', delay = 0, volume = 0.16) {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+
+                // Soft attack and warm decay
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            } catch (err) {
+                // Fail silently if audio is blocked
+            }
+        }
+
+        function playFlipSound() {
+            playTone(392.00, 0.14, 'triangle', 0, 0.14); // Soft G4 tap
+        }
+
+        function playMatchSound() {
+            // Warm major triad chime (C5 - E5 - G5)
+            playTone(523.25, 0.35, 'sine', 0, 0.16);
+            playTone(659.25, 0.35, 'sine', 0.1, 0.16);
+            playTone(783.99, 0.55, 'sine', 0.2, 0.18);
+        }
+
+        function playGentleMismatchSound() {
+            // Soft low wood-like note (never harsh)
+            playTone(261.63, 0.25, 'sine', 0.05, 0.10);
+        }
+
+        function playWinFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, idx) => {
+                playTone(n, 0.5, 'sine', idx * 0.13, 0.18);
+            });
+        }
+
+        // 4. DOM Elements
+        const cardGrid = document.getElementById('cardGrid');
+        const pairsCounter = document.getElementById('pairsCounter');
+        const gardensWonCounter = document.getElementById('gardensWonCounter');
+        const statusBanner = document.getElementById('statusBanner');
+        const diffButtons = document.querySelectorAll('.diff-btn');
+
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+
+        const textSizeBtn = document.getElementById('textSizeBtn');
+        const textSizeLabel = document.getElementById('textSizeLabel');
+
+        const hintBtn = document.getElementById('hintBtn');
+        const peekBtn = document.getElementById('peekBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+
+        const helpBtn = document.getElementById('helpBtn');
+        const helpModal = document.getElementById('helpModal');
+        const closeHelpBtn = document.getElementById('closeHelpBtn');
+
+        const winModal = document.getElementById('winModal');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const closeWinBtn = document.getElementById('closeWinBtn');
+        const petalContainer = document.getElementById('petalContainer');
+
+        // 5. Helper Functions
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function updateBanner(message, tone = 'neutral') {
+            statusBanner.textContent = message;
+            statusBanner.className = 'border-3 rounded-2xl px-4 py-3 text-center font-bold text-lg sm:text-xl shadow-sm transition-colors duration-200 ';
+            if (tone === 'success') {
+                statusBanner.className += 'bg-emerald-100 border-emerald-600 text-emerald-950';
+            } else if (tone === 'hint') {
+                statusBanner.className += 'bg-amber-100 border-amber-600 text-amber-950';
+            } else {
+                statusBanner.className += 'bg-amber-50 border-amber-600/60 text-[#1A2421]';
+            }
+        }
+
+        function updateStatsUI() {
+            pairsCounter.textContent = `${state.matchedPairs} / ${state.pairCount} 組`;
+            gardensWonCounter.textContent = state.gardensWon;
+        }
+
+        // 6. Initialize & Render Game Board
+        function startNewGame() {
+            clearTimeout(state.mismatchTimeout);
+            clearTimeout(state.peekTimeout);
+            state.isPeeking = false;
+            state.flippedIndices = [];
+            state.matchedPairs = 0;
+
+            // Select random subset of garden items for the chosen difficulty
+            const selectedItems = shuffleArray(GARDEN_ITEMS).slice(0, state.pairCount);
+            const pairedDeck = shuffleArray([...selectedItems, ...selectedItems]).map((item, index) => ({
+                uid: index,
+                itemId: item.id,
+                label: item.label,
+                svg: item.svg,
+                flipped: false,
+                matched: false
+            }));
+
+            state.cards = pairedDeck;
+
+            // Adjust grid columns nicely so cards always stay huge & balanced
+            if (state.pairCount === 3) {
+                cardGrid.className = 'w-full grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 max-w-3xl mx-auto';
+            } else {
+                cardGrid.className = 'w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5 max-w-4xl mx-auto';
+            }
+
+            renderBoard();
+            updateStatsUI();
+            updateBanner('請點擊任意一張綠色卡片，翻開花園圖案！');
+        }
+
+        function renderBoard() {
+            cardGrid.innerHTML = '';
+
+            state.cards.forEach((card, index) => {
+                const scene = document.createElement('div');
+                scene.className = 'card-scene';
+                scene.id = `card-scene-${index}`;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'memory-card';
+                if (card.flipped || state.isPeeking) btn.classList.add('is-flipped');
+                if (card.matched) btn.classList.add('is-matched');
+
+                btn.setAttribute('aria-label',
+                    card.matched ? `${card.label}，已配對成功` :
+                    (card.flipped || state.isPeeking) ? `${card.label}` :
+                    `第 ${index + 1} 張卡片，背面朝上`
+                );
+
+                btn.innerHTML = `
+                    <!-- Card Back: Soothing Botanical Emblem -->
+                    <div class="card-face card-back">
+                        <svg class="w-12 h-12 sm:w-14 sm:h-14 text-amber-300/90 mb-1" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                            <path d="M32 10 C18 22, 16 40, 32 54 C48 40, 46 22, 32 10 Z" stroke="currentColor" stroke-width="3.5" fill="rgba(253, 230, 138, 0.14)"/>
+                            <path d="M32 16 V50 M32 28 L23 22 M32 36 L41 30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <span class="text-sm sm:text-base font-bold tracking-wide text-amber-100/90">點擊翻開</span>
+                    </div>
+
+                    <!-- Card Front: Clear Illustration + Large Readable Word -->
+                    <div class="card-face card-front">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 flex items-center justify-center mt-1">
+                            ${card.svg}
+                        </div>
+                        <div class="w-full text-center font-bold text-lg sm:text-xl text-[#1A2421] bg-[#F7F3EB] rounded-xl py-1 px-2 border border-[#2C3E38]/25 truncate">
+                            ${card.label}
+                        </div>
+                    </div>
+                `;
+
+                btn.addEventListener('click', () => handleCardClick(index));
+                scene.appendChild(btn);
+                cardGrid.appendChild(scene);
+            });
+        }
+
+        // 7. Card Interaction Logic (Forgiving & Stress-Free)
+        function handleCardClick(index) {
+            if (state.isPeeking) return;
+
+            const clickedCard = state.cards[index];
+            if (!clickedCard || clickedCard.matched || clickedCard.flipped) {
+                return;
+            }
+
+            // Clear any hint glow
+            document.querySelectorAll('.hint-highlight').forEach(el => el.classList.remove('hint-highlight'));
+
+            // If 2 mismatched cards are currently face-up, gently close them immediately so the user never feels blocked
+            if (state.flippedIndices.length === 2) {
+                clearTimeout(state.mismatchTimeout);
+                const [firstIdx, secondIdx] = state.flippedIndices;
+                state.cards[firstIdx].flipped = false;
+                state.cards[secondIdx].flipped = false;
+                state.flippedIndices = [];
+            }
+
+            // Flip the tapped card
+            clickedCard.flipped = true;
+            state.flippedIndices.push(index);
+            playFlipSound();
+            renderBoard();
+
+            if (state.flippedIndices.length === 1) {
+                updateBanner(`您翻開了「${clickedCard.label}」！請再找找它的另一半。`);
+            } else if (state.flippedIndices.length === 2) {
+                const [firstIdx, secondIdx] = state.flippedIndices;
+                const firstCard = state.cards[firstIdx];
+                const secondCard = state.cards[secondIdx];
+
+                if (firstCard.itemId === secondCard.itemId) {
+                    // Match Found!
+                    firstCard.matched = true;
+                    secondCard.matched = true;
+                    state.flippedIndices = [];
+                    state.matchedPairs += 1;
+
+                    playMatchSound();
+                    renderBoard();
+                    updateStatsUI();
+
+                    if (state.matchedPairs === state.pairCount) {
+                        handleWin();
+                    } else {
+                        updateBanner(`真棒！您成功配對了「${firstCard.label}」！`, 'success');
+                    }
+                } else {
+                    // Gentle pause (1.7 seconds) so player can comfortably read both cards
+                    playGentleMismatchSound();
+                    updateBanner(`「${firstCard.label}」和「${secondCard.label}」不一樣喔，再試一次吧！`);
+                    state.mismatchTimeout = setTimeout(() => {
+                        firstCard.flipped = false;
+                        secondCard.flipped = false;
+                        state.flippedIndices = [];
+                        renderBoard();
+                    }, 1700);
+                }
+            }
+        }
+
+        // 8. Helpful Hint & Peek Features (Zero Frustration Guarantee)
+        function giveHelpfulHint() {
+            if (state.isPeeking || state.matchedPairs === state.pairCount) return;
+
+            // Find an unmatched card to highlight
+            let targetIndex = -1;
+
+            if (state.flippedIndices.length === 1) {
+                // Player already has 1 card flipped — highlight its exact twin!
+                const openIdx = state.flippedIndices[0];
+                const openItemId = state.cards[openIdx].itemId;
+                targetIndex = state.cards.findIndex((c, idx) => idx !== openIdx && !c.matched && c.itemId === openItemId);
+            } else {
+                // Highlight the first unmatched card
+                targetIndex = state.cards.findIndex(c => !c.matched && !c.flipped);
+            }
+
+            if (targetIndex !== -1) {
+                const sceneEl = document.getElementById(`card-scene-${targetIndex}`);
+                if (sceneEl) {
+                    sceneEl.classList.add('hint-highlight');
+                    playTone(587.33, 0.3, 'sine', 0, 0.14);
+                    updateBanner('請看正在發金光的卡片喔！', 'hint');
+                }
+            }
+        }
+
+        function peekAtCards() {
+            if (state.isPeeking || state.matchedPairs === state.pairCount) return;
+
+            clearTimeout(state.mismatchTimeout);
+            state.flippedIndices = [];
+            state.cards.forEach(c => {
+                if (!c.matched) c.flipped = false;
+            });
+
+            state.isPeeking = true;
+            peekBtn.disabled = true;
+            renderBoard();
+            playTone(523.25, 0.3, 'sine', 0, 0.14);
+            updateBanner('為您翻開所有卡片 4 秒鐘，輕鬆記一記……', 'hint');
+
+            state.peekTimeout = setTimeout(() => {
+                state.isPeeking = false;
+                peekBtn.disabled = false;
+                renderBoard();
+                updateBanner('卡片已蓋回，請點擊任意卡片開始配對！');
+            }, 4000);
+        }
+
+        // 9. Win Celebration
+        function handleWin() {
+            state.gardensWon += 1;
+            try {
+                localStorage.setItem('sunny_garden_wins', String(state.gardensWon));
+            } catch (e) {}
+
+            updateStatsUI();
+            updateBanner('太棒了！所有花園圖案都配對成功啦！', 'success');
+            playWinFanfare();
+
+            // Create gentle floating flower petals
+            petalContainer.innerHTML = '';
+            const emojis = ['🌸', '🌼', '🌻', '🍃', '✨'];
+            for (let i = 0; i < 18; i++) {
+                const petal = document.createElement('span');
+                petal.className = 'petal text-2xl';
+                petal.textContent = emojis[i % emojis.length];
+                petal.style.left = `${Math.random() * 92}%`;
+                petal.style.animationDelay = `${Math.random() * 1.4}s`;
+                petalContainer.appendChild(petal);
+            }
+
+            setTimeout(() => {
+                winModal.classList.remove('hidden');
+                winModal.classList.add('flex');
+                playAgainBtn.focus();
+            }, 650);
+        }
+
+        // 10. Event Listeners for Controls & Modals
+        diffButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                diffButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.pairCount = parseInt(btn.dataset.pairs, 10);
+                startNewGame();
+            });
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+            soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+            soundLabel.textContent = state.soundEnabled ? '音效：開' : '音效：關';
+            if (state.soundEnabled) playFlipSound();
+        });
+
+        textSizeBtn.addEventListener('click', () => {
+            state.largeText = !state.largeText;
+            document.body.classList.toggle('large-text-mode', state.largeText);
+            textSizeBtn.setAttribute('aria-pressed', String(state.largeText));
+            textSizeLabel.textContent = state.largeText ? '標準字體' : '放大字體';
+        });
+
+        hintBtn.addEventListener('click', giveHelpfulHint);
+        peekBtn.addEventListener('click', peekAtCards);
+        newGameBtn.addEventListener('click', startNewGame);
+
+        // Help Modal Controls
+        helpBtn.addEventListener('click', () => {
+            helpModal.classList.remove('hidden');
+            helpModal.classList.add('flex');
+            closeHelpBtn.focus();
+        });
+
+        closeHelpBtn.addEventListener('click', () => {
+            helpModal.classList.add('hidden');
+            helpModal.classList.remove('flex');
+        });
+
+        // Win Modal Controls
+        playAgainBtn.addEventListener('click', () => {
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            startNewGame();
+        });
+
+        closeWinBtn.addEventListener('click', () => {
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+        });
+
+        // Close modals on Escape key
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                helpModal.classList.add('hidden');
+                helpModal.classList.remove('flex');
+                winModal.classList.add('hidden');
+                winModal.classList.remove('flex');
+            }
+        });
+
+        // Start initial game on load
+        window.addEventListener('DOMContentLoaded', startNewGame);
+    </script>
+</body>
+</html>

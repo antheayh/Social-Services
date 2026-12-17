@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅行物語：山海行紀</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --card-bg: rgba(255, 255, 255, 0.94);
+            --card-border: rgba(226, 232, 240, 0.95);
+            --text-main: #1e293b;
+            --text-muted: #475569;
+            --accent-color: #d97706;
+            --primary-bg: #2563eb;
+            --primary-hover: #1d4ed8;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --card-bg: rgba(15, 23, 42, 0.92);
+                --card-border: rgba(51, 65, 85, 0.9);
+                --text-main: #f8fafc;
+                --text-muted: #cbd5e1;
+                --accent-color: #fbbf24;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            background: #0f172a;
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 頂部狀態欄 */
+        .top-hud {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .hud-pill {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 16px;
+            padding: 10px 16px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 進度條 */
+        .progress-panel {
+            position: fixed;
+            bottom: 86px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(92vw, 560px);
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 18px;
+            padding: 12px 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+            z-index: 20;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15.5px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b, #10b981);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        /* 底部控制欄 */
+        .bottom-controls {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            width: min(96vw, 760px);
+            z-index: 20;
+        }
+
+        /* 通用中等尺寸按钮设计：舒适触控与清晰阅读 */
+        .btn-medium {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 50px;
+            padding: 12px 22px;
+            font-size: 16.5px;
+            font-weight: 700;
+            border-radius: 15px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            user-select: none;
+            text-align: center;
+            line-height: 1.45;
+            font-family: inherit;
+        }
+
+        .btn-medium:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--primary-bg);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-accent {
+            background: #d97706;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(217, 119, 6, 0.32);
+        }
+
+        .btn-accent:hover {
+            background: #b45309;
+        }
+
+        .btn-surface {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border-color: var(--card-border);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+        }
+
+        .btn-surface:hover {
+            border-color: #3b82f6;
+        }
+
+        .btn-choice {
+            width: 100%;
+            justify-content: space-between;
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--text-main);
+            border-color: rgba(59, 130, 246, 0.35);
+            text-align: left;
+            padding: 14px 20px;
+        }
+
+        .btn-choice:hover {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .choice-hint {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent-color);
+            white-space: nowrap;
+            margin-left: 12px;
+        }
+
+        /* 彈窗遮罩與卡片 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 通用卡片容器 */
+        .modal-card {
+            width: min(100%, 660px);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 26px;
+            padding: 28px 30px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            transform: translateY(16px) scale(0.97);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-card.wide {
+            width: min(100%, 960px);
+        }
+
+        .modal-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.16);
+            color: var(--accent-color);
+            font-size: 15px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 900;
+            line-height: 1.35;
+            margin-bottom: 12px;
+        }
+
+        .modal-desc {
+            font-size: 17.5px;
+            line-height: 1.7;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+        }
+
+        /* 目的地選擇網格（4個真實世界景點） */
+        .dest-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+            margin-top: 16px;
+        }
+
+        .dest-card {
+            border: 2px solid var(--card-border);
+            border-radius: 20px;
+            overflow: hidden;
+            background: rgba(148, 163, 184, 0.06);
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.22s ease, border-color 0.22s ease;
+        }
+
+        .dest-card:hover {
+            transform: translateY(-4px);
+            border-color: #3b82f6;
+        }
+
+        .dest-card.selected {
+            border-color: #f59e0b;
+            box-shadow: 0 10px 24px rgba(245, 158, 11, 0.2);
+        }
+
+        .dest-banner {
+            height: 96px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 46px;
+        }
+
+        .dest-info {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .dest-title-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .dest-name {
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .dest-tag {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .dest-desc {
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        /* 紀念品陳列網格 */
+        .souvenir-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .souvenir-item {
+            border: 2px solid var(--card-border);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            background: rgba(245, 158, 11, 0.06);
+        }
+
+        .souvenir-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .souvenir-name {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .souvenir-origin {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        /* 提示氣泡 */
+        .toast-box {
+            position: fixed;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            background: #1e293b;
+            color: #ffffff;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 80;
+        }
+
+        .toast-box.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 640px) {
+            .hud-pill {
+                padding: 8px 12px;
+                font-size: 14.5px;
+            }
+            .modal-card {
+                padding: 22px 20px;
+            }
+            .modal-title {
+                font-size: 21px;
+            }
+            .modal-desc {
+                font-size: 16px;
+            }
+            .btn-medium {
+                font-size: 15.5px;
+                padding: 10px 16px;
+            }
+            .progress-panel {
+                bottom: 136px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 2D 高畫質視差風景畫布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 頂部狀態資訊欄 -->
+    <header class="top-hud">
+        <div class="hud-group">
+            <div class="hud-pill" id="currentDestBadge">🌸 日本京都 · 嵐山古道</div>
+            <div class="hud-pill" id="weatherBadge">櫻花微風 · 暖洋洋</div>
+        </div>
+        <div class="hud-group">
+            <div class="hud-pill">⚡ 體力 <span id="staminaVal">85</span></div>
+            <div class="hud-pill">😊 心情 <span id="moodVal">90</span></div>
+            <div class="hud-pill">🪙 盤纏 <span id="coinsVal">120</span></div>
+            <button class="btn-medium btn-accent" onclick="openDestModal()">🗺️ 切換目的地</button>
+        </div>
+    </header>
+
+    <!-- 行程進度提示條 -->
+    <section class="progress-panel">
+        <div class="progress-header">
+            <span id="walkingStatusText">🚶 旅人自己向前行緊，沿途慢慢睇風景...</span>
+            <span id="progressText">0% (0m / 1100m)</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+    </section>
+
+    <!-- 底部中等尺寸操作按鈕 -->
+    <footer class="bottom-controls">
+        <button class="btn-medium btn-surface" id="pauseWalkBtn" onclick="toggleWalkPause()">⏸️ 暫停腳步</button>
+        <button class="btn-medium btn-surface" onclick="openJournalModal()">🎒 紀念品背囊 (<span id="souvenirCount">0</span>)</button>
+        <button class="btn-medium btn-surface" id="soundBtn" onclick="toggleSound()">🔊 音效：開</button>
+    </footer>
+
+    <!-- 沿途奇遇決策彈窗 -->
+    <div class="modal-overlay" id="eventModal">
+        <div class="modal-card">
+            <span class="modal-badge" id="eventTag">🍵 茶亭抖抖</span>
+            <h2 class="modal-title" id="eventTitle">奇遇標題</h2>
+            <p class="modal-desc" id="eventDesc">奇遇內容描述</p>
+
+            <div id="choicesList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+
+            <div id="outcomeSection" style="display: none;">
+                <div style="background: rgba(16, 185, 129, 0.12); border: 2px solid rgba(16, 185, 129, 0.35); border-radius: 18px; padding: 18px; font-size: 17px; line-height: 1.65; margin-bottom: 18px;" id="outcomeText"></div>
+                <button class="btn-medium btn-primary" style="width: 100%;" onclick="resumeJourney()">繼續向前漫步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 大真實世界目的地選擇彈窗 -->
+    <div class="modal-overlay active" id="destModal">
+        <div class="modal-card wide">
+            <span class="modal-badge">✈️ 世界漫遊指南</span>
+            <h2 class="modal-title">你想去邊個真實景點漫步？</h2>
+            <p class="modal-desc" style="margin-bottom: 12px;">揀好目的地之後，旅人就會自己沿住風景小徑前行，遇到特色奇遇先需要你出手做決定！</p>
+            <div class="dest-grid" id="destGrid"></div>
+            <div style="margin-top: 20px; text-align: right;">
+                <button class="btn-medium btn-surface" onclick="closeDestModal()">返回畫面</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 紀念品背囊彈窗 -->
+    <div class="modal-overlay" id="journalModal">
+        <div class="modal-card">
+            <span class="modal-badge">🎒 旅途收藏錄</span>
+            <h2 class="modal-title">沿途收集嘅紀念品</h2>
+            <div class="souvenir-grid" id="souvenirList"></div>
+            <button class="btn-medium btn-primary" style="width: 100%;" onclick="closeJournalModal()">收埋背囊</button>
+        </div>
+    </div>
+
+    <!-- 抵達終點明信片彈窗 -->
+    <div class="modal-overlay" id="arrivalModal">
+        <div class="modal-card">
+            <span class="modal-badge">📮 旅程明信片</span>
+            <h2 class="modal-title" id="arrivalTitle">🎉 順利抵達終點！</h2>
+            <div style="background: rgba(245, 158, 11, 0.1); border: 2px dashed #f59e0b; border-radius: 20px; padding: 20px; margin-bottom: 20px;">
+                <div style="font-size: 18px; font-weight: 900; margin-bottom: 10px;" id="postcardTitle"></div>
+                <p style="font-size: 17px; line-height: 1.7; color: var(--text-muted); margin-bottom: 14px;" id="postcardBody"></p>
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 15.5px; font-weight: 700;" id="postcardStats"></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                <button class="btn-medium btn-surface" style="flex: 1;" onclick="restartCurrentTrip()">🔄 再行多一次</button>
+                <button class="btn-medium btn-primary" style="flex: 1;" onclick="chooseNextDestination()">🗺️ 飛去下一個景點</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 輕量提示氣泡 -->
+    <div class="toast-box" id="toastBox"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. 遊戲核心數據配置（地道香港廣東話、4大真實世界地貌主題與豐富隨機奇遇）
+         * ============================================================================
+         */
+        const DESTINATIONS = [
+            {
+                id: 'kyoto',
+                name: '日本京都 · 嵐山古道',
+                icon: '🌸',
+                tag: '落櫻 · 鳥居竹林',
+                weather: '櫻花微風 · 暖洋洋',
+                desc: '漫步喺朱紅色鳥居同百年町屋之間，睇住粉紅櫻花隨風飄落，聽下嵐山竹林深處清脆嘅風鈴聲。',
+                distanceTotal: 1100,
+                bannerGradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+                palette: {
+                    skyTop: '#ff9a8b',
+                    skyMid: '#ff6a88',
+                    skyBottom: '#ffecd2',
+                    sunColor: '#fff5d6',
+                    farMountain: '#9d6b84',
+                    midHill: '#6e4763',
+                    nearHill: '#4a3146',
+                    groundTop: '#5c4b51',
+                    groundBottom: '#362b30',
+                    pathColor: '#d9c3b0',
+                    particleType: 'sakura',
+                    landmarkType: 'kyoto'
+                },
+                postcardNote: '喺夕陽染紅嵐山鳥居嗰陣，一塊櫻花瓣啱啱好跌咗喺你頂帽度，竹林風鈴聲叮叮噹噹咁好似講緊千年嘅故事。',
+                events: [
+                    {
+                        tag: '🍵 茶亭抖抖',
+                        title: '嵐山古道邊嘅宇治抹茶屋',
+                        desc: '行過一條彎彎曲曲嘅石板斜路，路邊間木造町屋掛住暖色布簾，入面飄出好香濃嘅手打抹茶同烤團子味。',
+                        choices: [
+                            {
+                                text: '入去嘆返碗宇治抹茶同紅豆丸子',
+                                hint: '盤纏 -12 | 體力 +25, 心情 +15',
+                                costCoins: 12,
+                                effect: { stamina: 25, mood: 15, coins: -12 },
+                                outcome: '暖笠笠嘅抹茶即刻趕走晒雙腳嘅疲倦，店主婆婆仲笑咪咪送咗一張好精緻嘅金箔櫻花書籤畀你。',
+                                souvenir: { icon: '🔖', name: '金箔櫻花書籤', origin: '日本京都' }
+                            },
+                            {
+                                text: '坐喺木走廊邊免費吹下風抖下',
+                                hint: '體力 +10, 心情 +5',
+                                effect: { stamina: 10, mood: 5 },
+                                outcome: '你坐喺屋簷下睇住落櫻飛舞，微風吹過嚟，成個人都覺得好輕鬆自在。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🦊 神社奇遇',
+                        title: '竹林深處嘅狐狸石像',
+                        desc: '一陣山風吹過翠綠嘅竹海，林間小路隔離出現咗一座綁住紅圍兜嘅古老狐狸石像，前面掛滿祈福木牌。',
+                        choices: [
+                            {
+                                text: '入個五円銀仔祈求旅途平平安安',
+                                hint: '盤纏 -5 | 心情 +20',
+                                costCoins: 5,
+                                effect: { mood: 20, coins: -5 },
+                                outcome: '清脆嘅銀仔聲喺竹林迴盪，陽光啱啱好穿過竹葉照落你身上，好似得到山神嘅祝福咁。',
+                                souvenir: { icon: '🎐', name: '嵐山竹林風鈴', origin: '日本京都' }
+                            },
+                            {
+                                text: '靜靜鞠個躬致意然後繼續趕路',
+                                hint: '體力 -5, 心情 +8',
+                                effect: { stamina: -5, mood: 8 },
+                                outcome: '你懷住敬意微微鞠躬，踩住沙沙聲嘅竹葉繼續向古道深處行去。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🎨 渡月橋畔',
+                        title: '橋頭寫生嘅青年畫師',
+                        desc: '渡月橋邊有位揹住畫夾嘅後生仔正對住遠山同桂川寫生，見到你行過，好熱情咁邀請你入畫。',
+                        choices: [
+                            {
+                                text: '企定定一陣做佢嘅風景模特兒',
+                                hint: '體力 +8 | 收到畫作',
+                                effect: { stamina: 8, mood: 15 },
+                                outcome: '畫師用流暢嘅水彩勾畫出你揹住背囊遠望嘅背影，仲將呢幅速寫送咗畀你留念。',
+                                souvenir: { icon: '🖼️', name: '渡月橋水彩速寫', origin: '日本京都' }
+                            },
+                            {
+                                text: '讚下佢畫得靚再打賞少少盤纏',
+                                hint: '盤纏 -10 | 心情 +25',
+                                costCoins: 10,
+                                effect: { coins: -10, mood: 25 },
+                                outcome: '後生仔好感動，係都要回贈一盒四季彩和菓子畀你，清甜又唔會太膩。',
+                                souvenir: { icon: '🍡', name: '四季彩和菓子', origin: '日本京都' }
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🏮 黃昏小巷',
+                        title: '花見小路亮起燈籠嗰陣',
+                        desc: '天色漸漸轉暗，石板路兩旁嘅和風燈籠逐盞亮起，一位藝伎學徒抱住三味線輕快咁經過。',
+                        choices: [
+                            {
+                                text: '買返把手工和紙摺扇留念',
+                                hint: '盤纏 -14 | 心情 +22',
+                                costCoins: 14,
+                                effect: { coins: -14, mood: 22 },
+                                outcome: '老舖師傅親手喺扇面題字，淡淡嘅檀木香氣令你每次撥扇都諗起京都嘅黃昏。',
+                                souvenir: { icon: '🪭', name: '京友禪和紙摺扇', origin: '日本京都' }
+                            },
+                            {
+                                text: '沿住燈籠小路慢慢散步欣賞夜色',
+                                hint: '體力 +12, 心情 +14',
+                                effect: { stamina: 12, mood: 14 },
+                                outcome: '暖黃色燈光映喺青石板上面，靜謐又優雅嘅古都氛圍令人完全唔捨得走。'
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'hongkong',
+                name: '香港 · 維港太平山',
+                icon: '🏙️',
+                tag: '維港夜色 · 山頂纜車',
+                weather: '海風習習 · 華燈初上',
+                desc: '沿住綠樹成蔭嘅盧吉道漫步，俯瞰維多利亞港兩岸璀璨摩天大樓，聽下百年山頂纜車嘅經典叮叮聲。',
+                distanceTotal: 1100,
+                bannerGradient: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #ff7e5f 100%)',
+                palette: {
+                    skyTop: '#141e30',
+                    skyMid: '#355c7d',
+                    skyBottom: '#f67280',
+                    sunColor: '#ffd166',
+                    farMountain: '#243b55',
+                    midHill: '#1f4037',
+                    nearHill: '#2d6a4f',
+                    groundTop: '#4a5568',
+                    groundBottom: '#2d3748',
+                    pathColor: '#cbd5e0',
+                    particleType: 'bauhinia',
+                    landmarkType: 'hongkong'
+                },
+                postcardNote: '黃昏時分企喺太平山頂望落維港，兩岸萬家燈火逐盞亮起，天星小輪慢慢劃過金色海面，真係世界級嘅浪漫。',
+                events: [
+                    {
+                        tag: '🧋 港式風味',
+                        title: '山腰老字號冰室茶檔',
+                        desc: '行到半山腰有間懷舊冰室，師傅正拉緊絲滑嘅港式奶茶，新鮮出爐嘅菠蘿油散發住牛油香氣。',
+                        choices: [
+                            {
+                                text: '嗌返杯凍奶茶加個熱辣辣菠蘿油',
+                                hint: '盤纏 -10 | 體力 +28, 心情 +18',
+                                costCoins: 10,
+                                effect: { stamina: 28, mood: 18, coins: -10 },
+                                outcome: '冰火交融嘅菠蘿油配埋香濃茶走，即刻充滿電！老闆仲送咗個經典黑白淡奶杯匙扣畀你。',
+                                souvenir: { icon: '🥤', name: '港式奶茶紀念匙扣', origin: '香港維港' }
+                            },
+                            {
+                                text: '喺樹蔭長櫈飲啖水睇下山腳風景',
+                                hint: '體力 +12, 心情 +8',
+                                effect: { stamina: 12, mood: 8 },
+                                outcome: '山風吹過洋紫荊樹梢，望住下面繁華嘅都市節奏，心入面有種特別嘅寧靜。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🚋 百年經典',
+                        title: '斜坡上面擦身而過嘅山頂纜車',
+                        desc: '路軌隔離傳來熟悉嘅鋼纜聲，墨綠色嘅山頂纜車正沿住陡峭斜坡緩緩爬升，車廂入面嘅遊客向你揮手。',
+                        choices: [
+                            {
+                                text: '喺觀景台影低纜車同維港同框嘅一刻',
+                                hint: '體力 -5 | 心情 +22',
+                                effect: { stamina: -5, mood: 22 },
+                                outcome: '角度啱啱好捕捉到百年纜車同兩岸天際線，隔離位攝影發燒友仲送咗張復古車票複刻卡畀你。',
+                                souvenir: { icon: '🎟️', name: '百年山頂纜車紀念票', origin: '香港維港' }
+                            },
+                            {
+                                text: '揮手回應再沿住林蔭小徑繼續行',
+                                hint: '心情 +14',
+                                effect: { mood: 14 },
+                                outcome: '旅途之中陌生人之間嘅一個微笑，令成段山路都變得份外親切。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '⛴️ 海風吹拂',
+                        title: '遠眺維港海面嘅天星小輪',
+                        desc: '企喺盧吉道懸空棧道望落去，一艘綠白相間嘅天星小輪正載住乘客橫渡維多利亞港，拖出一道白色浪花。',
+                        choices: [
+                            {
+                                text: '用望遠鏡細心欣賞兩岸地標建築',
+                                hint: '盤纏 -6 | 心情 +20',
+                                costCoins: 6,
+                                effect: { coins: -6, mood: 20 },
+                                outcome: '由中環摩天輪到尖沙咀鐘樓都睇得一清二楚，你仲喺紀念品亭買咗隻迷你小輪模型。',
+                                souvenir: { icon: '⛴️', name: '天星小輪微縮模型', origin: '香港維港' }
+                            },
+                            {
+                                text: '挨住欄杆吹海風聽下街頭歌手彈結他',
+                                hint: '體力 +15, 心情 +16',
+                                effect: { stamina: 15, mood: 16 },
+                                outcome: '悠揚嘅粵語經典旋律伴隨住晚風飄揚，令人陶醉喺呢座城市嘅溫柔之中。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🌃 璀璨夜景',
+                        title: '獅子亭嘅幻彩詠香江時刻',
+                        desc: '夜幕完全降臨，維港兩岸大廈外牆同時亮起七彩燈光秀，獅子亭聚集咗嚟自世界各地嘅旅人。',
+                        choices: [
+                            {
+                                text: '幫一對外國情侶影合照順便傾下計',
+                                hint: '心情 +25',
+                                effect: { mood: 25 },
+                                outcome: '佢哋好開心咁多謝你，仲回贈咗一枚印有洋紫荊圖案嘅香港紀念徽章。',
+                                souvenir: { icon: '🌺', name: '紫荊花維港徽章', origin: '香港維港' }
+                            },
+                            {
+                                text: '靜靜企喺角落將呢片百萬夜景記喺心底',
+                                hint: '體力 +10, 心情 +20',
+                                effect: { stamina: 10, mood: 20 },
+                                outcome: '燈火倒映喺波光粼粼嘅海面，成個維港好似灑滿碎鑽一樣閃耀。'
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'switzerland',
+                name: '瑞士 · 少女峰雪鎮',
+                icon: '🏔️',
+                tag: '阿爾卑斯 · 齒軌火車',
+                weather: '晴空瑞雪 · 清冽甘甜',
+                desc: '漫步喺阿爾卑斯山腳下嘅木屋小鎮，睇住艾格峰終年不化嘅白雪，聽下遠處山坡牛鈴聲同紅色高山火車鳴笛。',
+                distanceTotal: 1100,
+                bannerGradient: 'linear-gradient(135deg, #2b5876 0%, #4e4376 100%)',
+                palette: {
+                    skyTop: '#1a365d',
+                    skyMid: '#3182ce',
+                    skyBottom: '#bee3f8',
+                    sunColor: '#fffbeb',
+                    farMountain: '#cbd5e0',
+                    midHill: '#4a5568',
+                    nearHill: '#2f855a',
+                    groundTop: '#f7fafc',
+                    groundBottom: '#cbd5e0',
+                    pathColor: '#e2e8f0',
+                    particleType: 'snow',
+                    landmarkType: 'switzerland'
+                },
+                postcardNote: '陽光灑落少女峰潔白嘅冰川上面閃閃發光，木屋煙囪升起裊裊炊煙，阿爾卑斯山嘅空氣清甜到好似飲緊冰泉水。',
+                events: [
+                    {
+                        tag: '🧀 山間木屋',
+                        title: '雪坡上面嘅傳統瑞士芝士木屋',
+                        desc: '行過掛滿冰柱嘅冷杉林，前面有間散發住暖黃燈光嘅阿爾卑斯木屋，入面飄出濃郁嘅芝士火鍋香氣。',
+                        choices: [
+                            {
+                                text: '入去嘆返份熱辣辣瑞士芝士火鍋',
+                                hint: '盤纏 -16 | 體力 +32, 心情 +18',
+                                costCoins: 16,
+                                effect: { stamina: 32, mood: 18, coins: -16 },
+                                outcome: '香濃拉絲嘅芝士配埋烤麵包即刻暖透全身，店主仲送咗個雕刻精細嘅小木牛鈴畀你。',
+                                souvenir: { icon: '🔔', name: '阿爾卑斯雕刻牛鈴', origin: '瑞士少女峰' }
+                            },
+                            {
+                                text: '喺木屋露台飲杯熱朱古力睇雪山',
+                                hint: '盤纏 -8 | 體力 +16, 心情 +12',
+                                costCoins: 8,
+                                effect: { stamina: 16, mood: 12, coins: -8 },
+                                outcome: '雙手捧住熱朱古力，望住眼前壯麗嘅雪峰，感覺成個人都治癒晒。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🚂 高山鐵路',
+                        title: '紅白相間嘅少女峰齒軌列車',
+                        desc: '山谷之間傳來清脆鳴笛聲，一列經典紅白色高山火車正沿住雪壁緩緩駛過，車窗倒映住藍天白雲。',
+                        choices: [
+                            {
+                                text: '買張高山鐵路紀念明信片蓋郵戳',
+                                hint: '盤纏 -8 | 心情 +20',
+                                costCoins: 8,
+                                effect: { coins: -8, mood: 20 },
+                                outcome: '你喺歐洲海拔最高嘅郵局蓋上少女峰專屬雪花郵戳，成為超有意義嘅收藏。',
+                                souvenir: { icon: '📮', name: '少女峰雪花郵戳卡', origin: '瑞士少女峰' }
+                            },
+                            {
+                                text: '企喺雪徑旁向車廂入面嘅旅人揮手',
+                                hint: '心情 +15',
+                                effect: { mood: 15 },
+                                outcome: '列車長特意鳴笛兩聲回應你，清脆嘅回音喺山谷之間久久不散。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '❄️ 冰川奇景',
+                        title: '藍寶石一樣剔透嘅冰河觀景台',
+                        desc: '行到冰川邊緣，千年積壓形成嘅冰壁呈現出夢幻般嘅深邃冰藍色，陽光折射出七彩光芒。',
+                        choices: [
+                            {
+                                text: '沿住安全步道行入冰宮走廊探索',
+                                hint: '體力 -8 | 心情 +25',
+                                effect: { stamina: -8, mood: 25 },
+                                outcome: '置身喺晶瑩剔透嘅冰雕世界入面，管理員仲送咗一粒冰川水晶玻璃擺設畀你。',
+                                souvenir: { icon: '💎', name: '阿萊奇冰川水晶', origin: '瑞士少女峰' }
+                            },
+                            {
+                                text: '企喺觀景台深呼吸純淨嘅雪山空氣',
+                                hint: '體力 +14, 心情 +14',
+                                effect: { stamina: 14, mood: 14 },
+                                outcome: '清冽甘甜嘅空氣令人頭腦無比清醒，所有疲勞一掃而空。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🍫 百年工藝',
+                        title: '小鎮廣場嘅手工朱古力工坊',
+                        desc: '返到小鎮街道，櫥窗入面擺滿造型精緻嘅瑞士手工朱古力，師傅正展示點樣用高山牛奶製作松露朱古力。',
+                        choices: [
+                            {
+                                text: '買一盒阿爾卑斯雪山造型朱古力',
+                                hint: '盤纏 -12 | 體力 +20, 心情 +20',
+                                costCoins: 12,
+                                effect: { coins: -12, stamina: 20, mood: 20 },
+                                outcome: '入口即溶嘅絲滑口感令人幸福感爆棚，鐵盒上面仲印住少女峰嘅古典插畫。',
+                                souvenir: { icon: '🍫', name: '瑞士雪山手工朱古力盒', origin: '瑞士少女峰' }
+                            },
+                            {
+                                text: '免費試食一粒再同師傅傾下製作心得',
+                                hint: '體力 +8, 心情 +12',
+                                effect: { stamina: 8, mood: 12 },
+                                outcome: '師傅熱情咁講解可可豆烘焙秘訣，令你對瑞士工藝多咗一份敬佩。'
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'iceland',
+                name: '冰島 · 雷克雅未克極光岸',
+                icon: '🌌',
+                tag: '北境極光 · 黑沙灘',
+                weather: '極光舞動 · 冰火奇緣',
+                desc: '沿住北大西洋玄武岩黑沙灘漫步，睇住海浪拍打六角形石柱，喺繁星點點嘅夜空下迎接翡翠色極光大爆發。',
+                distanceTotal: 1100,
+                bannerGradient: 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)',
+                palette: {
+                    skyTop: '#090d16',
+                    skyMid: '#132a3a',
+                    skyBottom: '#1f4056',
+                    sunColor: '#e0f2fe',
+                    farMountain: '#1e293b',
+                    midHill: '#334155',
+                    nearHill: '#0f172a',
+                    groundTop: '#1e293b',
+                    groundBottom: '#090d16',
+                    pathColor: '#475569',
+                    particleType: 'snow',
+                    landmarkType: 'iceland'
+                },
+                postcardNote: '喺世界盡頭嘅黑沙灘上，白色海浪拍打住火山玄武岩，頭頂上翡翠色極光好似絲帶咁舞動，浪漫到好似去咗外星球。',
+                events: [
+                    {
+                        tag: '♨️ 地熱奇蹟',
+                        title: '冰天雪地之中冒煙嘅天然藍湖溫泉',
+                        desc: '黑色火山岩之間湧出乳藍色嘅地熱溫泉，水汽喺冷空氣中升騰，周圍積雪襯托出冰火交融嘅奇景。',
+                        choices: [
+                            {
+                                text: '落水浸返陣地熱溫泉順便敷火山矽泥',
+                                hint: '盤纏 -16 | 體力 +35, 心情 +22',
+                                costCoins: 16,
+                                effect: { stamina: 35, mood: 22, coins: -16 },
+                                outcome: '暖笠笠嘅礦物泉水徹底融化晒寒意，你仲買咗罐藍湖天然火山泥面膜做手信。',
+                                souvenir: { icon: '🧴', name: '冰島藍湖火山礦物泥', origin: '冰島雷克雅未克' }
+                            },
+                            {
+                                text: '喺溫泉木棧道感受水汽拂面嘅溫暖',
+                                hint: '體力 +14, 心情 +12',
+                                effect: { stamina: 14, mood: 12 },
+                                outcome: '冷熱交替嘅獨特體驗令人精神一振，大自然的鬼斧神工真係好神奇。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🐧 北境精靈',
+                        title: '玄武岩懸崖上面嘅海鸚鵡（Puffin）',
+                        desc: '六角形火山石柱頂端，幾隻生住七彩大嘴巴嘅冰島國鳥海鸚鵡正歪住頭好奇咁望住你。',
+                        choices: [
+                            {
+                                text: '保持距離用長焦鏡頭影低佢哋嘅萌態',
+                                hint: '心情 +24',
+                                effect: { mood: 24 },
+                                outcome: '海鸚鵡拍拍細細對翼好似喺度同你打招呼，你仲喺遊客中心買咗隻海鸚鵡毛公仔。',
+                                souvenir: { icon: '🐧', name: '冰島海鸚鵡絨毛公仔', origin: '冰島雷克雅未克' }
+                            },
+                            {
+                                text: '靜靜觀察佢哋喺海風中滑翔嘅英姿',
+                                hint: '體力 +8, 心情 +16',
+                                effect: { stamina: 8, mood: 16 },
+                                outcome: '喺北大西洋強勁海風中依然自在飛翔，呢份生命力令人好感動。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🧶 北歐溫暖',
+                        title: '漁村港口嘅手工羊毛編織店',
+                        desc: '彩色鐵皮屋仔入面擺滿傳統冰島圖騰羊毛衫（Lopapeysa），老奶奶正一邊織冷衫一邊沖熱咖啡。',
+                        choices: [
+                            {
+                                text: '買條手工編織嘅冰島純羊毛頸巾',
+                                hint: '盤纏 -18 | 體力 +15, 心情 +25',
+                                costCoins: 18,
+                                effect: { coins: -18, stamina: 15, mood: 25 },
+                                outcome: '厚實又輕盈嘅冰島羊毛即刻鎖住體溫，古典北歐花紋仲好有型添！',
+                                souvenir: { icon: '🧣', name: '冰島圖騰純羊毛頸巾', origin: '冰島雷克雅未克' }
+                            },
+                            {
+                                text: '飲杯熱黑咖啡聽老奶奶講維京航海故事',
+                                hint: '盤纏 -5 | 體力 +12, 心情 +15',
+                                costCoins: 5,
+                                effect: { coins: -5, stamina: 12, mood: 15 },
+                                outcome: '溫暖嘅小店充滿人情味，外面的寒風完全吹唔入嚟。'
+                            }
+                        ]
+                    },
+                    {
+                        tag: '🌌 歐若拉之舞',
+                        title: '黑沙灘上空嘅極光大爆發',
+                        desc: '夜空突然被一道耀眼嘅翠綠色光弧劃破，緊接住紫紅色光幕喺頭頂翻騰起舞，倒映喺濕潤嘅黑沙上。',
+                        choices: [
+                            {
+                                text: '企喺玄武岩柱旁仰望呢場宇宙級光影秀',
+                                hint: '心情 +35',
+                                effect: { mood: 35 },
+                                outcome: '據說見到極光舞動嘅人會得到一世幸福，你執起一粒光滑嘅火山黑曜石留作紀念。',
+                                souvenir: { icon: '🪨', name: '黑沙灘火山黑曜石', origin: '冰島雷克雅未克' }
+                            },
+                            {
+                                text: '用相機記錄低極光同大海交輝嘅一刻',
+                                hint: '體力 -6 | 心情 +30',
+                                effect: { stamina: -6, mood: 30 },
+                                outcome: '長曝光鏡頭捕捉到夢幻般嘅極光軌跡，成個世界靜到淨係聽到海浪聲。'
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. 遊戲運行狀態與 Canvas 安全初始化
+         * ============================================================================
+         */
+        const state = {
+            currentDest: DESTINATIONS[0],
+            distance: 0,
+            speed: 42,
+            walkCycle: 0,
+            stamina: 85,
+            mood: 90,
+            coins: 120,
+            souvenirs: [],
+            triggeredEventIndices: [],
+            nextEventDistance: 210,
+            isWalking: false,
+            isPausedForEvent: false,
+            isArrived: false,
+            soundEnabled: true,
+            particles: []
+        };
+
+        let canvas = null;
+        let ctx = null;
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let lastTimestamp = 0;
+
+        function initCanvas() {
+            canvas = document.getElementById('gameCanvas');
+            if (canvas) {
+                ctx = canvas.getContext('2d');
+                resizeCanvas();
+            }
+        }
+
+        function resizeCanvas() {
+            if (!canvas || !ctx) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * ============================================================================
+         * 3. 溫和環境音效（純 Web Audio API 合成，無外部依賴）
+         * ============================================================================
+         */
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration = 0.25, type = 'sine', volume = 0.08) {
+            if (!state.soundEnabled) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (err) {
+                // 忽略瀏覽器自動播放限制
+            }
+        }
+
+        function playChime() {
+            playTone(587.33, 0.28, 'sine', 0.07);
+            setTimeout(() => playTone(880, 0.35, 'sine', 0.06), 110);
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            if (btn) btn.textContent = state.soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+            if (state.soundEnabled) playTone(523.25, 0.2);
+        }
+
+        /**
+         * ============================================================================
+         * 4. UI 渲染與互動邏輯
+         * ============================================================================
+         */
+        function showToast(msg) {
+            const toast = document.getElementById('toastBox');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2600);
+        }
+
+        function renderDestinationCards() {
+            const grid = document.getElementById('destGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            DESTINATIONS.forEach(dest => {
+                const isSelected = state.currentDest && state.currentDest.id === dest.id;
+                const card = document.createElement('div');
+                card.className = `dest-card ${isSelected ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <div class="dest-banner" style="background: ${dest.bannerGradient};">
+                        <span>${dest.icon}</span>
+                    </div>
+                    <div class="dest-info">
+                        <div class="dest-title-row">
+                            <div class="dest-name">${dest.name}</div>
+                            <span class="dest-tag">${dest.tag}</span>
+                        </div>
+                        <p class="dest-desc">${dest.desc}</p>
+                        <button class="btn-medium ${isSelected ? 'btn-accent' : 'btn-primary'}" style="width: 100%; margin-top: auto;">
+                            ${isSelected ? '✨ 繼續呢段旅程' : '出發去呢度 →'}
+                        </button>
+                    </div>
+                `;
+                card.onclick = () => selectDestination(dest.id);
+                grid.appendChild(card);
+            });
+        }
+
+        function openDestModal() {
+            renderDestinationCards();
+            document.getElementById('destModal').classList.add('active');
+        }
+
+        function closeDestModal() {
+            document.getElementById('destModal').classList.remove('active');
+        }
+
+        function selectDestination(destId) {
+            const found = DESTINATIONS.find(d => d.id === destId);
+            if (!found) return;
+
+            state.currentDest = found;
+            state.distance = 0;
+            state.walkCycle = 0;
+            state.triggeredEventIndices = [];
+            state.nextEventDistance = 210;
+            state.isPausedForEvent = false;
+            state.isArrived = false;
+            state.isWalking = true;
+
+            state.stamina = Math.max(state.stamina, 75);
+            state.mood = Math.max(state.mood, 80);
+
+            initEnvironmentParticles();
+            updateStatsUI();
+
+            closeDestModal();
+            document.getElementById('eventModal').classList.remove('active');
+            document.getElementById('arrivalModal').classList.remove('active');
+            document.getElementById('walkingStatusText').textContent = `🚶 正在漫步前往【${found.name}】，沿途慢慢睇風景...`;
+
+            playChime();
+            showToast(`已出發前往：${found.name}`);
+        }
+
+        function toggleWalkPause() {
+            if (state.isPausedForEvent) {
+                showToast('請先喺畫面中間嘅奇遇卡片做決定呀！');
+                return;
+            }
+            if (state.isArrived) {
+                openDestModal();
+                return;
+            }
+            state.isWalking = !state.isWalking;
+            updateStatsUI();
+            playTone(state.isWalking ? 523.25 : 392.0, 0.18);
+        }
+
+        function updateStatsUI() {
+            const dest = state.currentDest;
+            document.getElementById('currentDestBadge').textContent = `${dest.icon} ${dest.name}`;
+            document.getElementById('weatherBadge').textContent = dest.weather;
+
+            document.getElementById('staminaVal').textContent = Math.round(state.stamina);
+            document.getElementById('moodVal').textContent = Math.round(state.mood);
+            document.getElementById('coinsVal').textContent = Math.round(state.coins);
+            document.getElementById('souvenirCount').textContent = state.souvenirs.length;
+
+            const pct = Math.min(100, Math.round((state.distance / dest.distanceTotal) * 100));
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            document.getElementById('progressText').textContent = `${pct}% (${Math.round(state.distance)}m / ${dest.distanceTotal}m)`;
+
+            const pauseBtn = document.getElementById('pauseWalkBtn');
+            if (pauseBtn) {
+                pauseBtn.textContent = state.isWalking ? '⏸️ 暫停腳步' : '▶️ 繼續漫步';
+            }
+        }
+
+        function triggerRandomEvent() {
+            const dest = state.currentDest;
+            if (!dest || !dest.events.length) return;
+
+            const availableIndices = dest.events
+                .map((_, idx) => idx)
+                .filter(idx => !state.triggeredEventIndices.includes(idx));
+
+            if (availableIndices.length === 0) return;
+
+            const chosenIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+            state.triggeredEventIndices.push(chosenIdx);
+            const ev = dest.events[chosenIdx];
+
+            state.isWalking = false;
+            state.isPausedForEvent = true;
+            playChime();
+
+            document.getElementById('eventTag').textContent = ev.tag;
+            document.getElementById('eventTitle').textContent = ev.title;
+            document.getElementById('eventDesc').textContent = ev.desc;
+            document.getElementById('outcomeSection').style.display = 'none';
+
+            const choicesList = document.getElementById('choicesList');
+            choicesList.style.display = 'flex';
+            choicesList.innerHTML = '';
+
+            ev.choices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-medium btn-choice';
+                btn.dataset.choiceIndex = idx;
+                const canAfford = !choice.costCoins || state.coins >= choice.costCoins;
+
+                if (!canAfford) {
+                    btn.style.opacity = '0.55';
+                    btn.style.cursor = 'not-allowed';
+                }
+
+                btn.innerHTML = `
+                    <span>${idx + 1}. ${choice.text}</span>
+                    <span class="choice-hint">${canAfford ? choice.hint : '唔夠盤纏'}</span>
+                `;
+
+                btn.onclick = () => {
+                    if (!canAfford) {
+                        showToast('跟身唔夠盤纏，揀第個選項啦！');
+                        return;
+                    }
+                    handleChoiceSelect(choice);
+                };
+
+                choicesList.appendChild(btn);
+            });
+
+            document.getElementById('walkingStatusText').textContent = '⏸️ 遇到奇遇停低咗，等你做決定...';
+            document.getElementById('eventModal').classList.add('active');
+        }
+
+        function handleChoiceSelect(choice) {
+            playTone(659.25, 0.25, 'sine', 0.08);
+            const eff = choice.effect || {};
+
+            if (eff.stamina) state.stamina = Math.max(10, Math.min(100, state.stamina + eff.stamina));
+            if (eff.mood) state.mood = Math.max(10, Math.min(100, state.mood + eff.mood));
+            if (eff.coins) state.coins = Math.max(0, state.coins + eff.coins);
+
+            let outcomeHtml = choice.outcome;
+            if (choice.souvenir) {
+                const exists = state.souvenirs.some(s => s.name === choice.souvenir.name);
+                if (!exists) {
+                    state.souvenirs.push(choice.souvenir);
+                }
+                outcomeHtml += `<br><strong style="color: var(--accent-color); display: inline-block; margin-top: 8px;">🎁 獲得紀念品：${choice.souvenir.icon} ${choice.souvenir.name}</strong>`;
+            }
+
+            document.getElementById('choicesList').style.display = 'none';
+            document.getElementById('outcomeText').innerHTML = outcomeHtml;
+            document.getElementById('outcomeSection').style.display = 'block';
+            updateStatsUI();
+        }
+
+        function resumeJourney() {
+            playTone(523.25, 0.2, 'sine', 0.06);
+            document.getElementById('eventModal').classList.remove('active');
+            state.isPausedForEvent = false;
+            state.isWalking = true;
+            state.nextEventDistance = state.distance + 245;
+            document.getElementById('walkingStatusText').textContent = '🚶 旅人自己向前行緊，沿途慢慢睇風景...';
+        }
+
+        function openJournalModal() {
+            const list = document.getElementById('souvenirList');
+            list.innerHTML = '';
+
+            if (state.souvenirs.length === 0) {
+                list.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 28px; color: var(--text-muted); font-size: 16px;">背囊暫時仲未有紀念品，繼續漫步去發掘沿途故事啦！</div>';
+            } else {
+                state.souvenirs.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'souvenir-item';
+                    div.innerHTML = `
+                        <div class="souvenir-icon">${item.icon}</div>
+                        <div class="souvenir-name">${item.name}</div>
+                        <div class="souvenir-origin">📍 ${item.origin}</div>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+
+            document.getElementById('journalModal').classList.add('active');
+        }
+
+        function closeJournalModal() {
+            document.getElementById('journalModal').classList.remove('active');
+        }
+
+        function showArrivalModal() {
+            playChime();
+            const dest = state.currentDest;
+            document.getElementById('arrivalTitle').textContent = `🎉 順利抵達【${dest.name}】！`;
+            document.getElementById('postcardTitle').textContent = `${dest.icon} ${dest.name} · 旅程紀念明信片`;
+            document.getElementById('postcardBody').textContent = dest.postcardNote;
+            document.getElementById('postcardStats').innerHTML = `
+                <span>⚡ 剩餘體力：${Math.round(state.stamina)}</span>
+                <span>😊 旅途心情：${Math.round(state.mood)}</span>
+                <span>🎒 收藏紀念品：${state.souvenirs.length} 件</span>
+            `;
+            document.getElementById('walkingStatusText').textContent = `✨ 已經抵達【${dest.name}】終點啦！`;
+            document.getElementById('arrivalModal').classList.add('active');
+        }
+
+        function restartCurrentTrip() {
+            document.getElementById('arrivalModal').classList.remove('active');
+            selectDestination(state.currentDest.id);
+        }
+
+        function chooseNextDestination() {
+            document.getElementById('arrivalModal').classList.remove('active');
+            openDestModal();
+        }
+
+        /**
+         * ============================================================================
+         * 5. 高畫質 2D 多層視差風景與主角骨骼動畫引擎
+         * ============================================================================
+         */
+        function initEnvironmentParticles() {
+            state.particles = [];
+            const count = 42;
+            for (let i = 0; i < count; i++) {
+                state.particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: 4 + Math.random() * 6,
+                    speedX: -0.4 - Math.random() * 0.9,
+                    speedY: 0.5 + Math.random() * 1.1,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.04,
+                    alpha: 0.45 + Math.random() * 0.5
+                });
+            }
+        }
+
+        function drawAurora(timestamp) {
+            const t = timestamp * 0.0008;
+            ctx.save();
+            for (let band = 0; band < 3; band++) {
+                const grad = ctx.createLinearGradient(0, height * 0.08, 0, height * 0.48);
+                grad.addColorStop(0, 'rgba(52, 211, 153, 0)');
+                grad.addColorStop(0.5, band === 1 ? 'rgba(167, 139, 250, 0.25)' : 'rgba(52, 211, 153, 0.32)');
+                grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(0, height * 0.45);
+                for (let x = 0; x <= width; x += 40) {
+                    const wave = Math.sin(x * 0.004 + t + band * 1.4) * 35 + Math.cos(x * 0.008 - t * 1.2) * 20;
+                    ctx.lineTo(x, height * (0.18 + band * 0.05) + wave);
+                }
+                ctx.lineTo(width, height * 0.48);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawMountainLayer(groundY, scrollOffset, color, minHeight, maxHeight) {
+            const segmentWidth = 260;
+            const startIdx = Math.floor(scrollOffset / segmentWidth) - 1;
+            const endIdx = startIdx + Math.ceil(width / segmentWidth) + 3;
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(-50, groundY + 10);
+
+            for (let i = startIdx; i <= endIdx; i++) {
+                const x = i * segmentWidth - scrollOffset;
+                const hash = Math.abs(Math.sin(i * 12.9898 + minHeight) * 43758.5453) % 1;
+                const peakH = minHeight + hash * (maxHeight - minHeight);
+                const midX = x + segmentWidth * 0.5;
+                ctx.quadraticCurveTo(midX, groundY - peakH, x + segmentWidth, groundY - minHeight * 0.35);
+            }
+
+            ctx.lineTo(width + 50, groundY + 10);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawTraveler(x, y) {
+            const bob = state.isWalking ? Math.abs(Math.sin(state.walkCycle)) * 6 : Math.sin(Date.now() * 0.003) * 1.8;
+            const legSwing = state.isWalking ? Math.sin(state.walkCycle) * 11 : 0;
+            const armSwing = state.isWalking ? -Math.sin(state.walkCycle) * 10 : 0;
+            const scarfWave = Math.sin(state.walkCycle * 1.2 + Date.now() * 0.006) * 6;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // 地面投影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 22 - bob * 0.5, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(0, -bob);
+
+            // 後腿
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-3, -24);
+            ctx.lineTo(-3 - legSwing, 0);
+            ctx.stroke();
+
+            // 前腿
+            ctx.strokeStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(4, -24);
+            ctx.lineTo(4 + legSwing, 0);
+            ctx.stroke();
+
+            // 旅遊大背囊
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.roundRect(-24, -56, 17, 28, 7);
+            ctx.fill();
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(-24, -44, 17, 5);
+
+            // 身體外套
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.roundRect(-11, -56, 23, 34, 9);
+            ctx.fill();
+
+            // 飄動紅圍巾
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(-12, -59, 25, 8, 4);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-10, -55);
+            ctx.quadraticCurveTo(-24, -50 + scarfWave, -32, -40 + scarfWave);
+            ctx.lineTo(-26, -34 + scarfWave);
+            ctx.quadraticCurveTo(-18, -44 + scarfWave, -8, -52);
+            ctx.closePath();
+            ctx.fill();
+
+            // 頭部
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(1, -70, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 可愛眼睛
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(6, -71, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 探險漁夫帽
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(1, -74, 13, Math.PI, 0);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(2, -74, 19, 4.5, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 擺動手臂
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(2, -50);
+            ctx.lineTo(2 + armSwing, -31);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // 繪製沿途真實世界地標建築（4大目的地專屬手繪矢量景觀）
+        function drawLandmarks(dest, groundY, scrollX) {
+            const spacing = 660;
+            const firstIdx = Math.floor(scrollX / spacing);
+            const type = dest.palette.landmarkType;
+
+            for (let i = firstIdx; i <= firstIdx + 2; i++) {
+                const screenX = i * spacing - scrollX + 340;
+                if (screenX < -180 || screenX > width + 180) continue;
+
+                ctx.save();
+                ctx.translate(screenX, groundY);
+
+                if (type === 'kyoto') {
+                    // 日本京都：朱紅鳥居 + 盛開櫻花樹
+                    ctx.fillStyle = '#d93829';
+                    ctx.fillRect(-38, -118, 10, 118);
+                    ctx.fillRect(28, -118, 10, 118);
+                    ctx.fillRect(-54, -118, 108, 11);
+                    ctx.fillRect(-44, -94, 88, 8);
+                    ctx.fillStyle = '#2b2124';
+                    ctx.fillRect(-58, -124, 116, 7);
+
+                    ctx.fillStyle = '#4a3228';
+                    ctx.fillRect(72, -68, 8, 68);
+                    ctx.fillStyle = '#ffb7c5';
+                    ctx.beginPath();
+                    ctx.arc(76, -84, 34, 0, Math.PI * 2);
+                    ctx.arc(54, -72, 24, 0, Math.PI * 2);
+                    ctx.arc(98, -72, 24, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (type === 'hongkong') {
+                    // 香港維港：璀璨摩天大樓剪影 + 洋紫荊花樹
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(-52, -145, 34, 145);
+                    ctx.fillRect(-10, -175, 38, 175);
+                    ctx.fillRect(34, -120, 30, 120);
+                    ctx.beginPath();
+                    ctx.moveTo(9, -198);
+                    ctx.lineTo(2, -175);
+                    ctx.lineTo(16, -175);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#fde047';
+                    for (let wy = -160; wy < -20; wy += 16) {
+                        ctx.fillRect(-2, wy, 6, 8);
+                        ctx.fillRect(12, wy, 6, 8);
+                        if (wy > -130) ctx.fillRect(-44, wy, 6, 8);
+                    }
+                    ctx.fillStyle = '#4a3228';
+                    ctx.fillRect(82, -55, 7, 55);
+                    ctx.fillStyle = '#d946ef';
+                    ctx.beginPath();
+                    ctx.arc(85, -68, 26, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (type === 'switzerland') {
+                    // 瑞士少女峰：阿爾卑斯木屋 + 積雪冷杉
+                    ctx.fillStyle = '#6d4c3d';
+                    ctx.fillRect(-44, -60, 88, 60);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.fillRect(-24, -42, 18, 18);
+                    ctx.fillRect(8, -42, 18, 18);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.moveTo(-56, -58);
+                    ctx.lineTo(0, -100);
+                    ctx.lineTo(56, -58);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    for (let t = 0; t < 3; t++) {
+                        ctx.fillStyle = '#1b4332';
+                        ctx.beginPath();
+                        ctx.moveTo(82, -98 + t * 22);
+                        ctx.lineTo(58, -62 + t * 22);
+                        ctx.lineTo(106, -62 + t * 22);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                } else if (type === 'iceland') {
+                    // 冰島黑沙灘：六角玄武岩海蝕柱 + 極光教堂
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-46, -85, 16, 85);
+                    ctx.fillRect(-28, -118, 18, 118);
+                    ctx.fillRect(-8, -96, 16, 96);
+                    ctx.fillRect(10, -64, 15, 64);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(45, -52, 42, 52);
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath();
+                    ctx.moveTo(40, -52);
+                    ctx.lineTo(66, -88);
+                    ctx.lineTo(92, -52);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function updateAndDrawParticles(type) {
+            state.particles.forEach(p => {
+                p.x += p.speedX - (state.isWalking ? 1.2 : 0);
+                p.y += p.speedY;
+                p.angle += p.spin;
+
+                if (p.x < -20) p.x = width + 20;
+                if (p.y > height) {
+                    p.y = -15;
+                    p.x = Math.random() * width;
+                }
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.globalAlpha = p.alpha;
+
+                if (type === 'sakura') {
+                    ctx.fillStyle = '#ffc2d1';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (type === 'bauhinia') {
+                    ctx.fillStyle = '#f0abfc';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.size * 1.1, p.size * 0.6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function drawScene(timestamp) {
+            if (!ctx || !canvas) return;
+            const dest = state.currentDest;
+            if (!dest) return;
+
+            const pal = dest.palette;
+            const groundY = height * 0.78;
+            const scrollX = state.distance * 4.2;
+
+            // 1. 天空漸變
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+            skyGrad.addColorStop(0, pal.skyTop);
+            skyGrad.addColorStop(0.55, pal.skyMid);
+            skyGrad.addColorStop(1, pal.skyBottom);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // 2. 太陽 / 月亮
+            const sunX = width * 0.76;
+            const sunY = groundY * 0.34;
+            const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 115);
+            sunGlow.addColorStop(0, pal.sunColor);
+            sunGlow.addColorStop(0.4, 'rgba(255, 245, 214, 0.32)');
+            sunGlow.addColorStop(1, 'rgba(255, 245, 214, 0)');
+            ctx.fillStyle = sunGlow;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 115, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = pal.sunColor;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 冰島極光
+            if (dest.id === 'iceland') {
+                drawAurora(timestamp);
+            }
+
+            // 3. 遠景層
+            drawMountainLayer(groundY, scrollX * 0.15, pal.farMountain, 165, 290);
+
+            // 4. 中景層
+            drawMountainLayer(groundY, scrollX * 0.35, pal.midHill, 105, 220);
+
+            // 5. 近景層
+            drawMountainLayer(groundY, scrollX * 0.6, pal.nearHill, 55, 165);
+
+            // 6. 沿途地標
+            drawLandmarks(dest, groundY, scrollX);
+
+            // 7. 地面與小徑
+            const groundGrad = ctx.createLinearGradient(0, groundY, 0, height);
+            groundGrad.addColorStop(0, pal.groundTop);
+            groundGrad.addColorStop(1, pal.groundBottom);
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, groundY, width, height - groundY);
+
+            ctx.fillStyle = pal.pathColor;
+            ctx.fillRect(0, groundY + 12, width, 28);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+            const tileSpacing = 48;
+            const tileOffset = scrollX % tileSpacing;
+            for (let x = -tileOffset; x < width; x += tileSpacing) {
+                ctx.beginPath();
+                ctx.roundRect(x + 4, groundY + 16, 36, 18, 6);
+                ctx.fill();
+            }
+
+            // 8. 氛圍粒子
+            updateAndDrawParticles(pal.particleType);
+
+            // 9. 主角旅人
+            drawTraveler(width * 0.28, groundY + 22);
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+            lastTimestamp = timestamp;
+
+            if (state.isWalking && !state.isPausedForEvent && !state.isArrived) {
+                state.distance += state.speed * dt;
+                state.walkCycle += dt * 7.5;
+                state.stamina = Math.max(15, state.stamina - dt * 0.85);
+
+                if (state.distance >= state.nextEventDistance && state.distance < state.currentDest.distanceTotal - 90) {
+                    triggerRandomEvent();
+                }
+
+                if (state.distance >= state.currentDest.distanceTotal) {
+                    state.distance = state.currentDest.distanceTotal;
+                    state.isWalking = false;
+                    state.isArrived = true;
+                    showArrivalModal();
+                }
+
+                updateStatsUI();
+            }
+
+            drawScene(timestamp);
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const eventModal = document.getElementById('eventModal');
+            if (!eventModal || !eventModal.classList.contains('active')) return;
+
+            const outcomeSection = document.getElementById('outcomeSection');
+            if (outcomeSection && outcomeSection.style.display === 'block') {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    resumeJourney();
+                }
+                return;
+            }
+
+            if (e.key === '1' || e.key === '2' || e.key === '3') {
+                const idx = parseInt(e.key, 10) - 1;
+                const btns = document.querySelectorAll('#choicesList .btn-choice');
+                if (btns[idx]) {
+                    btns[idx].click();
+                }
+            }
+        });
+
+        window.onload = function () {
+            initCanvas();
+            renderDestinationCards();
+            updateStatsUI();
+            initEnvironmentParticles();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

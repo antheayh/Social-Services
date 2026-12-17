@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>飲茶貪食蛇 - 長輩益智版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 全局護眼與防誤觸設置 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #F7F3E9; /* 溫暖護眼茶樓米黃色背景 */
+            color: #2C3E35; /* 高對比度深墨綠文字 */
+            font-family: "PingFang HK", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            touch-action: manipulation;
+        }
+
+        /* 棋盤容器：保持正方形且自適應屏幕剩餘空間 */
+        #board-wrapper {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 12px;
+        }
+
+        #game-canvas {
+            background-color: #EFE8D8;
+            border: 4px solid #8DA399;
+            border-radius: 18px;
+            box-shadow: 0 6px 16px rgba(44, 62, 53, 0.14);
+            touch-action: none;
+            display: block;
+        }
+
+        /* 立體大方向鍵樣式，提供清晰按壓回饋 */
+        .dpad-btn {
+            background: linear-gradient(180deg, #FFFFFF 0%, #E8E2D5 100%);
+            border: 3px solid #7A9488;
+            border-radius: 20px;
+            box-shadow: 0 5px 0 #5D756A, 0 8px 14px rgba(0, 0, 0, 0.12);
+            color: #1F362B;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active, .dpad-btn.pressed {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #5D756A, 0 2px 6px rgba(0, 0, 0, 0.12);
+            background: #D4E6DC;
+            border-color: #2D5A27;
+        }
+
+        /* 頂部功能按鈕樣式 */
+        .action-btn {
+            border-radius: 14px;
+            font-weight: 700;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+            transition: transform 0.08s ease;
+        }
+
+        .action-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* 柔和浮現與提示動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-card {
+            animation: popIn 0.25s ease-out forwards;
+        }
+
+        @keyframes toastFade {
+            0% { opacity: 0; transform: translate(-50%, 8px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -6px); }
+        }
+
+        .toast-anim {
+            animation: toastFade 1.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between max-w-lg mx-auto">
+
+    <!-- 頂部標題與狀態欄 -->
+    <header class="w-full px-3 pt-2 pb-1 shrink-0">
+        <!-- 標題與快捷控制欄 -->
+        <div class="flex items-center justify-between mb-1">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide text-[#2D5A27] flex items-center gap-1.5">
+                <span>🫖</span>
+                <span>飲茶貪食蛇</span>
+                <span class="text-xs sm:text-sm font-bold bg-[#FDE8E8] text-[#8B3A2B] px-2 py-0.5 rounded-full border border-[#E6B8B8]">10關益智版</span>
+            </h1>
+
+            <div class="flex items-center gap-1.5">
+                <!-- 聲音開關 -->
+                <button id="btn-sound" type="button" aria-label="聲音開關"
+                    class="action-btn bg-white border-2 border-[#8DA399] text-[#2D5A27] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-text">有聲</span>
+                </button>
+                <!-- 暫停/繼續按鈕 -->
+                <button id="btn-pause" type="button"
+                    class="action-btn bg-[#FFF3CD] border-2 border-[#E0A800] text-[#5C4300] px-2.5 py-1 text-sm sm:text-base">
+                    ⏸ 暫停
+                </button>
+            </div>
+        </div>
+
+        <!-- 關卡進度與圖例提示條 -->
+        <div class="flex items-center justify-between bg-[#EFE8D8] border-2 border-[#C7D3CC] rounded-xl px-2.5 py-1 mb-1.5 text-xs sm:text-sm font-extrabold">
+            <button id="btn-level-select" type="button"
+                class="flex items-center gap-1 text-[#8B3A2B] bg-white px-2 py-0.5 rounded-lg border border-[#D4B59E] shadow-xs active:scale-95 transition">
+                <span id="level-badge">第1關：早茶開位</span>
+                <span>▾</span>
+            </button>
+            <div class="text-[#2D5A27]">
+                本關點心：<span id="level-progress" class="text-base font-black text-[#8B3A2B]">0/3</span>
+            </div>
+        </div>
+
+        <!-- 三欄大字數據展示區：得分、剩餘時間、最高分 -->
+        <div class="grid grid-cols-3 gap-1.5 bg-white/95 border-2 border-[#C7D3CC] rounded-2xl p-1.5 shadow-sm text-center">
+            <div class="flex flex-col justify-center border-r border-[#E2E8E4]">
+                <span class="text-xs sm:text-sm font-bold text-[#526D60]">茶樓積分</span>
+                <span id="score-display" class="text-2xl sm:text-3xl font-black text-[#8B3A2B] leading-tight">0</span>
+            </div>
+            <div class="flex flex-col justify-center border-r border-[#E2E8E4]">
+                <span class="text-xs sm:text-sm font-bold text-[#526D60]">剩餘時間</span>
+                <span id="timer-display" class="text-2xl sm:text-3xl font-black text-[#2D5A27] leading-tight">02:30</span>
+            </div>
+            <div class="flex flex-col justify-center">
+                <span class="text-xs sm:text-sm font-bold text-[#526D60]">最高紀錄</span>
+                <span id="highscore-display" class="text-2xl sm:text-3xl font-black text-[#2B6CB0] leading-tight">0</span>
+            </div>
+        </div>
+
+        <!-- 快捷設置條與得分圖例 -->
+        <div class="flex items-center justify-between mt-1.5 px-0.5 text-xs sm:text-sm font-bold">
+            <div class="flex items-center gap-1.5">
+                <span class="bg-[#D8F3DC] text-[#1B4332] px-2 py-0.5 rounded-lg border border-[#95D5B2]">🥟點心 +1分</span>
+                <span class="bg-[#FFE5E0] text-[#8B3A2B] px-2 py-0.5 rounded-lg border border-[#F2B5AA]">🍔外食 -1分</span>
+            </div>
+
+            <div class="flex items-center gap-1">
+                <button id="btn-speed-toggle" type="button"
+                    class="px-2 py-0.5 rounded-lg border-2 border-[#2D5A27] bg-white text-[#2D5A27] transition">
+                    🐢 慢速
+                </button>
+                <button id="btn-wrap" type="button"
+                    class="px-2 py-0.5 rounded-lg border-2 border-[#2D5A27] bg-[#D8F3DC] text-[#1B4332] flex items-center gap-0.5 transition">
+                    <span id="wrap-icon">✅</span>
+                    <span>穿牆</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 中央遊戲棋盤區域 -->
+    <main id="board-wrapper">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- 棋盤頂部即時吃食反饋氣泡（顯示吃到邊款點心或誤食扣分提示） -->
+        <div id="feedback-toast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-full text-base sm:text-lg font-black shadow-lg border-2 whitespace-nowrap">
+        </div>
+
+        <!-- 遮罩層：開始說明 / 選關 / 過關 / 暫停 / 結算 -->
+        <div id="overlay" class="absolute inset-0 bg-[#2C3E35]/70 backdrop-blur-[2px] flex items-center justify-center p-3 z-20">
+            <div class="modal-card bg-[#FCF9F2] border-4 border-[#52796F] rounded-3xl p-4 sm:p-5 max-w-sm w-full shadow-2xl text-center max-h-full overflow-y-auto">
+                <div id="modal-emoji" class="text-5xl mb-1.5">🥟</div>
+                <h2 id="modal-title" class="text-2xl sm:text-3xl font-black text-[#2D5A27] mb-1.5">
+                    歡迎嚟飲茶貪食蛇
+                </h2>
+                <p id="modal-desc" class="text-base sm:text-lg font-bold text-[#344E41] leading-relaxed mb-3">
+                    控制小蛇食正宗<span class="text-[#2D5A27] underline">香港點心</span>（蝦餃、燒賣、蛋撻）每件<strong class="text-[#2D5A27]">加1分</strong>！<br>
+                    小心避開<span class="text-[#8B3A2B] underline">外國食物</span>（漢堡、薄餅、壽司），食錯會<strong class="text-[#8B3A2B]">扣1分</strong>！<br>
+                    共設<strong class="text-[#8B3A2B]">10個茶樓關卡</strong>，每局2分半鐘，輕鬆過關！
+                </p>
+
+                <!-- 10關快速選關面板（平時隱藏，點擊頂部關卡或選關時顯示） -->
+                <div id="level-grid-container" class="hidden mb-3 bg-[#EFE8D8] p-2.5 rounded-2xl border-2 border-[#C7D3CC]">
+                    <p class="text-sm font-extrabold text-[#526D60] mb-2">請選擇挑戰關卡（共10關）：</p>
+                    <div id="level-grid" class="grid grid-cols-2 gap-1.5 text-left">
+                        <!-- 由 JS 動態生成 10 個關卡按鈕 -->
+                    </div>
+                </div>
+
+                <!-- 結算數據區（平時隱藏，結束或過關時顯示） -->
+                <div id="modal-stats" class="hidden bg-[#EFE8D8] rounded-2xl p-3 mb-3 border-2 border-[#C7D3CC]">
+                    <p class="text-lg font-bold text-[#344E41]">目前積分：<span id="final-score" class="text-3xl font-black text-[#8B3A2B]">0</span> 分</p>
+                    <p class="text-base font-bold text-[#2D5A27] mt-0.5">已闖關數：<span id="final-level">第1關</span></p>
+                    <p id="final-encouragement" class="text-base font-extrabold text-[#8B3A2B] mt-1">飲啖茶食個包，精神爽利！</p>
+                </div>
+
+                <!-- 主操作按鈕組 -->
+                <div class="flex flex-col gap-2.5">
+                    <button id="btn-primary-action" type="button"
+                        class="w-full py-3 px-4 bg-[#2D5A27] hover:bg-[#1B4332] text-white text-xl sm:text-2xl font-black rounded-2xl shadow-lg active:scale-95 transition">
+                        ▶ 開始飲茶（第1關）
+                    </button>
+
+                    <button id="btn-open-levels" type="button"
+                        class="w-full py-2.5 px-4 bg-white text-[#8B3A2B] border-2 border-[#8B3A2B] text-base sm:text-lg font-extrabold rounded-2xl shadow-xs active:scale-95 transition">
+                        📋 選擇關卡（第1關～第10關）
+                    </button>
+
+                    <!-- 時間到之後可選繼續無限暢玩 -->
+                    <button id="btn-continue-endless" type="button"
+                        class="hidden w-full py-2.5 px-4 bg-[#E9C46A] text-[#3D2C00] border-2 border-[#D4A338] text-lg font-extrabold rounded-2xl shadow active:scale-95 transition">
+                        ⏳ 唔限時繼續飲茶
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部超大方向控制盤（專為手機單手/雙手點按優化） -->
+    <footer class="w-full px-4 pb-2.5 pt-1 shrink-0">
+        <div class="grid grid-cols-3 gap-2 max-w-[340px] mx-auto h-[148px] sm:h-[164px]">
+            <!-- 左上佔位：重來快捷按鈕 -->
+            <div class="flex items-end justify-center pb-1">
+                <button id="btn-restart-small" type="button"
+                    class="action-btn w-full py-2 bg-white border-2 border-[#B5C4BC] text-[#344E41] text-base font-extrabold flex flex-col items-center justify-center">
+                    <span>🔄 重來</span>
+                </button>
+            </div>
+
+            <!-- 上鍵 -->
+            <button id="btn-up" data-dir="UP" type="button" class="dpad-btn" aria-label="向上">
+                <span class="text-3xl sm:text-4xl leading-none">▲</span>
+                <span class="text-base sm:text-lg font-black mt-0.5">上</span>
+            </button>
+
+            <!-- 右上提示 -->
+            <div class="flex items-end justify-center pb-1 text-center">
+                <div class="text-xs font-bold text-[#526D60] bg-[#EFE8D8] px-2 py-1.5 rounded-xl border border-[#D5DEC9] leading-snug">
+                    點按方向鍵<br>或滑動屏幕
+                </div>
+            </div>
+
+            <!-- 左鍵 -->
+            <button id="btn-left" data-dir="LEFT" type="button" class="dpad-btn" aria-label="向左">
+                <span class="text-3xl sm:text-4xl leading-none">◀</span>
+                <span class="text-base sm:text-lg font-black mt-0.5">左</span>
+            </button>
+
+            <!-- 下鍵 -->
+            <button id="btn-down" data-dir="DOWN" type="button" class="dpad-btn" aria-label="向下">
+                <span class="text-3xl sm:text-4xl leading-none">▼</span>
+                <span class="text-base sm:text-lg font-black mt-0.5">下</span>
+            </button>
+
+            <!-- 右鍵 -->
+            <button id="btn-right" data-dir="RIGHT" type="button" class="dpad-btn" aria-label="向右">
+                <span class="text-3xl sm:text-4xl leading-none">▶</span>
+                <span class="text-base sm:text-lg font-black mt-0.5">右</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * 飲茶貪食蛇（長輩益智版 - 10關制）核心邏輯
+         * 特色：正宗香港點心（+1分）vs 外國食物（-1分）、10個香港茶樓主題關卡、2分半鐘輕鬆一局
+         */
+        (function () {
+            // ================= 1. DOM 元素引用 =================
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const boardWrapper = document.getElementById('board-wrapper');
+
+            const scoreDisplay = document.getElementById('score-display');
+            const timerDisplay = document.getElementById('timer-display');
+            const highScoreDisplay = document.getElementById('highscore-display');
+            const levelBadge = document.getElementById('level-badge');
+            const levelProgressEl = document.getElementById('level-progress');
+            const feedbackToast = document.getElementById('feedback-toast');
+
+            const overlay = document.getElementById('overlay');
+            const modalEmoji = document.getElementById('modal-emoji');
+            const modalTitle = document.getElementById('modal-title');
+            const modalDesc = document.getElementById('modal-desc');
+            const modalStats = document.getElementById('modal-stats');
+            const finalScoreEl = document.getElementById('final-score');
+            const finalLevelEl = document.getElementById('final-level');
+            const finalEncouragementEl = document.getElementById('final-encouragement');
+            const levelGridContainer = document.getElementById('level-grid-container');
+            const levelGrid = document.getElementById('level-grid');
+
+            const btnPrimary = document.getElementById('btn-primary-action');
+            const btnOpenLevels = document.getElementById('btn-open-levels');
+            const btnContinueEndless = document.getElementById('btn-continue-endless');
+            const btnPause = document.getElementById('btn-pause');
+            const btnRestartSmall = document.getElementById('btn-restart-small');
+            const btnSound = document.getElementById('btn-sound');
+            const soundIcon = document.getElementById('sound-icon');
+            const soundText = document.getElementById('sound-text');
+            const btnSpeedToggle = document.getElementById('btn-speed-toggle');
+            const btnWrap = document.getElementById('btn-wrap');
+            const wrapIcon = document.getElementById('wrap-icon');
+            const btnLevelSelect = document.getElementById('btn-level-select');
+
+            // ================= 2. 香港飲茶主題數據與10關配置 =================
+            const GRID_COUNT = 14; // 14x14 超大格子，點心圖案同文字更清晰
+            const ROUND_DURATION = 150; // 2分30秒 = 150秒
+            const STORAGE_KEY = 'hk_yumcha_snake_highscore_v1';
+
+            // 正宗香港點心庫（每食一件 +1 分）
+            const DIM_SUM_ITEMS = [
+                { id: 'hargow',   name: '蝦餃',   emoji: '🥟', bg: '#FFF9EB', border: '#2D5A27' },
+                { id: 'siumai',   name: '燒賣',   emoji: '🟡', bg: '#FFF7D6', border: '#D97706' },
+                { id: 'charsiubao', name: '叉燒包', emoji: '🥯', bg: '#FFFDF7', border: '#2D5A27' },
+                { id: 'eggtart',  name: '蛋撻',   emoji: '🥧', bg: '#FEF3C7', border: '#B45309' },
+                { id: 'cheungfun', name: '腸粉',   emoji: '🥠', bg: '#FFF9EB', border: '#2D5A27' },
+                { id: 'pineapplebun', name: '菠蘿包', emoji: '🍞', bg: '#FDE68A', border: '#92400E' }
+            ];
+
+            // 非香港食物庫（誤食扣 1 分，最低 0 分）
+            const FOREIGN_FOOD_ITEMS = [
+                { id: 'burger', name: '漢堡包', emoji: '🍔' },
+                { id: 'pizza',  name: '薄餅',   emoji: '🍕' },
+                { id: 'sushi',  name: '壽司',   emoji: '🍣' },
+                { id: 'fries',  name: '薯條',   emoji: '🍟' },
+                { id: 'hotdog', name: '熱狗',   emoji: '🌭' }
+            ];
+
+            // 10個循序漸進的香港飲茶主題關卡（總計約36件點心，約2分半鐘可順利通關）
+            const LEVELS = [
+                { level: 1,  name: '早茶開位',   target: 3, slowMs: 360, medMs: 260, foreignCount: 1, desc: '先嚟一籠蝦餃燒賣熱下身，食夠 3 件點心就過關！' },
+                { level: 2,  name: '一盅兩件',   target: 3, slowMs: 350, medMs: 255, foreignCount: 1, desc: '歎返杯普洱，繼續搵正宗香港點心，食夠 3 件過關！' },
+                { level: 3,  name: '蝦餃燒賣',   target: 3, slowMs: 340, medMs: 250, foreignCount: 2, desc: '茶樓開始熱鬧喇，留意唔好誤食漢堡同薄餅呀！' },
+                { level: 4,  name: '新鮮出爐',   target: 4, slowMs: 330, medMs: 245, foreignCount: 2, desc: '新鮮蛋撻同叉燒包出爐啦，食夠 4 件點心繼續晉級！' },
+                { level: 5,  name: '茶香滿室',   target: 4, slowMs: 320, medMs: 240, foreignCount: 2, desc: '已經過咗一半關卡啦，眼明手快，越玩越精神！' },
+                { level: 6,  name: '點心拼盤',   target: 4, slowMs: 310, medMs: 235, foreignCount: 3, desc: '桌上食物越嚟越多，認準香港點心先好落口！' },
+                { level: 7,  name: '精巧美點',   target: 4, slowMs: 300, medMs: 230, foreignCount: 3, desc: '小蛇身手越嚟越靈活，食夠 4 件美點向第8關進發！' },
+                { level: 8,  name: '茶樓盛會',   target: 4, slowMs: 290, medMs: 225, foreignCount: 3, desc: '仲差幾關就成為飲茶達人，保持輕鬆節奏最緊要！' },
+                { level: 9,  name: '滿漢點心',   target: 4, slowMs: 280, medMs: 220, foreignCount: 4, desc: '倒數第二關啦！睇準點心避開外國食物，加油！' },
+                { level: 10, name: '茶王之王',   target: 5, slowMs: 270, medMs: 215, foreignCount: 4, desc: '最後一關「茶王之王」！食夠 5 件點心就大功告成！' }
+            ];
+
+            const ENCOURAGEMENTS = [
+                "飲啖茶食個包，精神爽利又開心！",
+                "眼明手快，您係正宗香港飲茶達人！",
+                "活動手指兼動腦，越玩越精靈！",
+                "輕鬆一局剛剛好，心情舒暢笑哈哈！",
+                "認點心準確無誤，真係好犀利呀！"
+            ];
+
+            // ================= 3. 遊戲運行狀態 =================
+            let state = {
+                status: 'IDLE', // 'IDLE' | 'PLAYING' | 'PAUSED' | 'LEVELUP' | 'VICTORY' | 'TIMEUP' | 'GAMEOVER'
+                currentLevel: 1,
+                levelEaten: 0,
+                snake: [],
+                direction: { x: 1, y: 0 },
+                inputQueue: [],
+                dimSum: null,       // { x, y, item }
+                foreignFoods: [],   // [{ x, y, item, spawnedAt }]
+                score: 0,
+                highScore: 0,
+                timeLeft: ROUND_DURATION,
+                endlessMode: false,
+                speedMode: 'slow',  // 'slow' | 'med'
+                wrapWalls: true,
+                soundEnabled: true,
+                lastMoveTime: 0,
+                lastSecondTick: 0,
+                lastForeignShuffle: 0,
+                animationFrameId: null,
+                eatPopTimer: 0,
+                toastTimeout: null
+            };
+
+            // ================= 4. 柔和 Web Audio 音效合成 =================
+            let audioCtx = null;
+
+            function ensureAudioContext() {
+                if (!audioCtx && state.soundEnabled) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            // 吃到香港點心：清脆雙音風铃（+1分）
+            function playDimSumSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    ensureAudioContext();
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);      // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } catch (e) {}
+            }
+
+            // 誤食非香港食物：柔和低音提醒（-1分，唔刺耳）
+            function playWrongFoodSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    ensureAudioContext();
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(261.63, now);      // C4
+                    osc.frequency.setValueAtTime(196.00, now + 0.12); // G3
+
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.34);
+                } catch (e) {}
+            }
+
+            // 過關或結算喜慶旋律
+            function playCelebrationSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    ensureAudioContext();
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+                        gain.gain.setValueAtTime(0.16, now + idx * 0.11);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.28);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.11);
+                        osc.stop(now + idx * 0.11 + 0.3);
+                    });
+                } catch (e) {}
+            }
+
+            function triggerHaptic(ms = 25) {
+                if (navigator.vibrate) {
+                    try { navigator.vibrate(ms); } catch (e) {}
+                }
+            }
+
+            // ================= 5. 即時浮動提示氣泡 =================
+            function showToast(text, isPositive) {
+                if (state.toastTimeout) {
+                    clearTimeout(state.toastTimeout);
+                }
+                feedbackToast.textContent = text;
+                feedbackToast.className = isPositive
+                    ? 'toast-anim pointer-events-none absolute top-3 left-1/2 z-10 px-4 py-1.5 rounded-full text-base sm:text-lg font-black shadow-lg border-2 whitespace-nowrap bg-[#D8F3DC] text-[#1B4332] border-[#2D5A27]'
+                    : 'toast-anim pointer-events-none absolute top-3 left-1/2 z-10 px-4 py-1.5 rounded-full text-base sm:text-lg font-black shadow-lg border-2 whitespace-nowrap bg-[#FFE5E0] text-[#8B3A2B] border-[#D94E34]';
+
+                state.toastTimeout = setTimeout(() => {
+                    feedbackToast.classList.add('hidden');
+                }, 1750);
+            }
+
+            // ================= 6. 畫布尺寸自適應 =================
+            function resizeCanvas() {
+                const rect = boardWrapper.getBoundingClientRect();
+                const maxSide = Math.min(rect.width - 16, rect.height - 10);
+                const cellSize = Math.max(18, Math.floor(maxSide / GRID_COUNT));
+                const finalSize = cellSize * GRID_COUNT;
+
+                const dpr = window.devicePixelRatio || 1;
+                canvas.style.width = finalSize + 'px';
+                canvas.style.height = finalSize + 'px';
+                canvas.width = finalSize * dpr;
+                canvas.height = finalSize * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                drawGame();
+            }
+
+            // ================= 7. 關卡與遊戲狀態管理 =================
+            function getLevelConfig(lvlNum) {
+                return LEVELS[Math.min(LEVELS.length - 1, Math.max(0, lvlNum - 1))];
+            }
+
+            function loadHighScore() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) state.highScore = parseInt(saved, 10) || 0;
+                } catch (e) {}
+                highScoreDisplay.textContent = state.highScore;
+            }
+
+            function saveHighScore() {
+                if (state.score > state.highScore) {
+                    state.highScore = state.score;
+                    highScoreDisplay.textContent = state.highScore;
+                    try {
+                        localStorage.setItem(STORAGE_KEY, String(state.highScore));
+                    } catch (e) {}
+                }
+            }
+
+            function formatTime(seconds) {
+                if (state.endlessMode) return '不限時';
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            function updateHUD() {
+                const cfg = getLevelConfig(state.currentLevel);
+                scoreDisplay.textContent = state.score;
+                timerDisplay.textContent = formatTime(state.timeLeft);
+                levelBadge.textContent = `第${cfg.level}關：${cfg.name}`;
+                levelProgressEl.textContent = `${state.levelEaten}/${cfg.target}`;
+
+                if (!state.endlessMode && state.timeLeft <= 15 && state.status === 'PLAYING') {
+                    timerDisplay.classList.add('text-[#D94E34]');
+                    timerDisplay.classList.remove('text-[#2D5A27]');
+                } else {
+                    timerDisplay.classList.remove('text-[#D94E34]');
+                    timerDisplay.classList.add('text-[#2D5A27]');
+                }
+            }
+
+            // 初始化指定關卡的棋盤物品（保留累計分數與剩餘時間）
+            function setupLevelBoard(levelNum) {
+                const cfg = getLevelConfig(levelNum);
+                state.currentLevel = cfg.level;
+                state.levelEaten = 0;
+
+                const startY = Math.floor(GRID_COUNT / 2);
+                // 保持小蛇長度適中（隨關卡微增，最多8節，避免太長難轉彎）
+                const desiredLen = Math.min(8, 3 + Math.floor((levelNum - 1) / 2));
+                state.snake = [];
+                for (let i = 0; i < desiredLen; i++) {
+                    state.snake.push({ x: Math.max(0, 5 - i), y: startY });
+                }
+                state.direction = { x: 1, y: 0 };
+                state.inputQueue = [];
+                state.foreignFoods = [];
+                state.dimSum = null;
+
+                spawnDimSum();
+                syncForeignFoods(cfg.foreignCount);
+                state.lastForeignShuffle = performance.now();
+                updateHUD();
+            }
+
+            function startFullGame(startLevel = 1) {
+                ensureAudioContext();
+                triggerHaptic(30);
+                state.score = 0;
+                state.timeLeft = ROUND_DURATION;
+                state.endlessMode = false;
+                setupLevelBoard(startLevel);
+
+                state.status = 'PLAYING';
+                state.lastMoveTime = performance.now();
+                state.lastSecondTick = performance.now();
+                overlay.classList.add('hidden');
+                levelGridContainer.classList.add('hidden');
+                btnPause.innerHTML = '⏸ 暫停';
+                drawGame();
+            }
+
+            function startNextLevel() {
+                ensureAudioContext();
+                triggerHaptic(30);
+                const nextLvl = Math.min(10, state.currentLevel + 1);
+                setupLevelBoard(nextLvl);
+                state.status = 'PLAYING';
+                state.lastMoveTime = performance.now();
+                state.lastSecondTick = performance.now();
+                overlay.classList.add('hidden');
+                levelGridContainer.classList.add('hidden');
+                drawGame();
+            }
+
+            function continueEndlessPlay() {
+                ensureAudioContext();
+                triggerHaptic(30);
+                state.endlessMode = true;
+                state.status = 'PLAYING';
+                state.lastMoveTime = performance.now();
+                overlay.classList.add('hidden');
+                levelGridContainer.classList.add('hidden');
+                updateHUD();
+                drawGame();
+            }
+
+            function togglePause() {
+                if (state.status === 'PLAYING') {
+                    state.status = 'PAUSED';
+                    btnPause.innerHTML = '▶ 繼續';
+                    showModal(
+                        '🫖',
+                        '飲啖茶歇一歇',
+                        '遊戲已暫停，唞下眼睛，隨時點下方按鈕繼續挑戰！',
+                        false,
+                        '▶ 繼續遊戲',
+                        false,
+                        true
+                    );
+                } else if (state.status === 'PAUSED') {
+                    state.status = 'PLAYING';
+                    state.lastMoveTime = performance.now();
+                    state.lastSecondTick = performance.now();
+                    btnPause.innerHTML = '⏸ 暫停';
+                    overlay.classList.add('hidden');
+                    levelGridContainer.classList.add('hidden');
+                }
+            }
+
+            function showModal(emoji, title, desc, showStats, primaryText, showEndlessBtn, showLevelBtn = true) {
+                modalEmoji.textContent = emoji;
+                modalTitle.textContent = title;
+                modalDesc.innerHTML = desc;
+                levelGridContainer.classList.add('hidden');
+
+                if (showStats) {
+                    modalStats.classList.remove('hidden');
+                    finalScoreEl.textContent = state.score;
+                    const cfg = getLevelConfig(state.currentLevel);
+                    finalLevelEl.textContent = `第${cfg.level}關（${cfg.name}）`;
+                    finalEncouragementEl.textContent = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                } else {
+                    modalStats.classList.add('hidden');
+                }
+
+                btnPrimary.textContent = primaryText;
+                btnOpenLevels.classList.toggle('hidden', !showLevelBtn);
+                btnContinueEndless.classList.toggle('hidden', !showEndlessBtn);
+                overlay.classList.remove('hidden');
+            }
+
+            // 渲染 10 個關卡選擇按鈕
+            function renderLevelGrid() {
+                levelGrid.innerHTML = '';
+                LEVELS.forEach(lvl => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const isCurrent = lvl.level === state.currentLevel;
+                    btn.className = isCurrent
+                        ? 'px-2.5 py-2 rounded-xl border-2 border-[#2D5A27] bg-[#D8F3DC] text-[#1B4332] font-black text-sm flex flex-col'
+                        : 'px-2.5 py-2 rounded-xl border-2 border-[#C7D3CC] bg-white text-[#2C3E35] font-bold text-sm flex flex-col active:bg-[#EFE8D8]';
+                    btn.innerHTML = `
+                        <span>第${lvl.level}關：${lvl.name}</span>
+                        <span class="text-xs text-[#526D60] font-semibold">目標 ${lvl.target} 件點心</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        startFullGame(lvl.level);
+                    });
+                    levelGrid.appendChild(btn);
+                });
+            }
+
+            // ================= 8. 點心與非香港食物生成 =================
+            function isCellOccupied(x, y) {
+                if (state.snake.some(seg => seg.x === x && seg.y === y)) return true;
+                if (state.dimSum && state.dimSum.x === x && state.dimSum.y === y) return true;
+                if (state.foreignFoods.some(f => f.x === x && f.y === y)) return true;
+                return false;
+            }
+
+            function getRandomEmptyCell() {
+                const empty = [];
+                // 避免剛生成在蛇頭正前方1格，給長輩充足反應空間
+                const head = state.snake[0];
+                const frontX = (head.x + state.direction.x + GRID_COUNT) % GRID_COUNT;
+                const frontY = (head.y + state.direction.y + GRID_COUNT) % GRID_COUNT;
+
+                for (let x = 0; x < GRID_COUNT; x++) {
+                    for (let y = 0; y < GRID_COUNT; y++) {
+                        if (!isCellOccupied(x, y) && !(x === frontX && y === frontY)) {
+                            empty.push({ x, y });
+                        }
+                    }
+                }
+                if (empty.length === 0) return null;
+                return empty[Math.floor(Math.random() * empty.length)];
+            }
+
+            function spawnDimSum() {
+                const pos = getRandomEmptyCell();
+                if (!pos) return;
+                const item = DIM_SUM_ITEMS[Math.floor(Math.random() * DIM_SUM_ITEMS.length)];
+                state.dimSum = { x: pos.x, y: pos.y, item };
+            }
+
+            function spawnOneForeignFood() {
+                const pos = getRandomEmptyCell();
+                if (!pos) return;
+                const item = FOREIGN_FOOD_ITEMS[Math.floor(Math.random() * FOREIGN_FOOD_ITEMS.length)];
+                state.foreignFoods.push({ x: pos.x, y: pos.y, item });
+            }
+
+            function syncForeignFoods(targetCount) {
+                while (state.foreignFoods.length > targetCount) {
+                    state.foreignFoods.pop();
+                }
+                while (state.foreignFoods.length < targetCount) {
+                    spawnOneForeignFood();
+                }
+            }
+
+            // 定期刷新非香港食物位置，防止堵住必經之路
+            function refreshForeignFoods() {
+                const cfg = getLevelConfig(state.currentLevel);
+                state.foreignFoods = [];
+                syncForeignFoods(cfg.foreignCount);
+            }
+
+            // ================= 9. 移動與吃食邏輯 =================
+            function queueDirection(dirName) {
+                if (state.status === 'IDLE') {
+                    startFullGame(state.currentLevel);
+                }
+                if (state.status !== 'PLAYING') return;
+
+                const dirMap = {
+                    UP:    { x: 0, y: -1 },
+                    DOWN:  { x: 0, y: 1 },
+                    LEFT:  { x: -1, y: 0 },
+                    RIGHT: { x: 1, y: 0 }
+                };
+                const nextDir = dirMap[dirName];
+                if (!nextDir) return;
+
+                const lastPlanned = state.inputQueue.length > 0
+                    ? state.inputQueue[state.inputQueue.length - 1]
+                    : state.direction;
+
+                if (nextDir.x + lastPlanned.x === 0 && nextDir.y + lastPlanned.y === 0) return;
+                if (nextDir.x === lastPlanned.x && nextDir.y === lastPlanned.y) return;
+
+                if (state.inputQueue.length < 2) {
+                    state.inputQueue.push(nextDir);
+                }
+            }
+
+            function getCurrentStepInterval() {
+                const cfg = getLevelConfig(state.currentLevel);
+                return state.speedMode === 'slow' ? cfg.slowMs : cfg.medMs;
+            }
+
+            function stepGame() {
+                if (state.inputQueue.length > 0) {
+                    state.direction = state.inputQueue.shift();
+                }
+
+                const head = state.snake[0];
+                let newX = head.x + state.direction.x;
+                let newY = head.y + state.direction.y;
+
+                // 穿牆保護 vs 撞牆結束
+                if (state.wrapWalls) {
+                    if (newX < 0) newX = GRID_COUNT - 1;
+                    if (newX >= GRID_COUNT) newX = 0;
+                    if (newY < 0) newY = GRID_COUNT - 1;
+                    if (newY >= GRID_COUNT) newY = 0;
+                } else {
+                    if (newX < 0 || newX >= GRID_COUNT || newY < 0 || newY >= GRID_COUNT) {
+                        handleGameOver('哎呀，小蛇碰到茶樓圍牆啦！');
+                        return;
+                    }
+                }
+
+                const ateDimSum = state.dimSum && (newX === state.dimSum.x && newY === state.dimSum.y);
+                const foreignIdx = state.foreignFoods.findIndex(f => f.x === newX && f.y === newY);
+                const ateForeign = foreignIdx !== -1;
+
+                // 撞自己檢查
+                const bodyToCheck = ateDimSum ? state.snake : state.snake.slice(0, -1);
+                if (bodyToCheck.some(seg => seg.x === newX && seg.y === newY)) {
+                    handleGameOver('小蛇轉彎太急碰到自己啦！');
+                    return;
+                }
+
+                // 推進蛇身
+                state.snake.unshift({ x: newX, y: newY });
+
+                if (ateDimSum) {
+                    // 食到正宗香港點心：+1 分！
+                    const eatenName = state.dimSum.item.name;
+                    const eatenEmoji = state.dimSum.item.emoji;
+                    state.score += 1;
+                    state.levelEaten += 1;
+                    state.eatPopTimer = 8;
+
+                    saveHighScore();
+                    playDimSumSound();
+                    triggerHaptic(35);
+                    showToast(`${eatenEmoji} 食到${eatenName}！+1分`, true);
+
+                    const cfg = getLevelConfig(state.currentLevel);
+                    if (state.levelEaten >= cfg.target) {
+                        updateHUD();
+                        handleLevelComplete();
+                        return;
+                    } else {
+                        spawnDimSum();
+                        updateHUD();
+                    }
+                } else {
+                    state.snake.pop();
+
+                    if (ateForeign) {
+                        // 誤食非香港食物：扣 1 分（最低 0 分）
+                        const wrongFood = state.foreignFoods[foreignIdx];
+                        state.score = Math.max(0, state.score - 1);
+                        state.foreignFoods.splice(foreignIdx, 1);
+
+                        playWrongFoodSound();
+                        triggerHaptic([40, 40, 40]);
+                        showToast(`${wrongFood.item.emoji} ${wrongFood.item.name}唔係香港點心，扣1分！`, false);
+
+                        const cfg = getLevelConfig(state.currentLevel);
+                        syncForeignFoods(cfg.foreignCount);
+                        updateHUD();
+                    }
+                }
+            }
+
+            function handleLevelComplete() {
+                saveHighScore();
+                playCelebrationSound();
+                triggerHaptic(70);
+
+                if (state.currentLevel >= 10) {
+                    // 全部 10 關通關！
+                    state.status = 'VICTORY';
+                    showModal(
+                        '🏆',
+                        '恭喜成為「茶王之王」！',
+                        '您已經成功闖過全部 <strong class="text-[#8B3A2B]">10個香港飲茶關卡</strong>！<br>認點心眼明手快，真係好厲害！',
+                        true,
+                        '🔄 從第1關再玩一次',
+                        false,
+                        true
+                    );
+                } else {
+                    // 進入下一關
+                    state.status = 'LEVELUP';
+                    const nextCfg = getLevelConfig(state.currentLevel + 1);
+                    showModal(
+                        '🎉',
+                        `恭喜過咗第${state.currentLevel}關！`,
+                        `下一關：<strong class="text-[#2D5A27]">第${nextCfg.level}關「${nextCfg.name}」</strong><br>${nextCfg.desc}`,
+                        true,
+                        `▶ 進入第${nextCfg.level}關`,
+                        false,
+                        true
+                    );
+                }
+            }
+
+            function handleTimeUp() {
+                state.status = 'TIMEUP';
+                saveHighScore();
+                playCelebrationSound();
+                triggerHaptic(60);
+                showModal(
+                    '🍵',
+                    '2分半鐘飲茶時間到！',
+                    '時間剛剛好，既動腦筋又護眼！<br>想繼續挑戰淨低關卡可以揀「唔限時繼續飲茶」。',
+                    true,
+                    '🔄 重新開始（第1關）',
+                    true,
+                    true
+                );
+            }
+
+            function handleGameOver(reasonText) {
+                state.status = 'GAMEOVER';
+                saveHighScore();
+                playWrongFoodSound();
+                triggerHaptic(80);
+                showModal(
+                    '🌟',
+                    '本局完結啦',
+                    `${reasonText}<br>唔緊要，活動手指最開心！`,
+                    true,
+                    `🔄 再試第${state.currentLevel}關`,
+                    false,
+                    true
+                );
+            }
+
+            // ================= 10. 高對比度茶樓棋盤與點心繪製 =================
+            function drawGame() {
+                const size = parseFloat(canvas.style.width) || 300;
+                const cell = size / GRID_COUNT;
+
+                // 1. 柔和茶樓桌布棋盤格
+                ctx.fillStyle = '#EFE8D8';
+                ctx.fillRect(0, 0, size, size);
+
+                for (let row = 0; row < GRID_COUNT; row++) {
+                    for (let col = 0; col < GRID_COUNT; col++) {
+                        if ((row + col) % 2 === 0) {
+                            ctx.fillStyle = '#E6DEC8';
+                            ctx.fillRect(col * cell, row * cell, cell, cell);
+                        }
+                    }
+                }
+
+                // 未開啟穿牆時顯示醒目邊框
+                if (!state.wrapWalls) {
+                    ctx.strokeStyle = '#D94E34';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(2, 2, size - 4, size - 4);
+                }
+
+                // 2. 繪製非香港食物（淡紅警示圓底 + 食物圖案與小字）
+                state.foreignFoods.forEach(f => {
+                    drawFoodItem(cell, f.x, f.y, f.item, false);
+                });
+
+                // 3. 繪製正宗香港點心（暖金竹籠圓底 + 點心圖案與清晰名稱）
+                if (state.dimSum) {
+                    drawFoodItem(cell, state.dimSum.x, state.dimSum.y, state.dimSum.item, true);
+                }
+
+                // 4. 繪製小蛇
+                drawSnake(cell);
+            }
+
+            function drawFoodItem(cell, gx, gy, item, isDimSum) {
+                const cx = gx * cell + cell / 2;
+                const cy = gy * cell + cell / 2;
+                const pulse = isDimSum ? Math.sin(performance.now() / 220) * (cell * 0.03) : 0;
+                const r = cell * 0.45 + pulse;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+
+                // 底盤圓形（點心為竹籠暖金綠邊，外食為淡紅虛線邊，方便長輩一眼分辨）
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                if (isDimSum) {
+                    ctx.fillStyle = '#FFF9E6';
+                    ctx.fill();
+                    ctx.lineWidth = 2.4;
+                    ctx.strokeStyle = '#2D5A27';
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#FDECEC';
+                    ctx.fill();
+                    ctx.lineWidth = 1.8;
+                    ctx.setLineDash([3, 2]);
+                    ctx.strokeStyle = '#C94A38';
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // 繪製食物 Emoji
+                const emojiSize = Math.floor(cell * 0.56);
+                ctx.font = `${emojiSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.emoji, 0, -cell * 0.07);
+
+                // 底部清晰中文標籤（如「蝦餃」「漢堡」）
+                const labelSize = Math.max(9, Math.floor(cell * 0.25));
+                ctx.font = `900 ${labelSize}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+                ctx.fillStyle = isDimSum ? '#1B4332' : '#8B3A2B';
+                ctx.fillText(item.name, 0, cell * 0.30);
+
+                ctx.restore();
+            }
+
+            function drawSnake(cell) {
+                const total = state.snake.length;
+                if (state.eatPopTimer > 0) state.eatPopTimer--;
+
+                for (let i = total - 1; i >= 0; i--) {
+                    const seg = state.snake[i];
+                    const cx = seg.x * cell + cell / 2;
+                    const cy = seg.y * cell + cell / 2;
+                    const isHead = (i === 0);
+
+                    let radius = isHead ? cell * 0.45 : cell * (0.41 - Math.min(0.10, (i / total) * 0.10));
+                    if (isHead && state.eatPopTimer > 0) {
+                        radius *= 1.12;
+                    }
+
+                    ctx.fillStyle = isHead ? '#1B4332' : ((i % 2 === 1) ? '#2D5A27' : '#40916C');
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#FCF9F2';
+                    ctx.lineWidth = isHead ? 2.2 : 1.2;
+                    ctx.stroke();
+
+                    if (isHead) {
+                        const dx = state.direction.x;
+                        const dy = state.direction.y;
+                        const eyeForward = radius * 0.32;
+                        const eyeSide = radius * 0.42;
+
+                        let eye1X, eye1Y, eye2X, eye2Y;
+                        if (dx !== 0) {
+                            eye1X = cx + dx * eyeForward;
+                            eye1Y = cy - eyeSide;
+                            eye2X = cx + dx * eyeForward;
+                            eye2Y = cy + eyeSide;
+                        } else {
+                            eye1X = cx - eyeSide;
+                            eye1Y = cy + dy * eyeForward;
+                            eye2X = cx + eyeSide;
+                            eye2Y = cy + dy * eyeForward;
+                        }
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(eye1X, eye1Y, radius * 0.26, 0, Math.PI * 2);
+                        ctx.arc(eye2X, eye2Y, radius * 0.26, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#111111';
+                        ctx.beginPath();
+                        ctx.arc(eye1X + dx * 1.5, eye1Y + dy * 1.5, radius * 0.13, 0, Math.PI * 2);
+                        ctx.arc(eye2X + dx * 1.5, eye2Y + dy * 1.5, radius * 0.13, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // ================= 11. 主循環 =================
+            function gameLoop(now) {
+                if (state.status === 'PLAYING') {
+                    // 1. 更新倒計時
+                    if (!state.endlessMode && now - state.lastSecondTick >= 1000) {
+                        state.lastSecondTick += 1000;
+                        state.timeLeft = Math.max(0, state.timeLeft - 1);
+                        updateHUD();
+                        if (state.timeLeft === 0) {
+                            handleTimeUp();
+                        }
+                    }
+
+                    // 2. 每 14 秒輕柔刷新外國食物位置，避免堵路
+                    if (now - state.lastForeignShuffle >= 14000) {
+                        state.lastForeignShuffle = now;
+                        refreshForeignFoods();
+                    }
+
+                    // 3. 更新小蛇移動
+                    if (state.status === 'PLAYING') {
+                        const interval = getCurrentStepInterval();
+                        if (now - state.lastMoveTime >= interval) {
+                            state.lastMoveTime = now;
+                            stepGame();
+                        }
+                    }
+                }
+
+                drawGame();
+                state.animationFrameId = requestAnimationFrame(gameLoop);
+            }
+
+            // ================= 12. 交互事件綁定 =================
+            document.querySelectorAll('.dpad-btn').forEach(btn => {
+                const dir = btn.getAttribute('data-dir');
+                const handlePress = (e) => {
+                    e.preventDefault();
+                    btn.classList.add('pressed');
+                    triggerHaptic(20);
+                    queueDirection(dir);
+                };
+                const handleRelease = () => btn.classList.remove('pressed');
+
+                btn.addEventListener('pointerdown', handlePress);
+                btn.addEventListener('pointerup', handleRelease);
+                btn.addEventListener('pointerleave', handleRelease);
+                btn.addEventListener('pointercancel', handleRelease);
+            });
+
+            // 棋盤滑動手勢
+            let touchStartX = 0;
+            let touchStartY = 0;
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (e.changedTouches.length === 0) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    queueDirection(dx > 0 ? 'RIGHT' : 'LEFT');
+                } else {
+                    queueDirection(dy > 0 ? 'DOWN' : 'UP');
+                }
+            }, { passive: true });
+
+            // 鍵盤方向鍵支持
+            window.addEventListener('keydown', (e) => {
+                const keyMap = {
+                    ArrowUp: 'UP', w: 'UP', W: 'UP',
+                    ArrowDown: 'DOWN', s: 'DOWN', S: 'DOWN',
+                    ArrowLeft: 'LEFT', a: 'LEFT', A: 'LEFT',
+                    ArrowRight: 'RIGHT', d: 'RIGHT', D: 'RIGHT'
+                };
+                if (keyMap[e.key]) {
+                    e.preventDefault();
+                    queueDirection(keyMap[e.key]);
+                } else if (e.key === ' ') {
+                    e.preventDefault();
+                    if (state.status === 'PLAYING' || state.status === 'PAUSED') togglePause();
+                }
+            });
+
+            // 彈窗主按鈕
+            btnPrimary.addEventListener('click', () => {
+                if (state.status === 'PAUSED') {
+                    togglePause();
+                } else if (state.status === 'LEVELUP') {
+                    startNextLevel();
+                } else if (state.status === 'GAMEOVER') {
+                    startFullGame(state.currentLevel);
+                } else {
+                    startFullGame(1);
+                }
+            });
+
+            // 打開/收起 10 關選關面板
+            function openLevelSelector() {
+                renderLevelGrid();
+                levelGridContainer.classList.toggle('hidden');
+            }
+
+            btnOpenLevels.addEventListener('click', openLevelSelector);
+
+            btnLevelSelect.addEventListener('click', () => {
+                if (state.status === 'PLAYING') {
+                    state.status = 'PAUSED';
+                    btnPause.innerHTML = '▶ 繼續';
+                    showModal(
+                        '📋',
+                        '選擇挑戰關卡',
+                        '您可以直接點選任何一關開始飲茶！',
+                        false,
+                        '▶ 繼續目前關卡',
+                        false,
+                        false
+                    );
+                }
+                renderLevelGrid();
+                levelGridContainer.classList.remove('hidden');
+            });
+
+            btnContinueEndless.addEventListener('click', continueEndlessPlay);
+
+            btnPause.addEventListener('click', () => {
+                triggerHaptic(20);
+                if (state.status === 'PLAYING' || state.status === 'PAUSED') togglePause();
+            });
+
+            btnRestartSmall.addEventListener('click', () => {
+                triggerHaptic(25);
+                startFullGame(1);
+            });
+
+            btnSound.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                triggerHaptic(20);
+                if (state.soundEnabled) {
+                    soundIcon.textContent = '🔊';
+                    soundText.textContent = '有聲';
+                    btnSound.classList.remove('opacity-70');
+                    playDimSumSound();
+                } else {
+                    soundIcon.textContent = '🔇';
+                    soundText.textContent = '靜音';
+                    btnSound.classList.add('opacity-70');
+                }
+            });
+
+            // 速度切換（單按鈕循環：慢速 <-> 適中）
+            btnSpeedToggle.addEventListener('click', () => {
+                triggerHaptic(20);
+                if (state.speedMode === 'slow') {
+                    state.speedMode = 'med';
+                    btnSpeedToggle.textContent = '🐇 適中';
+                    btnSpeedToggle.className = 'px-2 py-0.5 rounded-lg border-2 border-[#8B3A2B] bg-[#FFF3CD] text-[#5C4300] transition';
+                } else {
+                    state.speedMode = 'slow';
+                    btnSpeedToggle.textContent = '🐢 慢速';
+                    btnSpeedToggle.className = 'px-2 py-0.5 rounded-lg border-2 border-[#2D5A27] bg-white text-[#2D5A27] transition';
+                }
+            });
+
+            // 穿牆保護切換
+            btnWrap.addEventListener('click', () => {
+                state.wrapWalls = !state.wrapWalls;
+                triggerHaptic(20);
+                if (state.wrapWalls) {
+                    wrapIcon.textContent = '✅';
+                    btnWrap.className = 'px-2 py-0.5 rounded-lg border-2 border-[#2D5A27] bg-[#D8F3DC] text-[#1B4332] flex items-center gap-0.5 transition';
+                } else {
+                    wrapIcon.textContent = '🧱';
+                    btnWrap.className = 'px-2 py-0.5 rounded-lg border-2 border-[#D94E34] bg-[#FFE5E0] text-[#8C1D0B] flex items-center gap-0.5 transition';
+                }
+                drawGame();
+            });
+
+            // ================= 13. 啟動初始化 =================
+            window.addEventListener('resize', resizeCanvas);
+            window.onload = function () {
+                loadHighScore();
+                setupLevelBoard(1);
+                renderLevelGrid();
+                resizeCanvas();
+                state.animationFrameId = requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>

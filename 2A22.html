@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>懷舊香港切切樂：香江建築大考驗</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #fef08a 100%);
+      touch-action: none;
+    }
+
+    /* 3D Cartoon Chunky Buttons */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-3d:active {
+      transform: translateY(5px);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 8px 0 #15803d, 0 14px 24px rgba(0, 0, 0, 0.25);
+    }
+    .btn-green:active {
+      box-shadow: 0 3px 0 #15803d, 0 6px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 7px 0 #b45309, 0 12px 20px rgba(0, 0, 0, 0.22);
+    }
+    .btn-amber:active {
+      box-shadow: 0 2px 0 #b45309, 0 5px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 5px 0 #1e40af, 0 8px 15px rgba(0, 0, 0, 0.2);
+    }
+    .btn-blue:active {
+      box-shadow: 0 2px 0 #1e40af;
+    }
+
+    /* 3D Cartoon Card Panel */
+    .panel-3d {
+      background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+      border: 6px solid #f59e0b;
+      box-shadow: 0 12px 0 #d97706, 0 22px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Title 3D Text Stroke */
+    .title-3d {
+      text-shadow:
+        0 3px 0 #b45309,
+        0 6px 0 #78350f,
+        0 10px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Floating Animation for Start Screen Icons */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* Level Banner Pop */
+    @keyframes bannerPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      18% { transform: scale(1.08); opacity: 1; }
+      26% { transform: scale(1); opacity: 1; }
+      82% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.85); opacity: 0; }
+    }
+    .level-banner-anim {
+      animation: bannerPop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom Scrollbar for Summary List */
+    .custom-scroll::-webkit-scrollbar {
+      width: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #fef3c7;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #f59e0b;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- Main Interactive Game Canvas -->
+  <canvas id="gameCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+  <!-- Top HUD Bar (Visible During Gameplay) -->
+  <div id="hudBar" class="hidden fixed top-0 left-0 right-0 z-20 px-3 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      
+      <!-- Level Badge -->
+      <div class="pointer-events-auto flex items-center gap-2 bg-white/95 border-4 border-sky-500 rounded-3xl px-4 py-2 shadow-[0_5px_0_#0284c7]">
+        <span class="text-2xl sm:text-3xl">🏮</span>
+        <div>
+          <div class="text-xs sm:text-sm font-bold text-sky-700 leading-none">目前關卡</div>
+          <div id="hudLevel" class="text-xl sm:text-2xl font-black text-sky-900 leading-tight">第 1 關：悠閒懷舊</div>
+        </div>
+      </div>
+
+      <!-- Timer Display -->
+      <div id="timerBox" class="pointer-events-auto flex items-center gap-2 bg-white/95 border-4 border-amber-500 rounded-3xl px-5 py-2 shadow-[0_5px_0_#d97706]">
+        <span class="text-2xl sm:text-3xl">⏳</span>
+        <div>
+          <div class="text-xs sm:text-sm font-bold text-amber-700 leading-none">剩餘時間</div>
+          <div id="hudTimer" class="text-2xl sm:text-3xl font-black text-amber-900 leading-tight">60 秒</div>
+        </div>
+      </div>
+
+      <!-- Score Display -->
+      <div class="pointer-events-auto flex items-center gap-2 bg-white/95 border-4 border-emerald-500 rounded-3xl px-5 py-2 shadow-[0_5px_0_#059669]">
+        <span class="text-2xl sm:text-3xl">⭐</span>
+        <div>
+          <div class="text-xs sm:text-sm font-bold text-emerald-700 leading-none">目前分數</div>
+          <div id="hudScore" class="text-2xl sm:text-3xl font-black text-emerald-800 leading-tight">0 分</div>
+        </div>
+      </div>
+
+      <!-- Sound & Home Controls -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="btnSound" type="button" aria-label="開關音效" class="btn-3d btn-blue text-white rounded-2xl px-3.5 py-2.5 text-xl sm:text-2xl font-black flex items-center gap-1">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden md:inline text-lg">音效</span>
+        </button>
+        <button id="btnQuit" type="button" aria-label="返回主頁" class="btn-3d btn-amber text-amber-950 rounded-2xl px-3.5 py-2.5 text-lg sm:text-xl font-black">
+          主頁
+        </button>
+      </div>
+    </div>
+
+    <!-- Gentle Reminder Strip -->
+    <div class="max-w-xl mx-auto mt-2 text-center">
+      <span class="inline-block bg-amber-900/75 text-amber-50 text-base sm:text-lg font-bold px-4 py-1 rounded-full backdrop-blur-sm">
+        🔪 滑動或點擊切開「香港建築」(+100分) ｜ 避開「外國建築」(-50分)
+      </span>
+    </div>
+  </div>
+
+  <!-- Level Up Center Banner -->
+  <div id="levelBanner" class="hidden fixed inset-0 z-30 pointer-events-none flex items-center justify-center p-4">
+    <div id="levelBannerCard" class="bg-gradient-to-b from-amber-300 to-orange-400 border-8 border-white rounded-[2.5rem] px-8 py-6 sm:px-12 sm:py-8 text-center shadow-[0_14px_0_#b45309,0_24px_45px_rgba(0,0,0,0.4)]">
+      <div id="levelBannerSub" class="text-2xl sm:text-3xl font-black text-amber-950 mb-1">速度稍為加快一點點！</div>
+      <div id="levelBannerTitle" class="text-4xl sm:text-6xl font-black text-white title-3d">第 2 關：活力香江</div>
+    </div>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <div id="startScreen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-sky-900/35 backdrop-blur-xs overflow-y-auto">
+    <div class="panel-3d w-full max-w-3xl rounded-[2.25rem] p-5 sm:p-8 text-center my-auto">
+      
+      <!-- Decorative Header Badge -->
+      <div class="inline-flex items-center gap-2 bg-red-600 text-white font-black text-lg sm:text-xl px-5 py-1.5 rounded-full border-4 border-amber-300 shadow-md mb-3 animate-float">
+        <span>🇭🇰</span>
+        <span>懷舊香江益智小遊戲</span>
+        <span>🔪</span>
+      </div>
+
+      <!-- Main Game Title -->
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-black text-amber-500 title-3d tracking-wide leading-tight mb-2">
+        懷舊香港切切樂
+      </h1>
+      <p class="text-xl sm:text-2xl font-black text-amber-900 mb-5">
+        香江經典建築大考驗（每局 1 分鐘・共 3 關）
+      </p>
+
+      <!-- Easy-to-Read Illustrated Instructions -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-5 text-left">
+        <!-- Rule 1: Slice HK Buildings -->
+        <div class="bg-emerald-50 border-4 border-emerald-400 rounded-3xl p-4 flex items-center gap-3.5 shadow-sm">
+          <div class="w-16 h-16 shrink-0 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-4xl font-black shadow-inner">
+            ✅
+          </div>
+          <div>
+            <div class="text-xl sm:text-2xl font-black text-emerald-900">切開「香港建築」</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-700">例如：尖沙咀鐘樓、藍屋、凌霄閣</div>
+            <div class="inline-block mt-1 bg-emerald-600 text-white font-black text-base sm:text-lg px-3 py-0.5 rounded-xl">
+              每次 +100 分！
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 2: Avoid Foreign Buildings -->
+        <div class="bg-rose-50 border-4 border-rose-400 rounded-3xl p-4 flex items-center gap-3.5 shadow-sm">
+          <div class="w-16 h-16 shrink-0 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-4xl font-black shadow-inner">
+            ❌
+          </div>
+          <div>
+            <div class="text-xl sm:text-2xl font-black text-rose-900">切錯「外國建築」</div>
+            <div class="text-base sm:text-lg font-bold text-rose-700">例如：巴黎鐵塔、自由神像、東京鐵塔</div>
+            <div class="inline-block mt-1 bg-rose-600 text-white font-black text-base sm:text-lg px-3 py-0.5 rounded-xl">
+              每次 -50 分！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Control & Level Info Box -->
+      <div class="bg-amber-100/90 border-4 border-amber-300 rounded-3xl p-4 mb-6 text-amber-950">
+        <div class="flex flex-col sm:flex-row items-center justify-around gap-3 text-lg sm:text-xl font-black">
+          <div class="flex items-center gap-2">
+            <span class="text-3xl">👆</span>
+            <span>用法簡單：手指<span class="text-red-600 underline">滑動</span>或直接<span class="text-red-600 underline">點擊</span>建築物即可！</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-3xl">🐢</span>
+            <span>速度適中：共 <span class="text-sky-700">3 關</span>，慢慢看清楚再出手！</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Button -->
+      <button id="btnStart" type="button" class="btn-3d btn-green w-full sm:w-auto min-w-[280px] text-white text-3xl sm:text-4xl font-black px-10 py-5 rounded-full tracking-wider">
+        ▶ 開始遊戲
+      </button>
+    </div>
+  </div>
+
+  <!-- END / SUMMARY SCREEN OVERLAY -->
+  <div id="endScreen" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-sky-950/45 backdrop-blur-xs overflow-y-auto">
+    <div class="panel-3d w-full max-w-3xl rounded-[2.25rem] p-5 sm:p-8 text-center my-auto">
+      
+      <div id="endStars" class="text-4xl sm:text-5xl mb-1">⭐⭐⭐</div>
+      <h2 id="endTitle" class="text-3xl sm:text-5xl font-black text-amber-600 title-3d mb-2">
+        時間到！恭喜完成挑戰！
+      </h2>
+
+      <!-- Final Score & Stats Banner -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 my-4">
+        <div class="bg-emerald-50 border-4 border-emerald-400 rounded-3xl p-3">
+          <div class="text-sm sm:text-lg font-bold text-emerald-700">總得分</div>
+          <div id="finalScore" class="text-2xl sm:text-4xl font-black text-emerald-900">0 分</div>
+        </div>
+        <div class="bg-sky-50 border-4 border-sky-400 rounded-3xl p-3">
+          <div class="text-sm sm:text-lg font-bold text-sky-700">認出香港建築</div>
+          <div id="finalCorrectCount" class="text-2xl sm:text-4xl font-black text-sky-900">0 座</div>
+        </div>
+        <div class="bg-rose-50 border-4 border-rose-400 rounded-3xl p-3">
+          <div class="text-sm sm:text-lg font-bold text-rose-700">誤切外國建築</div>
+          <div id="finalWrongCount" class="text-2xl sm:text-4xl font-black text-rose-900">0 座</div>
+        </div>
+      </div>
+
+      <!-- Nostalgic Review List of Sliced HK Buildings -->
+      <div class="text-left mb-5">
+        <div class="text-lg sm:text-xl font-black text-amber-950 mb-2 flex items-center gap-2">
+          <span>🏛️</span>
+          <span>今局認識的香港建築回顧：</span>
+        </div>
+        <div id="slicedHistoryList" class="custom-scroll max-h-44 sm:max-h-52 overflow-y-auto bg-amber-50 border-4 border-amber-300 rounded-3xl p-3 space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Play Again Button -->
+      <button id="btnPlayAgain" type="button" class="btn-3d btn-green w-full sm:w-auto min-w-[280px] text-white text-3xl sm:text-4xl font-black px-10 py-5 rounded-full tracking-wider">
+        🔄 再玩一次
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 懷舊香港切切樂：香江建築大考驗 (Old Hong Kong Building Slasher Quiz)
+     * Designed for Hong Kong Elderlies: Bright 3D Cartoon Style, Gentle Pacing,
+     * Large Traditional Chinese Typography, Dual Swipe & Tap Controls.
+     * ============================================================================
+     */
+
+    // --- 1. AUDIO SYNTHESIZER (Web Audio API - Zero External Assets) ---
+    class SoundEffects {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // Whoosh sound when swiping knife
+      playSlash() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } catch (e) {}
+      }
+
+      // Cheerful ascending chime when slicing a Hong Kong building (+100)
+      playCorrect() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.32);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.055);
+            osc.stop(now + idx * 0.055 + 0.34);
+          });
+        } catch (e) {}
+      }
+
+      // Gentle low wooden thud when slicing a Non-HK building (-50)
+      playWrong() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(115, now + 0.3);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } catch (e) {}
+      }
+
+      // Level Up Fanfare
+      playLevelUp() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.24, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.4);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.42);
+          });
+        } catch (e) {}
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    // --- 2. BUILDING DATABASE (Hong Kong vs Foreign Landmarks) ---
+    const BUILDINGS = [
+      // HONG KONG BUILDINGS (isHK: true)
+      {
+        id: 'clock_tower',
+        name: '尖沙咀鐘樓',
+        subtitle: '香港九龍地標',
+        isHK: true,
+        fact: '建於1915年，係舊九廣鐵路總站唯一保留嘅紅磚建築！',
+        colorPrimary: '#dc2626',
+        colorSecondary: '#fef3c7'
+      },
+      {
+        id: 'peak_tower',
+        name: '太平山凌霄閣',
+        subtitle: '香港山頂標誌',
+        isHK: true,
+        fact: '外形好似一隻大碗，係俯瞰維多利亞港夜景嘅最佳地點！',
+        colorPrimary: '#f59e0b',
+        colorSecondary: '#38bdf8'
+      },
+      {
+        id: 'blue_house',
+        name: '灣仔藍屋',
+        subtitle: '香港一級歷史建築',
+        isHK: true,
+        fact: '位於灣仔石水渠街，係香港少數仲有露台嘅嶺南特色唐樓！',
+        colorPrimary: '#2563eb',
+        colorSecondary: '#fde047'
+      },
+      {
+        id: 'boc_tower',
+        name: '中銀大廈',
+        subtitle: '香港中環摩天大樓',
+        isHK: true,
+        fact: '由貝聿銘設計，外型似「節節高升」嘅竹子，1990年落成！',
+        colorPrimary: '#0284c7',
+        colorSecondary: '#e0f2fe'
+      },
+      {
+        id: 'hsbc_building',
+        name: '匯豐總行大廈',
+        subtitle: '香港中環經典建築',
+        isHK: true,
+        fact: '門口有一對著名銅獅子「史提芬」同「施迪」，陪伴港人多年！',
+        colorPrimary: '#64748b',
+        colorSecondary: '#ef4444'
+      },
+      {
+        id: 'lui_seng_chun',
+        name: '旺角雷生春',
+        subtitle: '香港法定古蹟',
+        isHK: true,
+        fact: '1931年興建嘅弧形轉角唐樓，昔日係著名跌打藥店！',
+        colorPrimary: '#d97706',
+        colorSecondary: '#fef9c3'
+      },
+      {
+        id: 'jumbo_kingdom',
+        name: '珍寶海鮮舫',
+        subtitle: '香港仔經典記憶',
+        isHK: true,
+        fact: '昔日停泊喺香港仔避風塘，充滿皇宮氣派嘅水上畫舫！',
+        colorPrimary: '#b91c1c',
+        colorSecondary: '#facc15'
+      },
+      {
+        id: 'star_ferry',
+        name: '天星小輪碼頭',
+        subtitle: '香港維港渡輪',
+        isHK: true,
+        fact: '自1888年起接載市民穿梭維港，係香港人最親切嘅集體回憶！',
+        colorPrimary: '#15803d',
+        colorSecondary: '#ffffff'
+      },
+      {
+        id: 'old_legco',
+        name: '舊立法會大樓',
+        subtitle: '香港中環新古典建築',
+        isHK: true,
+        fact: '花崗岩圓頂建築，頂部企住蒙眼正義女神「泰美斯」！',
+        colorPrimary: '#d6d3d1',
+        colorSecondary: '#78716c'
+      },
+      {
+        id: 'kai_tak',
+        name: '舊啟德機場',
+        subtitle: '香港九龍城傳奇',
+        isHK: true,
+        fact: '以前飛機喺九龍城樓宇上空低飛降落，係老香港難忘畫面！',
+        colorPrimary: '#0ea5e9',
+        colorSecondary: '#f97316'
+      },
+
+      // NON-HONG KONG BUILDINGS (isHK: false)
+      {
+        id: 'eiffel_tower',
+        name: '巴黎鐵塔',
+        subtitle: '法國建築（唔係香港！）',
+        isHK: false,
+        fact: '巴黎鐵塔喺法國巴黎，唔係香港建築物呀！',
+        colorPrimary: '#78350f',
+        colorSecondary: '#fbbf24'
+      },
+      {
+        id: 'statue_liberty',
+        name: '自由神像',
+        subtitle: '美國建築（唔係香港！）',
+        isHK: false,
+        fact: '自由神像喺美國紐約，唔係香港建築物呀！',
+        colorPrimary: '#10b981',
+        colorSecondary: '#a7f3d0'
+      },
+      {
+        id: 'taipei_101',
+        name: '台北101',
+        subtitle: '台灣建築（唔係香港！）',
+        isHK: false,
+        fact: '台北101喺台灣台北市，唔係香港建築物呀！',
+        colorPrimary: '#0d9488',
+        colorSecondary: '#99f6e4'
+      },
+      {
+        id: 'tokyo_tower',
+        name: '東京鐵塔',
+        subtitle: '日本建築（唔係香港！）',
+        isHK: false,
+        fact: '紅白色嘅東京鐵塔喺日本東京，唔係香港建築物呀！',
+        colorPrimary: '#ef4444',
+        colorSecondary: '#ffffff'
+      },
+      {
+        id: 'sydney_opera',
+        name: '悉尼歌劇院',
+        subtitle: '澳洲建築（唔係香港！）',
+        isHK: false,
+        fact: '白帆造型嘅歌劇院喺澳洲悉尼，唔係香港建築物呀！',
+        colorPrimary: '#f8fafc',
+        colorSecondary: '#38bdf8'
+      },
+      {
+        id: 'leaning_pisa',
+        name: '比薩斜塔',
+        subtitle: '意大利建築（唔係香港！）',
+        isHK: false,
+        fact: '比薩斜塔喺意大利，唔係香港建築物呀！',
+        colorPrimary: '#e7e5e4',
+        colorSecondary: '#a8a29e'
+      },
+      {
+        id: 'big_ben',
+        name: '倫敦大笨鐘',
+        subtitle: '英國建築（唔係香港！）',
+        isHK: false,
+        fact: '大笨鐘喺英國倫敦，雖然尖沙咀都有鐘樓，但呢座係英國嘅！',
+        colorPrimary: '#b45309',
+        colorSecondary: '#fef08a'
+      }
+    ];
+
+    // --- 3. 3D CARTOON BUILDING ILLUSTRATION RENDERER ---
+    // Draws bright, chunky, shaded 3D cartoon illustrations for each landmark
+    function drawCartoonBuilding(ctx, id, size) {
+      const s = size;
+      ctx.save();
+
+      // Soft 3D Circular Pedestal / Glow behind building for clear visibility
+      const bgGrad = ctx.createRadialGradient(0, -s * 0.05, s * 0.1, 0, 0, s * 0.72);
+      bgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      bgGrad.addColorStop(0.75, 'rgba(254, 249, 195, 0.88)');
+      bgGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Helper for 3D extruded rounded box
+      const draw3DBox = (x, y, w, h, mainColor, sideColor, topColor) => {
+        const depth = Math.max(6, w * 0.16);
+        // Right 3D side
+        ctx.fillStyle = sideColor;
+        ctx.beginPath();
+        ctx.moveTo(x + w, y);
+        ctx.lineTo(x + w + depth, y - depth * 0.6);
+        ctx.lineTo(x + w + depth, y + h - depth * 0.6);
+        ctx.lineTo(x + w, y + h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Top 3D face
+        ctx.fillStyle = topColor;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + depth, y - depth * 0.6);
+        ctx.lineTo(x + w + depth, y - depth * 0.6);
+        ctx.lineTo(x + w, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Front face
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+      };
+
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      switch (id) {
+        case 'clock_tower': {
+          // 尖沙咀鐘樓 (Red brick tower + white trim + clock face + spire)
+          draw3DBox(-s * 0.24, s * 0.18, s * 0.42, s * 0.25, '#dc2626', '#991b1b', '#f87171');
+          draw3DBox(-s * 0.18, -s * 0.28, s * 0.32, s * 0.46, '#ef4444', '#b91c1c', '#fca5a5');
+          // White granite bands
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(-s * 0.2, -s * 0.28, s * 0.36, s * 0.06);
+          ctx.fillRect(-s * 0.2, s * 0.14, s * 0.36, s * 0.06);
+          // Clock face
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-s * 0.02, -s * 0.1, s * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#1e293b';
+          ctx.stroke();
+          // Clock hands
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.02, -s * 0.1);
+          ctx.lineTo(-s * 0.02, -s * 0.17);
+          ctx.moveTo(-s * 0.02, -s * 0.1);
+          ctx.lineTo(s * 0.04, -s * 0.1);
+          ctx.stroke();
+          // Dome & Spire
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(-s * 0.02, -s * 0.28, s * 0.15, Math.PI, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.02, -s * 0.43);
+          ctx.lineTo(-s * 0.02, -s * 0.56);
+          ctx.stroke();
+          break;
+        }
+
+        case 'peak_tower': {
+          // 太平山凌霄閣 (Iconic Wok/Bowl shape on green mountain)
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.55, s * 0.42);
+          ctx.quadraticCurveTo(0, s * 0.05, s * 0.55, s * 0.42);
+          ctx.closePath();
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#14532d';
+          ctx.stroke();
+
+          // Support pillars
+          draw3DBox(-s * 0.25, -s * 0.05, s * 0.14, s * 0.32, '#cbd5e1', '#64748b', '#f1f5f9');
+          draw3DBox(s * 0.08, -s * 0.05, s * 0.14, s * 0.32, '#cbd5e1', '#64748b', '#f1f5f9');
+
+          // Iconic Crescent Bowl Top
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.46, -s * 0.34);
+          ctx.quadraticCurveTo(0, -s * 0.18, s * 0.46, -s * 0.34);
+          ctx.lineTo(s * 0.34, -s * 0.04);
+          ctx.quadraticCurveTo(0, s * 0.04, -s * 0.34, -s * 0.04);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.stroke();
+
+          // Glass windows strip
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.38, -s * 0.24);
+          ctx.quadraticCurveTo(0, -s * 0.13, s * 0.38, -s * 0.24);
+          ctx.lineTo(s * 0.33, -s * 0.12);
+          ctx.quadraticCurveTo(0, -s * 0.03, -s * 0.33, -s * 0.12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          break;
+        }
+
+        case 'blue_house': {
+          // 灣仔藍屋 (Vibrant Blue Tong Lau with balconies)
+          draw3DBox(-s * 0.34, -s * 0.35, s * 0.62, s * 0.75, '#2563eb', '#1d4ed8', '#60a5fa');
+          // Roof trim
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(-s * 0.37, -s * 0.4, s * 0.68, s * 0.07);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-s * 0.37, -s * 0.4, s * 0.68, s * 0.07);
+          // Balconies & Windows
+          for (let row = 0; row < 2; row++) {
+            const wy = -s * 0.25 + row * s * 0.31;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-s * 0.26, wy, s * 0.18, s * 0.2);
+            ctx.strokeRect(-s * 0.26, wy, s * 0.18, s * 0.2);
+            ctx.fillRect(s * 0.02, wy, s * 0.18, s * 0.2);
+            ctx.strokeRect(s * 0.02, wy, s * 0.18, s * 0.2);
+          }
+          break;
+        }
+
+        case 'boc_tower': {
+          // 中銀大廈 (Triangular geometric glass prism + twin spires)
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = '#0f172a';
+          // Spires
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.1, -s * 0.38);
+          ctx.lineTo(-s * 0.1, -s * 0.56);
+          ctx.moveTo(s * 0.1, -s * 0.38);
+          ctx.lineTo(s * 0.1, -s * 0.56);
+          ctx.stroke();
+
+          // Left prism
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.26, s * 0.42);
+          ctx.lineTo(-s * 0.26, -s * 0.15);
+          ctx.lineTo(0, -s * 0.38);
+          ctx.lineTo(0, s * 0.42);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Right prism
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.42);
+          ctx.lineTo(0, -s * 0.38);
+          ctx.lineTo(s * 0.26, -s * 0.05);
+          ctx.lineTo(s * 0.26, s * 0.42);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Cross bracing X lines
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.25, s * 0.35);
+          ctx.lineTo(s * 0.25, -s * 0.02);
+          ctx.moveTo(s * 0.25, s * 0.35);
+          ctx.lineTo(-s * 0.25, -s * 0.12);
+          ctx.stroke();
+          break;
+        }
+
+        case 'hsbc_building': {
+          // 匯豐總行大廈 (Exoskeleton steel frame + iconic red hexagon logo)
+          draw3DBox(-s * 0.32, -s * 0.4, s * 0.58, s * 0.82, '#94a3b8', '#475569', '#cbd5e1');
+          // Steel trusses
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          for (let y = -s * 0.22; y <= s * 0.25; y += s * 0.22) {
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.32, y);
+            ctx.lineTo(s * 0.26, y);
+            ctx.stroke();
+          }
+          // Red & White HSBC emblem badge
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-s * 0.18, -s * 0.14, s * 0.3, s * 0.2);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.15, -s * 0.04);
+          ctx.lineTo(-s * 0.03, -s * 0.12);
+          ctx.lineTo(s * 0.09, -s * 0.04);
+          ctx.lineTo(-s * 0.03, s * 0.04);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        }
+
+        case 'lui_seng_chun': {
+          // 雷生春 (Curved corner veranda building)
+          draw3DBox(-s * 0.34, -s * 0.32, s * 0.64, s * 0.72, '#f59e0b', '#b45309', '#fde68a');
+          // Top parapet sign
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(-s * 0.24, -s * 0.44, s * 0.44, s * 0.13);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-s * 0.24, -s * 0.44, s * 0.44, s * 0.13);
+          // Veranda columns
+          ctx.fillStyle = '#fffbeb';
+          for (let cx = -s * 0.26; cx <= s * 0.2; cx += s * 0.15) {
+            ctx.fillRect(cx, -s * 0.28, s * 0.06, s * 0.64);
+            ctx.strokeRect(cx, -s * 0.28, s * 0.06, s * 0.64);
+          }
+          break;
+        }
+
+        case 'jumbo_kingdom': {
+          // 珍寶海鮮舫 (Floating Imperial Palace Restaurant)
+          // Blue water wave
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath();
+          ctx.ellipse(0, s * 0.36, s * 0.5, s * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Red & Gold Palace Hull
+          draw3DBox(-s * 0.38, -s * 0.05, s * 0.72, s * 0.36, '#dc2626', '#991b1b', '#facc15');
+          // Pagoda Roof Tier 1
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.46, -s * 0.05);
+          ctx.lineTo(-s * 0.3, -s * 0.22);
+          ctx.lineTo(s * 0.3, -s * 0.22);
+          ctx.lineTo(s * 0.46, -s * 0.05);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Pagoda Roof Tier 2
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.3, -s * 0.22);
+          ctx.lineTo(0, -s * 0.42);
+          ctx.lineTo(s * 0.3, -s * 0.22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          break;
+        }
+
+        case 'star_ferry': {
+          // 天星小輪碼頭 (Green & White Star Ferry + Pier)
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.ellipse(0, s * 0.34, s * 0.52, s * 0.14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Green lower hull
+          ctx.fillStyle = '#16a34a';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.44, s * 0.1);
+          ctx.lineTo(s * 0.44, s * 0.1);
+          ctx.lineTo(s * 0.34, s * 0.32);
+          ctx.lineTo(-s * 0.34, s * 0.32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // White upper deck
+          draw3DBox(-s * 0.34, -s * 0.14, s * 0.64, s * 0.24, '#ffffff', '#cbd5e1', '#f8fafc');
+          // Funnel with Star
+          draw3DBox(-s * 0.08, -s * 0.34, s * 0.14, s * 0.2, '#facc15', '#ca8a04', '#fef08a');
+          break;
+        }
+
+        case 'old_legco': {
+          // 舊立法會大樓 (Neoclassical Columns + Central Dome)
+          draw3DBox(-s * 0.42, -s * 0.05, s * 0.8, s * 0.42, '#e7e5e4', '#a8a29e', '#f5f5f4');
+          // Central Dome
+          ctx.fillStyle = '#d6d3d1';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(-s * 0.02, -s * 0.08, s * 0.22, Math.PI, 0);
+          ctx.fill();
+          ctx.stroke();
+          // Columns
+          ctx.fillStyle = '#ffffff';
+          for (let x = -s * 0.34; x <= s * 0.26; x += s * 0.15) {
+            ctx.fillRect(x, 0, s * 0.07, s * 0.35);
+            ctx.strokeRect(x, 0, s * 0.07, s * 0.35);
+          }
+          break;
+        }
+
+        case 'kai_tak': {
+          // 舊啟德機場 (Checkerboard Hill + Airplane soaring)
+          // Checkerboard red/white hill
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.45, s * 0.4);
+          ctx.lineTo(-s * 0.15, s * 0.02);
+          ctx.lineTo(s * 0.35, s * 0.02);
+          ctx.lineTo(s * 0.48, s * 0.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // White checker squares
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-s * 0.12, s * 0.08, s * 0.14, s * 0.12);
+          ctx.fillRect(s * 0.14, s * 0.08, s * 0.14, s * 0.12);
+          ctx.fillRect(s * 0.01, s * 0.22, s * 0.14, s * 0.12);
+          // Cartoon Airplane above
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.ellipse(0, -s * 0.24, s * 0.34, s * 0.1, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Wing
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.05, -s * 0.24);
+          ctx.lineTo(-s * 0.2, -s * 0.42);
+          ctx.lineTo(s * 0.08, -s * 0.26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          break;
+        }
+
+        // --- NON-HONG KONG BUILDINGS ---
+        case 'eiffel_tower': {
+          // 巴黎鐵塔
+          ctx.fillStyle = '#92400e';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.35, s * 0.44);
+          ctx.quadraticCurveTo(-s * 0.08, -s * 0.05, -s * 0.04, -s * 0.5);
+          ctx.lineTo(s * 0.04, -s * 0.5);
+          ctx.quadraticCurveTo(s * 0.08, -s * 0.05, s * 0.35, s * 0.44);
+          ctx.lineTo(s * 0.18, s * 0.44);
+          ctx.quadraticCurveTo(0, s * 0.12, -s * 0.18, s * 0.44);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Decks
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(-s * 0.22, s * 0.1, s * 0.44, s * 0.07);
+          ctx.strokeRect(-s * 0.22, s * 0.1, s * 0.44, s * 0.07);
+          ctx.fillRect(-s * 0.14, -s * 0.14, s * 0.28, s * 0.06);
+          ctx.strokeRect(-s * 0.14, -s * 0.14, s * 0.28, s * 0.06);
+          break;
+        }
+
+        case 'statue_liberty': {
+          // 自由神像
+          draw3DBox(-s * 0.22, s * 0.14, s * 0.4, s * 0.3, '#a8a29e', '#57534e', '#d6d3d1');
+          // Robe
+          ctx.fillStyle = '#10b981';
+          ctx.strokeStyle = '#064e3b';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.18, s * 0.14);
+          ctx.lineTo(-s * 0.1, -s * 0.24);
+          ctx.lineTo(s * 0.1, -s * 0.24);
+          ctx.lineTo(s * 0.18, s * 0.14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Raised arm & Torch
+          ctx.beginPath();
+          ctx.moveTo(s * 0.08, -s * 0.2);
+          ctx.lineTo(s * 0.22, -s * 0.42);
+          ctx.stroke();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(s * 0.23, -s * 0.46, s * 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Head
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath();
+          ctx.arc(0, -s * 0.3, s * 0.09, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          break;
+        }
+
+        case 'taipei_101': {
+          // 台北101 (Stacked bamboo pagoda segments)
+          draw3DBox(-s * 0.22, s * 0.22, s * 0.4, s * 0.22, '#0d9488', '#115e59', '#5eead4');
+          for (let i = 0; i < 4; i++) {
+            const y = s * 0.08 - i * s * 0.12;
+            ctx.fillStyle = '#14b8a6';
+            ctx.strokeStyle = '#134e4a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.14, y + s * 0.12);
+            ctx.lineTo(-s * 0.19, y);
+            ctx.lineTo(s * 0.19, y);
+            ctx.lineTo(s * 0.14, y + s * 0.12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          // Spire
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.28);
+          ctx.lineTo(0, -s * 0.54);
+          ctx.stroke();
+          break;
+        }
+
+        case 'tokyo_tower': {
+          // 東京鐵塔 (Red and White striped lattice tower)
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.34, s * 0.44);
+          ctx.lineTo(-s * 0.04, -s * 0.52);
+          ctx.lineTo(s * 0.04, -s * 0.52);
+          ctx.lineTo(s * 0.34, s * 0.44);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // White stripes
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-s * 0.18, s * 0.06, s * 0.36, s * 0.11);
+          ctx.strokeRect(-s * 0.18, s * 0.06, s * 0.36, s * 0.11);
+          ctx.fillRect(-s * 0.1, -s * 0.22, s * 0.2, s * 0.1);
+          ctx.strokeRect(-s * 0.1, -s * 0.22, s * 0.2, s * 0.1);
+          break;
+        }
+
+        case 'sydney_opera': {
+          // 悉尼歌劇院 (White overlapping sails)
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 3;
+          const sails = [
+            { x: -s * 0.22, w: s * 0.28, h: s * 0.48 },
+            { x: s * 0.02, w: s * 0.26, h: s * 0.4 },
+            { x: s * 0.24, w: s * 0.22, h: s * 0.28 }
+          ];
+          sails.forEach(sail => {
+            ctx.beginPath();
+            ctx.moveTo(sail.x - sail.w * 0.5, s * 0.25);
+            ctx.quadraticCurveTo(sail.x - sail.w * 0.2, s * 0.25 - sail.h, sail.x + sail.w * 0.5, s * 0.25 - sail.h * 0.85);
+            ctx.quadraticCurveTo(sail.x + sail.w * 0.35, s * 0.25, sail.x - sail.w * 0.5, s * 0.25);
+            ctx.fill();
+            ctx.stroke();
+          });
+          // Base podium
+          draw3DBox(-s * 0.44, s * 0.22, s * 0.84, s * 0.14, '#cbd5e1', '#64748b', '#f1f5f9');
+          break;
+        }
+
+        case 'leaning_pisa': {
+          // 比薩斜塔 (Tilted cylindrical marble tower)
+          ctx.save();
+          ctx.rotate(0.22); // Iconic lean!
+          draw3DBox(-s * 0.18, -s * 0.38, s * 0.34, s * 0.78, '#f5f5f4', '#a8a29e', '#ffffff');
+          ctx.strokeStyle = '#57534e';
+          ctx.lineWidth = 2.5;
+          for (let y = -s * 0.24; y <= s * 0.24; y += s * 0.16) {
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.18, y);
+            ctx.lineTo(s * 0.16, y);
+            ctx.stroke();
+          }
+          ctx.restore();
+          break;
+        }
+
+        case 'big_ben': {
+          // 倫敦大笨鐘 (Golden brown Gothic clock tower)
+          draw3DBox(-s * 0.18, -s * 0.28, s * 0.34, s * 0.72, '#d97706', '#92400e', '#fbbf24');
+          // Clock face
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(-s * 0.01, -s * 0.12, s * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+          // Pointed Spire
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.2, -s * 0.28);
+          ctx.lineTo(-s * 0.01, -s * 0.54);
+          ctx.lineTo(s * 0.18, -s * 0.28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          break;
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // --- 4. GAME ENGINE & STATE MANAGEMENT ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const startScreen = document.getElementById('startScreen');
+    const endScreen = document.getElementById('endScreen');
+    const hudBar = document.getElementById('hudBar');
+    const hudLevel = document.getElementById('hudLevel');
+    const hudTimer = document.getElementById('hudTimer');
+    const hudScore = document.getElementById('hudScore');
+    const timerBox = document.getElementById('timerBox');
+    const levelBanner = document.getElementById('levelBanner');
+    const levelBannerTitle = document.getElementById('levelBannerTitle');
+    const levelBannerSub = document.getElementById('levelBannerSub');
+
+    // Game State
+    const GAME_DURATION = 60; // 60 seconds total (20s per level)
+    let gameState = 'START'; // 'START' | 'PLAYING' | 'ENDED'
+    let score = 0;
+    let timeRemaining = GAME_DURATION;
+    let currentLevel = 1;
+    let lastTimestamp = 0;
+    let spawnCooldown = 0;
+    let screenShake = 0;
+
+    // Entities
+    let activeBuildings = [];
+    let slicedHalves = [];
+    let particles = [];
+    let floatingPopups = [];
+    let bladeTrail = [];
+    let slicedHistory = [];
+    let wrongCount = 0;
+    let isPointerDown = false;
+
+    // Level Configuration (Elderly-friendly slow speeds, progressively brisker across 3 levels)
+    const LEVEL_CONFIG = {
+      1: {
+        name: '第 1 關：悠閒懷舊',
+        sub: '慢慢睇清楚，切開香港建築！',
+        spawnInterval: 2.35, // seconds between tosses
+        maxConcurrent: 2,
+        gravity: 230,        // gentle slow gravity
+        launchMinRatio: 0.72,
+        launchMaxRatio: 0.84,
+        hkProbability: 0.68
+      },
+      2: {
+        name: '第 2 關：活力香江',
+        sub: '進入第二關！速度稍為加快！',
+        spawnInterval: 1.95,
+        maxConcurrent: 3,
+        gravity: 280,
+        launchMinRatio: 0.75,
+        launchMaxRatio: 0.87,
+        hkProbability: 0.60
+      },
+      3: {
+        name: '第 3 關：巔峰挑戰',
+        sub: '最後衝刺！睇準香江地標！',
+        spawnInterval: 1.60,
+        maxConcurrent: 3,
+        gravity: 330,
+        launchMinRatio: 0.78,
+        launchMaxRatio: 0.89,
+        hkProbability: 0.55
+      }
+    };
+
+    // Resize Canvas Responsively
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- 5. BRIGHT 3D CARTOON VICTORIA HARBOUR BACKGROUND ---
+    let bgClouds = [
+      { x: 0.15, y: 0.16, scale: 1.1, speed: 8 },
+      { x: 0.52, y: 0.12, scale: 0.85, speed: 5 },
+      { x: 0.84, y: 0.20, scale: 1.2, speed: 7 }
+    ];
+
+    function drawBackground(dt) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      // Sunny Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.75);
+      skyGrad.addColorStop(0, '#0ea5e9');
+      skyGrad.addColorStop(0.55, '#7dd3fc');
+      skyGrad.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Warm Cartoon Sun
+      const sunX = w * 0.88;
+      const sunY = h * 0.16;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 110);
+      sunGlow.addColorStop(0, '#fef08a');
+      sunGlow.addColorStop(0.5, 'rgba(253, 224, 71, 0.45)');
+      sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 110, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fluffy 3D Cartoon Clouds
+      bgClouds.forEach(c => {
+        c.x += (c.speed * dt) / w;
+        if (c.x > 1.15) c.x = -0.15;
+        const cx = c.x * w;
+        const cy = c.y * h;
+        const r = 34 * c.scale;
+
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+        ctx.beginPath();
+        ctx.arc(cx, cy + 8, r * 1.1, 0, Math.PI * 2);
+        ctx.arc(cx - r * 0.9, cy + 10, r * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.9, cy + 10, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.1, 0, Math.PI * 2);
+        ctx.arc(cx - r * 0.9, cy + 4, r * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.9, cy + 4, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Rolling Green Victoria Peak & Lion Rock Hills
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.78);
+      ctx.quadraticCurveTo(w * 0.22, h * 0.56, w * 0.48, h * 0.74);
+      ctx.quadraticCurveTo(w * 0.76, h * 0.54, w, h * 0.74);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.82);
+      ctx.quadraticCurveTo(w * 0.35, h * 0.66, w * 0.68, h * 0.80);
+      ctx.quadraticCurveTo(w * 0.88, h * 0.72, w, h * 0.80);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sparkling Victoria Harbour Water at Bottom
+      const seaGrad = ctx.createLinearGradient(0, h * 0.82, 0, h);
+      seaGrad.addColorStop(0, '#0284c7');
+      seaGrad.addColorStop(1, '#0369a1');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, h * 0.82, w, h * 0.18);
+
+      // Gentle Cartoon Water Ripples
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 3;
+      const timeSec = performance.now() / 1000;
+      for (let i = 0; i < 6; i++) {
+        const rx = ((i * w * 0.2) + Math.sin(timeSec + i) * 25) % w;
+        const ry = h * (0.86 + (i % 3) * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + 48, ry);
+        ctx.stroke();
+      }
+    }
+
+    // --- 6. SPAWNING & PHYSICS FOR TOSSING BUILDINGS ---
+    function spawnBuilding() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cfg = LEVEL_CONFIG[currentLevel];
+
+      // Choose HK vs Non-HK building
+      const wantHK = Math.random() < cfg.hkProbability;
+      const pool = BUILDINGS.filter(b => b.isHK === wantHK);
+      const template = pool[Math.floor(Math.random() * pool.length)];
+
+      // Responsive large size for elderly visibility
+      const baseSize = Math.max(92, Math.min(132, Math.min(w, h) * 0.17));
+
+      // Safe horizontal spawn zone so it stays well inside screen
+      const margin = Math.max(110, w * 0.18);
+      const x = margin + Math.random() * Math.max(60, w - margin * 2);
+      const y = h + baseSize * 0.8;
+
+      // Calculate upward velocity so building reaches comfortable upper-middle height
+      const targetPeakY = h * (1 - (cfg.launchMinRatio + Math.random() * (cfg.launchMaxRatio - cfg.launchMinRatio)));
+      const travelDistance = Math.max(180, y - targetPeakY);
+      const vy = -Math.sqrt(2 * cfg.gravity * travelDistance);
+
+      // Gentle inward horizontal drift toward center
+      const centerOffset = (w * 0.5 - x);
+      const vx = centerOffset * (0.28 + Math.random() * 0.18);
+
+      activeBuildings.push({
+        uid: Math.random().toString(36).slice(2),
+        data: template,
+        x,
+        y,
+        vx,
+        vy,
+        gravity: cfg.gravity,
+        size: baseSize,
+        rotation: (Math.random() - 0.5) * 0.12,
+        rotSpeed: (Math.random() - 0.5) * 0.25,
+        sliced: false
+      });
+    }
+
+    // --- 7. SLICING LOGIC (SUPPORTS BOTH SWIPE & TAP/CLICK) ---
+    function triggerSliceOnBuilding(b, sliceAngle = 0) {
+      if (b.sliced) return;
+      b.sliced = true;
+
+      const isHK = b.data.isHK;
+
+      // Create two falling 3D halves
+      [-1, 1].forEach(dir => {
+        slicedHalves.push({
+          data: b.data,
+          x: b.x + dir * 14,
+          y: b.y,
+          vx: b.vx + dir * 130,
+          vy: b.vy * 0.4 - 60,
+          gravity: 520,
+          size: b.size,
+          rotation: b.rotation,
+          rotSpeed: dir * 2.2,
+          side: dir, // -1 left half, +1 right half
+          alpha: 1
+        });
+      });
+
+      // Spawn bright 3D cartoon burst particles
+      const burstColors = isHK
+        ? ['#4ade80', '#facc15', '#38bdf8', '#ffffff']
+        : ['#fb7185', '#f43f5e', '#fed7aa', '#ffffff'];
+
+      for (let i = 0; i < 22; i++) {
+        const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.3;
+        const speed = 110 + Math.random() * 240;
+        particles.push({
+          x: b.x,
+          y: b.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          size: 7 + Math.random() * 9,
+          color: burstColors[i % burstColors.length],
+          alpha: 1,
+          shape: i % 2 === 0 ? 'star' : 'circle'
+        });
+      }
+
+      if (isHK) {
+        // Correct Hong Kong Building!
+        score += 100;
+        sfx.playCorrect();
+        if (!slicedHistory.some(item => item.id === b.data.id)) {
+          slicedHistory.push(b.data);
+        }
+        floatingPopups.push({
+          x: b.x,
+          y: b.y - 30,
+          text: `+100 分！`,
+          subtext: `答啱啦！${b.data.name}`,
+          color: '#16a34a',
+          bg: '#dcfce7',
+          border: '#22c55e',
+          alpha: 1,
+          vy: -65,
+          life: 1.65
+        });
+      } else {
+        // Non-Hong Kong Building!
+        score = Math.max(0, score - 50);
+        wrongCount += 1;
+        screenShake = 0.35;
+        sfx.playWrong();
+        floatingPopups.push({
+          x: b.x,
+          y: b.y - 30,
+          text: `-50 分！`,
+          subtext: `呢座係${b.data.subtitle.split('（')[0]}呀！`,
+          color: '#dc2626',
+          bg: '#fee2e2',
+          border: '#ef4444',
+          alpha: 1,
+          vy: -55,
+          life: 1.85
+        });
+      }
+
+      updateHUD();
+    }
+
+    // Check segment-to-circle intersection for forgiving elderly-friendly slicing
+    function checkSliceLine(x1, y1, x2, y2) {
+      if (gameState !== 'PLAYING') return;
+
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const angle = Math.atan2(dy, dx);
+
+      activeBuildings.forEach(b => {
+        if (b.sliced) return;
+        // Generous hitbox radius (size * 0.85) so elderly players can slice effortlessly
+        const hitRadius = b.size * 0.85;
+
+        // Closest point on segment (x1,y1)-(x2,y2) to building center (b.x, b.y)
+        const lenSq = dx * dx + dy * dy;
+        let t = 0;
+        if (lenSq > 0.0001) {
+          t = Math.max(0, Math.min(1, ((b.x - x1) * dx + (b.y - y1) * dy) / lenSq));
+        }
+        const closestX = x1 + t * dx;
+        const closestY = y1 + t * dy;
+        const dist = Math.hypot(b.x - closestX, b.y - closestY);
+
+        if (dist <= hitRadius) {
+          triggerSliceOnBuilding(b, angle);
+        }
+      });
+    }
+
+    // Pointer Events (Mouse + Touch unified)
+    function handlePointerDown(x, y) {
+      sfx.init();
+      isPointerDown = true;
+      bladeTrail = [{ x, y, time: performance.now() }];
+      // Allow single tap/click on a building to slice it immediately!
+      checkSliceLine(x, y, x, y);
+    }
+
+    function handlePointerMove(x, y) {
+      if (!isPointerDown) return;
+      const prev = bladeTrail[bladeTrail.length - 1];
+      bladeTrail.push({ x, y, time: performance.now() });
+      if (bladeTrail.length > 16) bladeTrail.shift();
+
+      if (prev) {
+        const dist = Math.hypot(x - prev.x, y - prev.y);
+        if (dist > 18 && Math.random() < 0.35) {
+          sfx.playSlash();
+        }
+        checkSliceLine(prev.x, prev.y, x, y);
+      }
+    }
+
+    function handlePointerUp() {
+      isPointerDown = false;
+    }
+
+    canvas.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        handlePointerDown(t.clientX, t.clientY);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        handlePointerMove(t.clientX, t.clientY);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', handlePointerUp);
+
+    // --- 8. LEVEL PROGRESSION & HUD UPDATES ---
+    function showLevelBanner(lvl) {
+      const cfg = LEVEL_CONFIG[lvl];
+      levelBannerTitle.textContent = cfg.name;
+      levelBannerSub.textContent = cfg.sub;
+      levelBanner.classList.remove('hidden');
+      const card = document.getElementById('levelBannerCard');
+      card.classList.remove('level-banner-anim');
+      void card.offsetWidth; // trigger reflow
+      card.classList.add('level-banner-anim');
+      sfx.playLevelUp();
+
+      setTimeout(() => {
+        if (gameState === 'PLAYING') {
+          levelBanner.classList.add('hidden');
+        }
+      }, 2400);
+    }
+
+    function updateHUD() {
+      hudLevel.textContent = LEVEL_CONFIG[currentLevel].name;
+      hudScore.textContent = `${score} 分`;
+      const secs = Math.max(0, Math.ceil(timeRemaining));
+      hudTimer.textContent = `${secs} 秒`;
+
+      // Highlight timer in red during final 10 seconds
+      if (secs <= 10) {
+        timerBox.classList.remove('border-amber-500');
+        timerBox.classList.add('border-rose-600', 'bg-rose-50');
+        hudTimer.classList.remove('text-amber-900');
+        hudTimer.classList.add('text-rose-600');
+      } else {
+        timerBox.classList.add('border-amber-500');
+        timerBox.classList.remove('border-rose-600', 'bg-rose-50');
+        hudTimer.classList.add('text-amber-900');
+        hudTimer.classList.remove('text-rose-600');
+      }
+    }
+
+    // --- 9. MAIN RENDERING & ANIMATION LOOP ---
+    function renderBuildingCard(b) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+
+      // Draw 3D Cartoon Building Illustration
+      ctx.save();
+      ctx.rotate(b.rotation);
+      drawCartoonBuilding(ctx, b.data.id, b.size);
+      ctx.restore();
+
+      // Draw High-Contrast Large Traditional Chinese Name Label Below Building
+      const labelY = b.size * 0.64;
+      ctx.font = '900 26px "Noto Sans TC", sans-serif';
+      const textMetrics = ctx.measureText(b.data.name);
+      const pillW = Math.max(150, textMetrics.width + 34);
+      const pillH = 44;
+
+      // 3D Shadow under label pill
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, labelY - pillH / 2 + 5, pillW, pillH, 16);
+      ctx.fill();
+
+      // White/Cream high-contrast pill
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, labelY - pillH / 2, pillW, pillH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Label Text
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(b.data.name, 0, labelY + 1);
+
+      ctx.restore();
+    }
+
+    function renderSlicedHalves(dt) {
+      for (let i = slicedHalves.length - 1; i >= 0; i--) {
+        const hObj = slicedHalves[i];
+        hObj.x += hObj.vx * dt;
+        hObj.y += hObj.vy * dt;
+        hObj.vy += hObj.gravity * dt;
+        hObj.rotation += hObj.rotSpeed * dt;
+        hObj.alpha -= dt * 0.85;
+
+        if (hObj.alpha <= 0 || hObj.y > window.innerHeight + 200) {
+          slicedHalves.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, hObj.alpha);
+        ctx.translate(hObj.x, hObj.y);
+        ctx.rotate(hObj.rotation);
+
+        // Clip left or right half to simulate clean knife cut
+        ctx.beginPath();
+        if (hObj.side === -1) {
+          ctx.rect(-hObj.size, -hObj.size, hObj.size, hObj.size * 2);
+        } else {
+          ctx.rect(0, -hObj.size, hObj.size, hObj.size * 2);
+        }
+        ctx.clip();
+
+        drawCartoonBuilding(ctx, hObj.data.id, hObj.size);
+        ctx.restore();
+      }
+    }
+
+    function renderParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 320 * dt;
+        p.alpha -= dt * 1.15;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderFloatingPopups(dt) {
+      for (let i = floatingPopups.length - 1; i >= 0; i--) {
+        const pop = floatingPopups[i];
+        pop.y += pop.vy * dt;
+        pop.vy *= 0.96;
+        pop.life -= dt;
+        pop.alpha = Math.min(1, pop.life * 1.4);
+
+        if (pop.life <= 0) {
+          floatingPopups.splice(i, 1);
+          continue;
+        }
+
+        // Keep popup inside screen horizontally
+        const safeX = Math.max(150, Math.min(window.innerWidth - 150, pop.x));
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.alpha);
+        ctx.translate(safeX, pop.y);
+
+        ctx.font = '900 32px "Noto Sans TC", sans-serif';
+        const mainW = ctx.measureText(pop.text).width;
+        ctx.font = '700 20px "Noto Sans TC", sans-serif';
+        const subW = ctx.measureText(pop.subtext).width;
+        const boxW = Math.max(mainW, subW) + 42;
+        const boxH = 82;
+
+        // Card background
+        ctx.fillStyle = pop.bg;
+        ctx.strokeStyle = pop.border;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        // Main score text
+        ctx.fillStyle = pop.color;
+        ctx.font = '900 32px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pop.text, 0, -16);
+
+        // Subtext
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 20px "Noto Sans TC", sans-serif';
+        ctx.fillText(pop.subtext, 0, 18);
+
+        ctx.restore();
+      }
+    }
+
+    function renderBladeTrail() {
+      const now = performance.now();
+      bladeTrail = bladeTrail.filter(pt => now - pt.time < 180);
+      if (bladeTrail.length < 2) return;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer golden-cyan glow
+      for (let i = 1; i < bladeTrail.length; i++) {
+        const p0 = bladeTrail[i - 1];
+        const p1 = bladeTrail[i];
+        const ratio = i / bladeTrail.length;
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+        ctx.lineWidth = ratio * 22;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = ratio * 10;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      ctx.save();
+
+      // Gentle screen shake if player cuts a non-HK building
+      if (screenShake > 0) {
+        screenShake -= dt;
+        const mag = screenShake * 18;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // 1. Draw Bright 3D Cartoon Victoria Harbour Backdrop
+      drawBackground(dt);
+
+      // 2. Update Gameplay Timers & Spawning
+      if (gameState === 'PLAYING') {
+        timeRemaining -= dt;
+
+        // Determine current level based on elapsed time (0-20s: L1, 20-40s: L2, 40-60s: L3)
+        const elapsed = GAME_DURATION - timeRemaining;
+        const newLevel = elapsed < 20 ? 1 : elapsed < 40 ? 2 : 3;
+        if (newLevel !== currentLevel) {
+          currentLevel = newLevel;
+          showLevelBanner(currentLevel);
+        }
+
+        updateHUD();
+
+        if (timeRemaining <= 0) {
+          endGame();
+        } else {
+          const cfg = LEVEL_CONFIG[currentLevel];
+          spawnCooldown -= dt;
+          if (spawnCooldown <= 0 && activeBuildings.length < cfg.maxConcurrent) {
+            spawnBuilding();
+            // Occasionally toss a pair together in Level 2 & 3
+            if (currentLevel >= 2 && Math.random() < 0.35 && activeBuildings.length < cfg.maxConcurrent) {
+              setTimeout(() => {
+                if (gameState === 'PLAYING') spawnBuilding();
+              }, 380);
+            }
+            spawnCooldown = cfg.spawnInterval;
+          }
+        }
+      }
+
+      // 3. Update & Render Active Buildings
+      for (let i = activeBuildings.length - 1; i >= 0; i--) {
+        const b = activeBuildings[i];
+        if (b.sliced) {
+          activeBuildings.splice(i, 1);
+          continue;
+        }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vy += b.gravity * dt;
+        b.rotation += b.rotSpeed * dt;
+
+        // Keep gently within horizontal bounds
+        const pad = b.size * 0.7;
+        if (b.x < pad) { b.x = pad; b.vx = Math.abs(b.vx); }
+        if (b.x > window.innerWidth - pad) { b.x = window.innerWidth - pad; b.vx = -Math.abs(b.vx); }
+
+        // Remove if fallen below screen
+        if (b.y > window.innerHeight + b.size * 1.4 && b.vy > 0) {
+          activeBuildings.splice(i, 1);
+          continue;
+        }
+
+        renderBuildingCard(b);
+      }
+
+      // 4. Render Sliced Halves, Particles, Popups & Knife Trail
+      renderSlicedHalves(dt);
+      renderParticles(dt);
+      renderFloatingPopups(dt);
+      renderBladeTrail();
+
+      ctx.restore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --- 10. GAME FLOW CONTROLS (START, END, RESTART) ---
+    function startGame() {
+      sfx.init();
+      score = 0;
+      timeRemaining = GAME_DURATION;
+      currentLevel = 1;
+      spawnCooldown = 0.4;
+      activeBuildings = [];
+      slicedHalves = [];
+      particles = [];
+      floatingPopups = [];
+      bladeTrail = [];
+      slicedHistory = [];
+      wrongCount = 0;
+
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      hudBar.classList.remove('hidden');
+
+      updateHUD();
+      showLevelBanner(1);
+    }
+
+    function endGame() {
+      gameState = 'ENDED';
+      hudBar.classList.add('hidden');
+      levelBanner.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+
+      // Populate Final Score & Stats
+      document.getElementById('finalScore').textContent = `${score} 分`;
+      document.getElementById('finalCorrectCount').textContent = `${slicedHistory.length} 款`;
+      document.getElementById('finalWrongCount').textContent = `${wrongCount} 座`;
+
+      // Star rating & encouraging message for elderlies
+      const starsEl = document.getElementById('endStars');
+      const titleEl = document.getElementById('endTitle');
+      if (score >= 1000) {
+        starsEl.textContent = '⭐⭐⭐⭐⭐';
+        titleEl.textContent = '太犀利啦！老香港建築專家！';
+      } else if (score >= 500) {
+        starsEl.textContent = '⭐⭐⭐⭐';
+        titleEl.textContent = '好眼力！對香港地標瞭如指掌！';
+      } else {
+        starsEl.textContent = '⭐⭐⭐';
+        titleEl.textContent = '完成挑戰！繼續努力再創高分！';
+      }
+
+      // Populate Nostalgic Trivia List
+      const listEl = document.getElementById('slicedHistoryList');
+      listEl.innerHTML = '';
+      if (slicedHistory.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-4 text-lg font-bold text-amber-800">
+            今局未切中香港建築，撳下面「再玩一次」試多局啦！
+          </div>
+        `;
+      } else {
+        slicedHistory.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'bg-white border-2 border-amber-300 rounded-2xl p-3 flex items-start gap-3 shadow-xs';
+          row.innerHTML = `
+            <span class="text-2xl shrink-0">🏛️</span>
+            <div>
+              <div class="text-lg sm:text-xl font-black text-amber-900">${item.name}</div>
+              <div class="text-base font-bold text-slate-700">${item.fact}</div>
+            </div>
+          `;
+          listEl.appendChild(row);
+        });
+      }
+
+      sfx.playLevelUp();
+    }
+
+    function returnToHome() {
+      gameState = 'START';
+      activeBuildings = [];
+      slicedHalves = [];
+      hudBar.classList.add('hidden');
+      levelBanner.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    }
+
+    // Button Event Listeners
+    document.getElementById('btnStart').addEventListener('click', startGame);
+    document.getElementById('btnPlayAgain').addEventListener('click', startGame);
+    document.getElementById('btnQuit').addEventListener('click', returnToHome);
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      sfx.init();
+      const isMuted = sfx.toggleMute();
+      document.getElementById('soundIcon').textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // Start animation loop on window load
+    window.onload = function () {
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

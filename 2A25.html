@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>水果疊疊樂</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Matter.js for reliable 2D rigid-body stacking physics -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+      background-color: #fdf8ef;
+      color: #3d2c22;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    /* Soft watercolour paper background texture & pastel blobs */
+    .watercolour-bg {
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255, 206, 185, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(196, 232, 204, 0.45) 0%, transparent 48%),
+        radial-gradient(circle at 20% 85%, rgba(255, 235, 179, 0.5) 0%, transparent 50%),
+        radial-gradient(circle at 85% 82%, rgba(212, 224, 248, 0.45) 0%, transparent 48%),
+        linear-gradient(180deg, #fffaf2 0%, #f7efe1 100%);
+    }
+
+    /* Soft card container with gentle watercolour border */
+    .wc-card {
+      background: rgba(255, 253, 249, 0.94);
+      border: 4px solid #e6d5be;
+      box-shadow: 0 12px 28px rgba(92, 64, 40, 0.12), inset 0 0 20px rgba(255, 245, 230, 0.8);
+      border-radius: 28px;
+    }
+
+    /* Extra-large, tactile elderly-friendly buttons */
+    .elder-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 6px 0 rgba(74, 50, 33, 0.25), 0 10px 18px rgba(74, 50, 33, 0.15);
+      border-radius: 24px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .elder-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(74, 50, 33, 0.25), 0 4px 8px rgba(74, 50, 33, 0.12);
+    }
+
+    /* Canvas styling */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Pulse animation for 7-second warning */
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .urgent-pulse {
+      animation: urgentPulse 0.7s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="watercolour-bg h-screen w-screen flex flex-col justify-between">
+
+  <!-- ==================== TOP HEADER / HUD ==================== -->
+  <header id="hudHeader" class="w-full px-3 pt-2 pb-1 sm:px-6 sm:pt-3 z-20 flex-shrink-0">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-[#fffdf8]/95 border-[3px] border-[#e2cfb5] rounded-3xl px-3 py-2 sm:px-5 sm:py-2.5 shadow-sm">
+      
+      <!-- Score & Progress -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl sm:text-2xl font-bold text-[#7c5841]">分數：</span>
+          <span id="scoreDisplay" class="text-2xl sm:text-3xl font-black text-[#d95d39]">0</span>
+        </div>
+        <div class="h-7 w-[2px] bg-[#e6d5be]"></div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl sm:text-2xl font-bold text-[#7c5841]">已疊：</span>
+          <span id="countDisplay" class="text-2xl sm:text-3xl font-black text-[#2e7d4f]">0 / 12</span>
+        </div>
+      </div>
+
+      <!-- 1-Minute Round Timer & Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="bg-[#fef3d6] border-2 border-[#ebd096] rounded-2xl px-3 py-1 flex items-center gap-1.5">
+          <span class="text-lg sm:text-xl font-bold text-[#7c5841]">時間：</span>
+          <span id="roundTimerDisplay" class="text-2xl sm:text-3xl font-black text-[#3d2c22]">60秒</span>
+        </div>
+
+        <!-- Sound Toggle Button -->
+        <button id="soundToggleBtn" aria-label="聲音開關" class="elder-btn bg-[#f4ead8] border-2 border-[#d8c3a5] text-[#3d2c22] px-3.5 py-2 text-xl sm:text-2xl flex items-center gap-1">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline text-lg font-bold">聲音</span>
+        </button>
+
+        <!-- Home / Restart Button during play -->
+        <button id="homeBtn" class="hidden elder-btn bg-[#f4ead8] border-2 border-[#d8c3a5] text-[#3d2c22] px-3.5 py-2 text-lg sm:text-xl font-bold">
+          返回
+        </button>
+      </div>
+    </div>
+
+    <!-- Hard Mode 7-Second Placement Timer Banner -->
+    <div id="hardTimerBar" class="hidden max-w-2xl mx-auto mt-2 bg-[#fff4f0] border-[3px] border-[#f2a68d] rounded-2xl px-4 py-1.5 shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">⏰</span>
+        <span class="text-xl sm:text-2xl font-black text-[#b83b21]">放置倒數：</span>
+        <span id="dropTimerText" class="text-2xl sm:text-3xl font-black text-[#d9381e]">7.0 秒</span>
+      </div>
+      <div class="flex-1 max-w-[220px] h-5 bg-[#fadcd3] rounded-full overflow-hidden border-2 border-[#e89c84]">
+        <div id="dropTimerProgress" class="h-full bg-[#e65132] transition-all duration-100" style="width: 100%;"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN PLAY CANVAS AREA ==================== -->
+  <main class="relative flex-1 w-full max-w-4xl mx-auto overflow-hidden flex items-center justify-center">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Floating Encouragement Toast -->
+    <div id="toastBanner" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-4 left-1/2 -translate-x-1/2 bg-[#fffef9]/95 border-[3px] border-[#9ec99b] text-[#286640] px-6 py-2.5 rounded-full text-2xl sm:text-3xl font-black shadow-md whitespace-nowrap z-10">
+      疊得好穩！+100分
+    </div>
+
+    <!-- ==================== START SCREEN OVERLAY ==================== -->
+    <div id="startScreen" class="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#fdf8ef]/80 backdrop-blur-[2px] overflow-y-auto">
+      <div class="wc-card w-full max-w-2xl p-5 sm:p-8 text-center my-auto">
+        <!-- Decorative Fruit Header -->
+        <div class="text-4xl sm:text-5xl mb-2 tracking-widest">🍎 🍊 🍐 🍓 🍉</div>
+        <h1 class="text-4xl sm:text-5xl font-black text-[#3d2c22] tracking-wide mb-3">
+          水果疊疊樂
+        </h1>
+        <p class="text-xl sm:text-2xl font-bold text-[#7c5841] mb-4">
+          溫馨水彩風・輕鬆動腦疊高高
+        </p>
+
+        <!-- Easy-to-read Instructions Box -->
+        <div class="bg-[#fcf5e8] border-[3px] border-[#e8d5b9] rounded-2xl p-4 sm:p-5 mb-5 text-left space-y-2.5">
+          <div class="text-2xl font-black text-[#4a3525] flex items-center gap-2">
+            <span>📖</span> <span>遊戲玩法（每局約 1 分鐘）：</span>
+          </div>
+          <p class="text-xl sm:text-2xl font-bold text-[#4a3525] leading-relaxed">
+            1. 點擊畫面或按下方 <span class="text-[#2563eb] font-black">「向左 / 向右」</span> 移動水果。
+          </p>
+          <p class="text-xl sm:text-2xl font-bold text-[#4a3525] leading-relaxed">
+            2. 按下大按鈕 <span class="text-[#c2410c] font-black">「放下水果」</span>，把水果穩穩疊在木盤上。
+          </p>
+          <p class="text-xl sm:text-2xl font-bold text-[#4a3525] leading-relaxed">
+            3. 在 <span class="text-[#2e7d4f] font-black">60 秒內疊滿 12 個水果</span> 或保持不掉落就過關！
+          </p>
+        </div>
+
+        <!-- Difficulty Selection Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Easy Mode Button -->
+          <button id="startEasyBtn" class="elder-btn bg-[#52a668] hover:bg-[#46945b] text-white border-4 border-[#3b804d] p-4 sm:p-5 flex flex-col items-center justify-center">
+            <span class="text-3xl sm:text-4xl font-black mb-1">🌿 簡單模式</span>
+            <span class="text-lg sm:text-xl font-bold text-[#e8f8ec]">不限單顆時間・輕鬆慢慢疊</span>
+          </button>
+
+          <!-- Hard Mode Button -->
+          <button id="startHardBtn" class="elder-btn bg-[#e36846] hover:bg-[#d15938] text-white border-4 border-[#b54728] p-4 sm:p-5 flex flex-col items-center justify-center">
+            <span class="text-3xl sm:text-4xl font-black mb-1">🔥 困難模式</span>
+            <span class="text-lg sm:text-xl font-bold text-[#fff0eb]">每顆限時 7 秒・挑戰反應力</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER / VICTORY MODAL ==================== -->
+    <div id="endScreen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#fdf8ef]/85 backdrop-blur-[2px]">
+      <div class="wc-card w-full max-w-xl p-6 sm:p-8 text-center">
+        <div id="endEmoji" class="text-6xl sm:text-7xl mb-3">🎉</div>
+        <h2 id="endTitle" class="text-4xl sm:text-5xl font-black text-[#3d2c22] mb-2">
+          太棒了！疊得又高又穩！
+        </h2>
+        <p id="endSubtitle" class="text-xl sm:text-2xl font-bold text-[#6e503c] mb-5">
+          您的專注力與平衡感真好！
+        </p>
+
+        <!-- Final Results Summary -->
+        <div class="bg-[#fcf5e8] border-[3px] border-[#e8d5b9] rounded-2xl p-4 sm:p-5 mb-6 grid grid-cols-2 gap-4">
+          <div class="border-r-2 border-[#e8d5b9] pr-2">
+            <div class="text-xl font-bold text-[#7c5841]">最終分數</div>
+            <div id="finalScore" class="text-4xl sm:text-5xl font-black text-[#d95d39] mt-1">0</div>
+          </div>
+          <div class="pl-2">
+            <div class="text-xl font-bold text-[#7c5841]">成功疊高</div>
+            <div id="finalCount" class="text-4xl sm:text-5xl font-black text-[#2e7d4f] mt-1">0 顆</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Play Again & Switch Mode -->
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button id="playAgainBtn" class="elder-btn flex-1 bg-[#52a668] hover:bg-[#46945b] text-white border-4 border-[#3b804d] py-4 px-6 text-3xl font-black">
+            🔄 再玩一次
+          </button>
+          <button id="changeModeBtn" class="elder-btn bg-[#f0e3ce] hover:bg-[#e5d4b8] text-[#3d2c22] border-4 border-[#cbb594] py-4 px-6 text-2xl font-black">
+            選擇難度
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== EXTRA-LARGE ELDERLY BOTTOM CONTROLS ==================== -->
+  <footer id="bottomControls" class="w-full px-3 pb-3 pt-1.5 sm:px-6 sm:pb-4 z-20 flex-shrink-0">
+    <div class="max-w-3xl mx-auto grid grid-cols-12 gap-2.5 sm:gap-4">
+      <!-- Big Move Left Button -->
+      <button id="moveLeftBtn" class="elder-btn col-span-3 bg-[#4f86c6] active:bg-[#3f72ad] text-white border-4 border-[#366499] py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-center gap-1">
+        <span class="text-3xl sm:text-4xl leading-none">⬅️</span>
+        <span class="text-xl sm:text-2xl font-black">向左</span>
+      </button>
+
+      <!-- Extra-Large Drop Fruit Button (Center, Biggest) -->
+      <button id="dropFruitBtn" class="elder-btn col-span-6 bg-[#e8633a] active:bg-[#cf512b] text-white border-4 border-[#ba411c] py-4 sm:py-5 flex items-center justify-center gap-2">
+        <span class="text-3xl sm:text-4xl leading-none">⬇️</span>
+        <span class="text-2xl sm:text-3xl font-black tracking-wider">放下水果</span>
+      </button>
+
+      <!-- Big Move Right Button -->
+      <button id="moveRightBtn" class="elder-btn col-span-3 bg-[#4f86c6] active:bg-[#3f72ad] text-white border-4 border-[#366499] py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-center gap-1">
+        <span class="text-xl sm:text-2xl font-black">向右</span>
+        <span class="text-3xl sm:text-4xl leading-none">➡️</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 水果疊疊樂 (Fruit Tower Stacking)
+     * Designed for elderly players with soft watercolour visuals, large typography,
+     * gentle 2D stacking physics (Matter.js), and 1-minute rounds in Easy & Hard (7s drop limit) modes.
+     */
+
+    // ==================== 1. SOUND SYNTHESIZER (WEB AUDIO API) ====================
+    class GentleAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type = 'sine', duration = 0.18, volume = 0.25, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + duration);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignore audio context errors on restricted browsers
+        }
+      }
+
+      playMove() {
+        this.playTone(320, 'sine', 0.07, 0.12);
+      }
+
+      playDrop() {
+        this.playTone(440, 'triangle', 0.15, 0.22);
+        this.playTone(330, 'sine', 0.18, 0.18, 0.05);
+      }
+
+      playStackSuccess() {
+        // Warm, pleasant major chord arpeggio
+        this.playTone(523.25, 'sine', 0.22, 0.22, 0);     // C5
+        this.playTone(659.25, 'sine', 0.24, 0.22, 0.08);  // E5
+        this.playTone(783.99, 'sine', 0.30, 0.22, 0.16);  // G5
+      }
+
+      playTickWarning() {
+        this.playTone(660, 'triangle', 0.09, 0.15);
+      }
+
+      playWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => this.playTone(n, 'triangle', 0.3, 0.25, idx * 0.11));
+      }
+
+      playGameOver() {
+        this.playTone(392.00, 'sine', 0.28, 0.22, 0);
+        this.playTone(349.23, 'sine', 0.28, 0.22, 0.18);
+        this.playTone(311.13, 'sine', 0.45, 0.22, 0.36);
+      }
+    }
+
+    const audio = new GentleAudio();
+
+    // ==================== 2. FRUIT DEFINITIONS (WATERCOLOUR PALETTE) ====================
+    const FRUIT_TYPES = [
+      {
+        id: 'blueberry',
+        name: '藍莓',
+        radius: 26,
+        points: 80,
+        colorMain: '#7294d4',
+        colorLight: '#b8cdf5',
+        colorDark: '#4a68a8',
+        leafColor: '#76b583',
+        density: 0.0018
+      },
+      {
+        id: 'strawberry',
+        name: '草莓',
+        radius: 33,
+        points: 100,
+        colorMain: '#f27983',
+        colorLight: '#ffb8be',
+        colorDark: '#c94c57',
+        leafColor: '#6ab074',
+        density: 0.0018
+      },
+      {
+        id: 'orange',
+        name: '橘子',
+        radius: 39,
+        points: 120,
+        colorMain: '#f7a440',
+        colorLight: '#ffd496',
+        colorDark: '#d67c1c',
+        leafColor: '#6ab074',
+        density: 0.0020
+      },
+      {
+        id: 'apple',
+        name: '蘋果',
+        radius: 44,
+        points: 140,
+        colorMain: '#e8685d',
+        colorLight: '#f7aba3',
+        colorDark: '#b84239',
+        leafColor: '#67ab6f',
+        density: 0.0022
+      },
+      {
+        id: 'pear',
+        name: '梨子',
+        radius: 42,
+        points: 140,
+        colorMain: '#d4db6e',
+        colorLight: '#eff5a8',
+        colorDark: '#a3ab41',
+        leafColor: '#67ab6f',
+        density: 0.0021
+      },
+      {
+        id: 'pineapple',
+        name: '鳳梨',
+        radius: 49,
+        points: 180,
+        colorMain: '#f0c348',
+        colorLight: '#fce397',
+        colorDark: '#c49621',
+        leafColor: '#569c65',
+        density: 0.0024
+      },
+      {
+        id: 'watermelon',
+        name: '西瓜',
+        radius: 56,
+        points: 220,
+        colorMain: '#77bd7e',
+        colorLight: '#b6e8ba',
+        colorDark: '#43874a',
+        leafColor: '#376e3d',
+        density: 0.0026
+      }
+    ];
+
+    // ==================== 3. GAME STATE & CONFIGURATION ====================
+    const GAME_CONFIG = {
+      roundDuration: 60,        // ~1 minute per complete game
+      targetFruits: 12,         // Stack 12 fruits to achieve tower victory
+      hardDropLimit: 7.0,       // 7 seconds per fruit in Hard Mode
+      dropCooldown: 0.85        // Wait briefly before spawning next hovering fruit
+    };
+
+    let state = {
+      status: 'start',          // 'start' | 'playing' | 'ended'
+      mode: 'easy',             // 'easy' | 'hard'
+      score: 0,
+      stackedCount: 0,
+      roundTimeLeft: GAME_CONFIG.roundDuration,
+      dropTimeLeft: GAME_CONFIG.hardDropLimit,
+      lastTickSecond: 7,
+      currentFruit: null,       // Fruit hovering at top ready to drop
+      nextFruit: null,          // Preview of upcoming fruit
+      hoverX: 0,
+      hoverY: 88,
+      canDrop: true,
+      cooldownTimer: 0,
+      droppedBodies: [],        // Array of Matter.js bodies
+      plateBody: null,
+      plateConfig: { x: 0, y: 0, width: 260, height: 26 },
+      holdDirection: 0,         // -1 left, 1 right, 0 idle
+      lastFrameTime: 0
+    };
+
+    // ==================== 4. MATTER.JS PHYSICS ENGINE SETUP ====================
+    const { Engine, World, Bodies, Body, Events } = Matter;
+    let engine = Engine.create({
+      gravity: { x: 0, y: 1.05 },
+      enableSleeping: true
+    });
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasW = 600;
+    let canvasH = 500;
+
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = container.clientWidth;
+      canvasH = container.clientHeight;
+      canvas.width = canvasW * dpr;
+      canvas.height = canvasH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Update plate position proportionally if game hasn't built tower yet
+      updatePlateDimensions();
+    }
+
+    function updatePlateDimensions() {
+      const baseWidth = state.mode === 'easy'
+        ? Math.min(canvasW * 0.64, 340)
+        : Math.min(canvasW * 0.52, 275);
+
+      state.plateConfig.x = canvasW / 2;
+      state.plateConfig.y = canvasH - 46;
+      state.plateConfig.width = Math.max(baseWidth, 210);
+      state.plateConfig.height = 28;
+
+      if (state.plateBody) {
+        Body.setPosition(state.plateBody, {
+          x: state.plateConfig.x,
+          y: state.plateConfig.y
+        });
+      }
+
+      // Clamp hoverX inside safe drop zone
+      const margin = 60;
+      state.hoverX = Math.max(margin, Math.min(canvasW - margin, state.hoverX || canvasW / 2));
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // ==================== 5. WATERCOLOUR ILLUSTRATION RENDERING ====================
+    function drawWatercolourFruit(ctx, fruit, x, y, angle = 0, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      const r = fruit.radius;
+
+      // Soft watercolour outer aura (bleed effect)
+      const aura = ctx.createRadialGradient(0, 0, r * 0.65, 0, 0, r * 1.15);
+      aura.addColorStop(0, fruit.colorMain + '55');
+      aura.addColorStop(1, fruit.colorMain + '00');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main watercolour body gradient
+      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+      grad.addColorStop(0, fruit.colorLight);
+      grad.addColorStop(0.55, fruit.colorMain);
+      grad.addColorStop(1, fruit.colorDark);
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#5c4130';
+      ctx.lineWidth = 2.6;
+
+      ctx.beginPath();
+      if (fruit.id === 'pear') {
+        // Gentle pear silhouette approximated inside collision circle
+        ctx.arc(0, r * 0.14, r * 0.86, 0, Math.PI * 2);
+      } else {
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Fruit-specific cute cartoon & watercolour details
+      if (fruit.id === 'watermelon') {
+        // Dark green wavy stripes
+        ctx.strokeStyle = '#387540';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        [-0.45, 0, 0.45].forEach(offset => {
+          ctx.beginPath();
+          ctx.arc(offset * r * 0.6, 0, r * 0.78, -Math.PI * 0.38, Math.PI * 0.38);
+          ctx.stroke();
+        });
+      } else if (fruit.id === 'pineapple') {
+        // Soft criss-cross diamond lines
+        ctx.strokeStyle = 'rgba(150, 102, 20, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, -r * 0.35);
+        ctx.lineTo(r * 0.55, r * 0.35);
+        ctx.moveTo(r * 0.55, -r * 0.35);
+        ctx.lineTo(-r * 0.55, r * 0.35);
+        ctx.stroke();
+      } else if (fruit.id === 'strawberry') {
+        // Cute pale yellow seeds
+        ctx.fillStyle = '#fff3b0';
+        const seeds = [[-10, -6], [10, -6], [0, 4], [-12, 10], [12, 10], [0, 18]];
+        seeds.forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 2, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Cute top leaf / crown
+      ctx.fillStyle = fruit.leafColor;
+      ctx.strokeStyle = '#47593e';
+      ctx.lineWidth = 2;
+      if (fruit.id === 'pineapple') {
+        // Three spiky leaves on top
+        [-10, 0, 10].forEach((lx, i) => {
+          ctx.beginPath();
+          ctx.moveTo(lx, -r + 4);
+          ctx.lineTo(lx + (i - 1) * 7, -r - 14);
+          ctx.lineTo(lx + 6, -r + 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+      } else {
+        // Cute leaf
+        ctx.beginPath();
+        ctx.ellipse(6, -r - 3, 10, 5, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Friendly, cheerful cartoon face (easy to see & heartwarming)
+      const eyeY = -2;
+      const eyeOffset = Math.max(8, r * 0.26);
+
+      // Rosy cheeks
+      ctx.fillStyle = 'rgba(255, 130, 140, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-eyeOffset - 3, eyeY + 6, 5, 0, Math.PI * 2);
+      ctx.arc(eyeOffset + 3, eyeY + 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#3d2c22';
+      ctx.beginPath();
+      ctx.arc(-eyeOffset, eyeY, 2.8, 0, Math.PI * 2);
+      ctx.arc(eyeOffset, eyeY, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Happy smile
+      ctx.strokeStyle = '#3d2c22';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, eyeY + 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // Soft watercolour highlight bubble
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.35, -r * 0.38, r * 0.18, r * 0.1, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawWoodenPlate(ctx) {
+      const { x, y, width, height } = state.plateConfig;
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft shadow beneath plate
+      ctx.fillStyle = 'rgba(92, 64, 40, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(0, height * 0.65, width * 0.52, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wooden tray body with watercolour wood gradient
+      const woodGrad = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+      woodGrad.addColorStop(0, '#deb078');
+      woodGrad.addColorStop(0.5, '#c79258');
+      woodGrad.addColorStop(1, '#a6733c');
+
+      ctx.fillStyle = woodGrad;
+      ctx.strokeStyle = '#694423';
+      ctx.lineWidth = 3.2;
+
+      // Rounded wooden platter shape
+      const r = 14;
+      const hw = width / 2;
+      const hh = height / 2;
+      ctx.beginPath();
+      ctx.moveTo(-hw + r, -hh);
+      ctx.lineTo(hw - r, -hh);
+      ctx.quadraticCurveTo(hw, -hh, hw, 0);
+      ctx.quadraticCurveTo(hw - 10, hh, hw - 24, hh);
+      ctx.lineTo(-hw + 24, hh);
+      ctx.quadraticCurveTo(-hw + 10, hh, -hw, 0);
+      ctx.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle wood grain line
+      ctx.strokeStyle = 'rgba(105, 68, 35, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 24, -2);
+      ctx.lineTo(hw - 24, -2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      // Draw gentle target height line at top-middle for visual goal
+      const goalY = Math.max(155, canvasH * 0.26);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(82, 166, 104, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(30, goalY);
+      ctx.lineTo(canvasW - 30, goalY);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(46, 125, 79, 0.65)';
+      ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+      ctx.fillText('🎯 疊高目標線', 34, goalY - 8);
+      ctx.restore();
+
+      // Draw Next Fruit preview card in top-right corner of canvas
+      if (state.status === 'playing' && state.nextFruit) {
+        ctx.save();
+        const boxW = 92;
+        const boxH = 98;
+        const bx = canvasW - boxW - 14;
+        const by = 12;
+
+        ctx.fillStyle = 'rgba(255, 252, 245, 0.9)';
+        ctx.strokeStyle = '#dfc9aa';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#7c5841';
+        ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('下一個', bx + boxW / 2, by + 22);
+
+        drawWatercolourFruit(ctx, state.nextFruit, bx + boxW / 2, by + 62, 0, 0.56);
+        ctx.restore();
+      }
+
+      // Draw wooden base plate
+      drawWoodenPlate(ctx);
+
+      // Draw hovering fruit and aiming guide line
+      if (state.status === 'playing' && state.canDrop && state.currentFruit) {
+        // Dashed vertical aiming line
+        ctx.save();
+        ctx.strokeStyle = 'rgba(217, 93, 57, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(state.hoverX, state.hoverY + state.currentFruit.radius);
+        ctx.lineTo(state.hoverX, state.plateConfig.y - 14);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw hovering fruit
+        drawWatercolourFruit(ctx, state.currentFruit, state.hoverX, state.hoverY, 0, 1);
+      }
+
+      // Draw all dropped physics fruits
+      state.droppedBodies.forEach(body => {
+        if (body.fruitData) {
+          drawWatercolourFruit(
+            ctx,
+            body.fruitData,
+            body.position.x,
+            body.position.y,
+            body.angle,
+            1
+          );
+        }
+      });
+    }
+
+    // ==================== 6. GAMEPLAY LOGIC & PHYSICS ====================
+    function pickRandomFruit() {
+      // Weighted selection favoring medium & easy-to-stack fruits
+      const pool = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6];
+      const idx = pool[Math.floor(Math.random() * pool.length)];
+      return FRUIT_TYPES[idx];
+    }
+
+    function resetPhysicsWorld() {
+      World.clear(engine.world, false);
+      state.droppedBodies = [];
+
+      updatePlateDimensions();
+
+      // Create sturdy wooden base plate with ultra-high friction so fruits grip tightly without slipping
+      const { x, y, width, height } = state.plateConfig;
+      state.plateBody = Bodies.rectangle(x, y, width, height, {
+        isStatic: true,
+        friction: 1.0,
+        frictionStatic: 50,
+        restitution: 0.01,
+        chamfer: { radius: 10 },
+        label: 'plate'
+      });
+
+      World.add(engine.world, [state.plateBody]);
+    }
+
+    function startGame(selectedMode) {
+      audio.init();
+      state.mode = selectedMode;
+      state.status = 'playing';
+      state.score = 0;
+      state.stackedCount = 0;
+      state.roundTimeLeft = GAME_CONFIG.roundDuration;
+      state.dropTimeLeft = GAME_CONFIG.hardDropLimit;
+      state.lastTickSecond = 7;
+      state.canDrop = true;
+      state.cooldownTimer = 0;
+      state.hoverX = canvasW / 2;
+
+      resetPhysicsWorld();
+
+      state.currentFruit = pickRandomFruit();
+      state.nextFruit = pickRandomFruit();
+
+      // Update UI visibility
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('homeBtn').classList.remove('hidden');
+
+      const hardBar = document.getElementById('hardTimerBar');
+      if (state.mode === 'hard') {
+        hardBar.classList.remove('hidden');
+      } else {
+        hardBar.classList.add('hidden');
+      }
+
+      updateHUD();
+    }
+
+    function releaseCurrentFruit() {
+      if (state.status !== 'playing' || !state.canDrop || !state.currentFruit) return;
+
+      const fruit = state.currentFruit;
+      audio.playDrop();
+
+      // Create physics circle body with ultra-high friction, near-zero bounce, and strong damping
+      // so stacked fruits grip firmly onto each other and the wooden platter without sliding
+      const body = Bodies.circle(state.hoverX, state.hoverY, fruit.radius * 0.94, {
+        restitution: 0.01,
+        friction: 1.0,
+        frictionStatic: 50,
+        frictionAir: 0.08,
+        slop: 0.01,
+        sleepThreshold: 15,
+        density: fruit.density,
+        label: 'fruit'
+      });
+
+      // Increase rotational inertia and resist spinning upon contact
+      Body.setInertia(body, body.inertia * 2.5);
+
+      body.fruitData = fruit;
+      body.hasScored = false;
+
+      World.add(engine.world, body);
+      state.droppedBodies.push(body);
+
+      // Prepare cooldown before next fruit appears
+      state.canDrop = false;
+      state.cooldownTimer = GAME_CONFIG.dropCooldown;
+      state.currentFruit = null;
+    }
+
+    function showEncouragement(text) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = text;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 1300);
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreDisplay').textContent = state.score;
+      document.getElementById('countDisplay').textContent = `${state.stackedCount} / ${GAME_CONFIG.targetFruits}`;
+      document.getElementById('roundTimerDisplay').textContent = `${Math.ceil(state.roundTimeLeft)}秒`;
+
+      if (state.mode === 'hard') {
+        const clamped = Math.max(0, state.dropTimeLeft);
+        const dropText = document.getElementById('dropTimerText');
+        const dropBar = document.getElementById('dropTimerProgress');
+        const container = document.getElementById('hardTimerBar');
+
+        dropText.textContent = `${clamped.toFixed(1)} 秒`;
+        dropBar.style.width = `${(clamped / GAME_CONFIG.hardDropLimit) * 100}%`;
+
+        if (clamped <= 2.5 && state.canDrop) {
+          container.classList.add('urgent-pulse');
+        } else {
+          container.classList.remove('urgent-pulse');
+        }
+      }
+    }
+
+    function endGame(reason) {
+      if (state.status === 'ended') return;
+      state.status = 'ended';
+
+      const endScreen = document.getElementById('endScreen');
+      const endEmoji = document.getElementById('endEmoji');
+      const endTitle = document.getElementById('endTitle');
+      const endSubtitle = document.getElementById('endSubtitle');
+
+      document.getElementById('finalScore').textContent = state.score;
+      document.getElementById('finalCount').textContent = `${state.stackedCount} 顆`;
+      document.getElementById('hardTimerBar').classList.add('hidden');
+
+      if (reason === 'victory') {
+        audio.playWin();
+        endEmoji.textContent = '🏆';
+        endTitle.textContent = '太厲害了！水果塔完成！';
+        endSubtitle.textContent = '成功疊滿 12 顆水果，平衡感一百分！';
+      } else if (reason === 'timeup') {
+        audio.playWin();
+        endEmoji.textContent = '🎉';
+        endTitle.textContent = '時間到！疊得好穩喔！';
+        endSubtitle.textContent = `在 1 分鐘內穩穩疊了 ${state.stackedCount} 顆水果，真棒！`;
+      } else {
+        audio.playGameOver();
+        endEmoji.textContent = '🍎';
+        endTitle.textContent = '哎呀！水果掉出來囉！';
+        endSubtitle.textContent = '沒關係，再試一次一定能疊得更高！';
+      }
+
+      endScreen.classList.remove('hidden');
+    }
+
+    // ==================== 7. MAIN SIMULATION LOOP ====================
+    const PRAISE_PHRASES = [
+      '疊得好穩！',
+      '真厲害！',
+      '太棒了！',
+      '穩如泰山！',
+      '好眼力！'
+    ];
+
+    function gameLoop(timestamp) {
+      if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+      const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.05);
+      state.lastFrameTime = timestamp;
+
+      if (state.status === 'playing') {
+        // Step 2D physics engine
+        Engine.update(engine, dt * 1000);
+
+        // Hovering fruit remains completely stationary unless player holds Left/Right buttons or drags/taps
+        if (state.holdDirection !== 0 && state.canDrop) {
+          const speed = 260;
+          moveHoverFruit(state.holdDirection * speed * dt);
+        }
+
+        // Update 1-minute round timer
+        state.roundTimeLeft -= dt;
+        if (state.roundTimeLeft <= 0) {
+          state.roundTimeLeft = 0;
+          updateHUD();
+          endGame('timeup');
+          requestAnimationFrame(gameLoop);
+          return;
+        }
+
+        // Cooldown between drops & spawning next fruit
+        if (!state.canDrop) {
+          state.cooldownTimer -= dt;
+          if (state.cooldownTimer <= 0) {
+            // Check if target count reached
+            if (state.stackedCount >= GAME_CONFIG.targetFruits) {
+              endGame('victory');
+              requestAnimationFrame(gameLoop);
+              return;
+            }
+            state.canDrop = true;
+            state.currentFruit = state.nextFruit;
+            state.nextFruit = pickRandomFruit();
+            state.dropTimeLeft = GAME_CONFIG.hardDropLimit;
+            state.lastTickSecond = 7;
+          }
+        } else if (state.mode === 'hard') {
+          // Hard Mode: 7-second countdown to place fruit
+          state.dropTimeLeft -= dt;
+          const ceilSec = Math.ceil(state.dropTimeLeft);
+          if (ceilSec < state.lastTickSecond && ceilSec > 0 && ceilSec <= 3) {
+            audio.playTickWarning();
+            state.lastTickSecond = ceilSec;
+          }
+          if (state.dropTimeLeft <= 0) {
+            state.dropTimeLeft = 0;
+            releaseCurrentFruit();
+          }
+        }
+
+        // Evaluate dropped fruits (scoring & out-of-bounds fall check)
+        for (let i = 0; i < state.droppedBodies.length; i++) {
+          const b = state.droppedBodies[i];
+
+          // Award points once fruit settles onto the plate or tower
+          if (!b.hasScored && b.position.y > state.hoverY + 45 && b.speed < 1.2) {
+            b.hasScored = true;
+            state.stackedCount += 1;
+            const bonus = state.mode === 'hard' ? 40 : 0;
+            const gained = b.fruitData.points + bonus;
+            state.score += gained;
+            audio.playStackSuccess();
+
+            const phrase = PRAISE_PHRASES[state.stackedCount % PRAISE_PHRASES.length];
+            showEncouragement(`${phrase} +${gained}分`);
+          }
+
+          // Check if any fruit fell below the wooden plate
+          if (b.position.y - b.fruitData.radius > canvasH + 15) {
+            endGame('fell');
+            break;
+          }
+        }
+
+        updateHUD();
+      }
+
+      drawScene();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== 8. ELDERLY-FRIENDLY CONTROLS & EVENTS ====================
+    function moveHoverFruit(deltaX) {
+      if (state.status !== 'playing' || !state.canDrop || !state.currentFruit) return;
+      const minX = Math.max(45, state.plateConfig.x - state.plateConfig.width * 0.52);
+      const maxX = Math.min(canvasW - 45, state.plateConfig.x + state.plateConfig.width * 0.52);
+      state.hoverX = Math.max(minX, Math.min(maxX, state.hoverX + deltaX));
+    }
+
+    function setHoverPositionFromClientX(clientX) {
+      if (state.status !== 'playing' || !state.canDrop || !state.currentFruit) return;
+      const rect = canvas.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const minX = Math.max(45, state.plateConfig.x - state.plateConfig.width * 0.52);
+      const maxX = Math.min(canvasW - 45, state.plateConfig.x + state.plateConfig.width * 0.52);
+      state.hoverX = Math.max(minX, Math.min(maxX, relX));
+    }
+
+    // Canvas pointer/touch aiming (drag or tap anywhere on canvas to align fruit)
+    let isPointerDragging = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.status !== 'playing') return;
+      isPointerDragging = true;
+      setHoverPositionFromClientX(e.clientX);
+      audio.playMove();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isPointerDragging || state.status !== 'playing') return;
+      setHoverPositionFromClientX(e.clientX);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isPointerDragging = false;
+    });
+
+    // Big Bottom Buttons: Left, Drop, Right
+    const moveLeftBtn = document.getElementById('moveLeftBtn');
+    const moveRightBtn = document.getElementById('moveRightBtn');
+    const dropFruitBtn = document.getElementById('dropFruitBtn');
+
+    function bindHoldButton(btn, dir) {
+      const startHold = (e) => {
+        e.preventDefault();
+        state.holdDirection = dir;
+        moveHoverFruit(dir * 26);
+        audio.playMove();
+      };
+      const stopHold = () => {
+        if (state.holdDirection === dir) state.holdDirection = 0;
+      };
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', stopHold);
+      btn.addEventListener('pointerleave', stopHold);
+      btn.addEventListener('pointercancel', stopHold);
+    }
+
+    window.addEventListener('blur', () => {
+      state.holdDirection = 0;
+      isPointerDragging = false;
+    });
+
+    bindHoldButton(moveLeftBtn, -1);
+    bindHoldButton(moveRightBtn, 1);
+
+    dropFruitBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      releaseCurrentFruit();
+    });
+
+    // Keyboard support (ArrowLeft, ArrowRight, Space/Enter)
+    window.addEventListener('keydown', (e) => {
+      if (state.status !== 'playing') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        moveHoverFruit(-28);
+        audio.playMove();
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        moveHoverFruit(28);
+        audio.playMove();
+      } else if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter') {
+        e.preventDefault();
+        releaseCurrentFruit();
+      }
+    });
+
+    // UI Screen Navigation Buttons
+    document.getElementById('startEasyBtn').addEventListener('click', () => startGame('easy'));
+    document.getElementById('startHardBtn').addEventListener('click', () => startGame('hard'));
+    document.getElementById('playAgainBtn').addEventListener('click', () => startGame(state.mode));
+
+    document.getElementById('changeModeBtn').addEventListener('click', () => {
+      state.status = 'start';
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('homeBtn').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+    });
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      state.status = 'start';
+      document.getElementById('hardTimerBar').classList.add('hidden');
+      document.getElementById('homeBtn').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+    });
+
+    // Sound Mute/Unmute Toggle
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      document.getElementById('soundIcon').textContent = audio.muted ? '🔇' : '🔊';
+      if (!audio.muted) audio.playMove();
+    });
+
+    // ==================== 9. INITIALIZE ON LOAD ====================
+    window.onload = function () {
+      resizeCanvas();
+      resetPhysicsWorld();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

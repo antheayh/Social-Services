@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>懷舊冰室找不同 — 經典茶餐廳益智遊戲</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FDF6E7;
+      --card-warm: #FFFDF9;
+      --hk-green: #1B5E43;
+      --hk-green-light: #2A7B5A;
+      --hk-red: #B8332A;
+      --hk-gold: #D99B26;
+      --text-dark: #231F20;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(#E8DEC8 1.5px, transparent 1.5px),
+        radial-gradient(#E8DEC8 1.5px, #FDF6E7 1.5px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: var(--text-dark);
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Nostalgic Tile Border Accent */
+    .hk-border {
+      border: 4px solid var(--hk-green);
+      box-shadow: 0 8px 0 rgba(27, 94, 67, 0.22);
+    }
+
+    .hk-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .hk-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .hk-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Side-by-Side Viewport-Fitted Picture Frame */
+    .dual-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(8px, 1.5vw, 20px);
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      align-items: center;
+    }
+
+    .picture-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .scene-wrapper {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: calc(100dvh - 175px);
+      background: #FFFDF8;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 4px solid #2D4F3E;
+      box-shadow: 0 8px 20px rgba(35, 31, 32, 0.16);
+      cursor: pointer;
+      margin: 0 auto;
+    }
+
+    @media (max-height: 680px) {
+      .scene-wrapper {
+        max-height: calc(100dvh - 140px);
+      }
+    }
+
+    .scene-wrapper svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Found Difference Marker */
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    .found-ring {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 6px solid #16A34A;
+      background: rgba(34, 197, 94, 0.16);
+      border-radius: 9999px;
+      pointer-events: none;
+      box-shadow: 0 0 0 3px #FFFFFF, 0 4px 12px rgba(22, 163, 74, 0.5);
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 20;
+    }
+
+    /* Hint Pulse Marker */
+    @keyframes hintPulse {
+      0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.95; box-shadow: 0 0 0 0 rgba(217, 155, 38, 0.85); }
+      50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; box-shadow: 0 0 0 18px rgba(217, 155, 38, 0); }
+      100% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.95; box-shadow: 0 0 0 0 rgba(217, 155, 38, 0); }
+    }
+
+    .hint-ring {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 6px dashed #D97706;
+      background: rgba(251, 191, 36, 0.25);
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: hintPulse 1.3s infinite ease-in-out;
+      z-index: 25;
+    }
+
+    /* Gentle Tap Ripple for Missed Clicks */
+    @keyframes missRipple {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+    }
+
+    .miss-ring {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      border: 4px solid #DC2626;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: missRipple 0.5s ease-out forwards;
+      z-index: 30;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(28, 25, 23, 0.72);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen h-[100dvh] overflow-hidden">
+
+  <!-- ==================== START SCREEN ==================== -->
+  <div id="start-screen" class="flex-1 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-3xl w-full bg-[#FFFDF9] rounded-3xl hk-border p-5 sm:p-8 text-center my-auto">
+      <!-- Retro Tea Restaurant Sign Header -->
+      <div class="inline-block bg-[#B8332A] text-[#FFF8E7] px-5 py-1.5 rounded-full text-base sm:text-xl font-bold tracking-widest mb-2.5 shadow">
+        ★ 經典香港懷舊冰室 ★
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-black text-[#1B5E43] tracking-wide mb-2 leading-tight">
+        懷舊茶餐廳找不同
+      </h1>
+      <p class="text-lg sm:text-2xl text-[#57534E] font-bold mb-4">
+        左右並排免捲動 · 輕鬆眼力大考驗
+      </p>
+
+      <!-- Cute Illustration Banner -->
+      <div class="flex justify-center gap-3 sm:gap-6 my-3 text-4xl sm:text-5xl" aria-hidden="true">
+        <span class="bg-[#FEF3C7] p-3 rounded-2xl border-2 border-[#D99B26]">☕</span>
+        <span class="bg-[#FEF3C7] p-3 rounded-2xl border-2 border-[#D99B26]">🥐</span>
+        <span class="bg-[#FEF3C7] p-3 rounded-2xl border-2 border-[#D99B26]">🥧</span>
+        <span class="bg-[#FEF3C7] p-3 rounded-2xl border-2 border-[#D99B26]">🍜</span>
+      </div>
+
+      <!-- Elderly-Friendly Clear Instructions -->
+      <div class="bg-[#F3EFE4] border-2 border-[#C7BEA8] rounded-2xl p-4 sm:p-5 text-left mb-5">
+        <h2 class="text-xl sm:text-2xl font-black text-[#1B5E43] mb-3 flex items-center gap-2">
+          <span>📋</span> 遊戲玩法說明：
+        </h2>
+        <ul class="space-y-2.5 text-lg sm:text-xl text-[#292524] font-medium leading-snug">
+          <li class="flex items-start gap-2.5">
+            <span class="bg-[#1B5E43] text-white font-bold rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-0.5 text-base">1</span>
+            <span>畫面<strong class="text-[#B8332A]">左右並排</strong>顯示兩幅茶餐廳圖畫，無需上下捲動，一眼看清！</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="bg-[#1B5E43] text-white font-bold rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-0.5 text-base">2</span>
+            <span>發現不同處時，<strong class="text-[#1B5E43]">直接點擊</strong>左圖或右圖上的位置即可。</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="bg-[#1B5E43] text-white font-bold rounded-full w-8 h-8 flex items-center justify-center shrink-0 mt-0.5 text-base">3</span>
+            <span>共 <strong>4 關</strong>（5、8、10、12 處不同），每關限時 <strong>5 分鐘</strong>，隨時可按<strong class="text-[#B45309]">「💡 提示」</strong>。</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Big Start Button -->
+      <button id="btn-start-game" class="hk-btn w-full sm:w-auto bg-[#1B5E43] hover:bg-[#144732] text-white text-2xl sm:text-4xl font-black px-10 py-4 rounded-2xl shadow-lg border-4 border-[#103827]">
+        ▶ 開始遊戲
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN GAME SCREEN (SINGLE-SCREEN NO-SCROLL) ==================== -->
+  <div id="game-screen" class="hidden flex-1 flex flex-col max-w-[1600px] w-full h-full mx-auto px-2.5 sm:px-4 py-2 sm:py-3 overflow-hidden">
+
+    <!-- Compact High-Readability Top Status & Control Bar -->
+    <header class="shrink-0 bg-[#FFFDF9] rounded-2xl border-3 sm:border-4 border-[#1B5E43] px-3 py-2 sm:px-4 sm:py-2.5 mb-2 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Level Title -->
+        <div class="flex items-center gap-2">
+          <span class="bg-[#B8332A] text-white text-base sm:text-xl font-black px-3 py-1 rounded-xl">
+            第 <span id="hud-level-num">1</span>/4 關
+          </span>
+          <h2 id="hud-level-title" class="text-lg sm:text-2xl font-black text-[#1B5E43]">
+            早茶時光
+          </h2>
+        </div>
+
+        <!-- Progress & Score Counter -->
+        <div class="flex items-center gap-2">
+          <div class="bg-[#ECFDF5] border-2 border-[#16A34A] px-3 py-1 rounded-xl flex items-center gap-1.5">
+            <span class="text-base sm:text-xl font-bold text-[#166534]">已找到：</span>
+            <span class="text-xl sm:text-2xl font-black text-[#15803D]">
+              <span id="hud-found">0</span>/<span id="hud-total">5</span>
+            </span>
+          </div>
+
+          <div class="hidden md:flex bg-[#EFF6FF] border-2 border-[#2563EB] px-3 py-1 rounded-xl items-center gap-1.5">
+            <span class="text-base sm:text-xl font-bold text-[#1E40AF]">積分：</span>
+            <span id="hud-score" class="text-xl sm:text-2xl font-black text-[#1D4ED8] tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- Timer Display (5 Minutes = 05:00) -->
+        <div id="timer-box" class="bg-[#FEF3C7] border-2 border-[#D97706] px-3 py-1 rounded-xl flex items-center gap-1.5">
+          <span class="text-lg sm:text-xl">⏰</span>
+          <span class="hidden sm:inline text-base sm:text-xl font-bold text-[#92400E]">時間：</span>
+          <span id="hud-timer" class="text-xl sm:text-2xl font-black text-[#B45309] tabular-nums">05:00</span>
+        </div>
+
+        <!-- Action Buttons: Hint, Sound, Home -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-hint" class="hk-btn bg-[#F59E0B] hover:bg-[#D97706] text-white text-base sm:text-xl font-black px-3 sm:px-4 py-1.5 rounded-xl border-2 border-[#B45309] shadow flex items-center gap-1">
+            <span>💡</span>
+            <span>提示</span>
+          </button>
+
+          <button id="btn-sound" class="hk-btn bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-base sm:text-xl font-black px-3 py-1.5 rounded-xl border-2 border-[#1E40AF] shadow flex items-center gap-1" aria-label="音效開關">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-text" class="hidden md:inline">音效開</span>
+          </button>
+
+          <button id="btn-home" class="hk-btn bg-[#64748B] hover:bg-[#475569] text-white text-base sm:text-xl font-bold px-3 py-1.5 rounded-xl border-2 border-[#334155] shadow">
+            說明
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Compact Encouragement & Found Tags Row -->
+      <div class="mt-1.5 pt-1.5 border-t border-[#E7E0D0] flex items-center justify-between gap-2 overflow-hidden">
+        <p id="status-message" class="text-base sm:text-xl font-bold text-[#3F3B36] truncate">
+          請細心比較左右兩幅圖，點擊任何一幅圖上的不同之處！
+        </p>
+        <div id="found-tags" class="hidden sm:flex items-center gap-1 shrink-0 overflow-hidden"></div>
+      </div>
+    </header>
+
+    <!-- Strictly Side-by-Side Dual Picture Comparison Stage (No Scrolling) -->
+    <main class="dual-stage">
+
+      <!-- Left Image Container -->
+      <div class="picture-column">
+        <div class="w-full flex items-center justify-between mb-1 px-1 max-w-[95%]">
+          <span class="bg-[#1B5E43] text-white text-sm sm:text-lg font-black px-3 py-0.5 rounded-full shadow">
+            圖一（原圖）
+          </span>
+          <span class="hidden sm:inline text-sm sm:text-base font-bold text-[#57534E]">直接點擊不同處</span>
+        </div>
+        <div id="board-left" class="scene-wrapper" role="button" tabindex="0" aria-label="左邊圖畫"></div>
+      </div>
+
+      <!-- Right Image Container -->
+      <div class="picture-column">
+        <div class="w-full flex items-center justify-between mb-1 px-1 max-w-[95%]">
+          <span class="bg-[#B8332A] text-white text-sm sm:text-lg font-black px-3 py-0.5 rounded-full shadow">
+            圖二（對比圖）
+          </span>
+          <span class="hidden sm:inline text-sm sm:text-base font-bold text-[#57534E]">兩邊都可點擊</span>
+        </div>
+        <div id="board-right" class="scene-wrapper" role="button" tabindex="0" aria-label="右邊圖畫"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL OVERLAY (Level Complete / Time Up / Victory) ==================== -->
+  <div id="modal-overlay" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+    <div class="bg-[#FFFDF9] max-w-xl w-full rounded-3xl hk-border p-6 sm:p-10 text-center shadow-2xl">
+      <div id="modal-emoji" class="text-6xl sm:text-7xl mb-4">🎉</div>
+      <h2 id="modal-title" class="text-3xl sm:text-5xl font-black text-[#1B5E43] mb-3">
+        恭喜過關！
+      </h2>
+      <p id="modal-desc" class="text-xl sm:text-2xl text-[#44403C] font-bold leading-relaxed mb-6">
+        您已經成功找出所有不同之處！
+      </p>
+
+      <div id="modal-stats" class="bg-[#F3EFE4] border-2 border-[#C7BEA8] rounded-2xl p-4 mb-7 text-xl sm:text-2xl font-bold text-[#292524] space-y-2">
+      </div>
+
+      <div id="modal-actions" class="flex flex-col sm:flex-row justify-center gap-4">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 懷舊冰室找不同 (Nostalgic Hong Kong Tea Restaurant Spot the Difference)
+     * 專為長者設計：特大繁體中文字體、高對比懷舊色彩、寬鬆點擊判定、每關5分鐘
+     * ============================================================================
+     */
+
+    // -------------------- 1. WEB AUDIO SOUND EFFECTS (GENTLE & CLEAR) --------------------
+    class SoundManager {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, delay = 0, gainVal = 0.25) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+          gain.gain.setValueAtTime(0.001, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(gainVal, this.ctx.currentTime + delay + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration + 0.05);
+        } catch (e) {
+          // Ignore audio errors if blocked
+        }
+      }
+
+      playFound() {
+        // Warm, pleasant two-note chime
+        this.playTone(523.25, 'sine', 0.25, 0, 0.25);    // C5
+        this.playTone(659.25, 'sine', 0.35, 0.12, 0.28); // E5
+      }
+
+      playMiss() {
+        // Soft low thud (not harsh)
+        this.playTone(180, 'triangle', 0.18, 0, 0.15);
+      }
+
+      playHint() {
+        // Gentle bell
+        this.playTone(783.99, 'sine', 0.3, 0, 0.2);
+      }
+
+      playLevelWin() {
+        // Joyful major arpeggio
+        this.playTone(523.25, 'sine', 0.25, 0, 0.25);
+        this.playTone(659.25, 'sine', 0.25, 0.12, 0.25);
+        this.playTone(783.99, 'sine', 0.25, 0.24, 0.25);
+        this.playTone(1046.50, 'sine', 0.5, 0.36, 0.3);
+      }
+    }
+
+    const sound = new SoundManager();
+
+    // -------------------- 2. LEVEL DEFINITIONS & VECTOR ART SCENES --------------------
+    // Coordinate system for all scenes: viewBox="0 0 800 600"
+    // Hitboxes are stored in percentage (x: 0-100, y: 0-100, r: radius in % of width)
+
+    const LEVELS = [
+      // =========================================================================
+      // LEVEL 1: 早茶時光 (Morning Tea Time) - 5 Differences
+      // =========================================================================
+      {
+        id: 1,
+        title: "早茶時光",
+        subtitle: "香濃奶茶配新鮮出爐菠蘿油與蛋撻",
+        differences: [
+          { id: 1, name: "掛鐘時間", x: 18.5, y: 21.5, r: 8.5 },
+          { id: 2, name: "餐牌價格", x: 52.0, y: 21.0, r: 9.0 },
+          { id: 3, name: "奶茶杯花紋", x: 26.0, y: 69.0, r: 8.5 },
+          { id: 4, name: "菠蘿包牛油", x: 50.5, y: 71.0, r: 8.5 },
+          { id: 5, name: "蛋撻數量", x: 74.5, y: 69.5, r: 9.0 }
+        ],
+        renderSVG: (isRight) => `
+          <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Wall Background -->
+            <rect x="0" y="0" width="800" height="440" fill="#FDF3DC"/>
+            <!-- Retro Green Ceramic Tile Dado -->
+            <rect x="0" y="290" width="800" height="150" fill="#2A7B5A"/>
+            <g stroke="#1B5E43" stroke-width="3">
+              <line x1="0" y1="340" x2="800" y2="340"/>
+              <line x1="0" y1="390" x2="800" y2="390"/>
+              <line x1="100" y1="290" x2="100" y2="440"/>
+              <line x1="200" y1="290" x2="200" y2="440"/>
+              <line x1="300" y1="290" x2="300" y2="440"/>
+              <line x1="400" y1="290" x2="400" y2="440"/>
+              <line x1="500" y1="290" x2="500" y2="440"/>
+              <line x1="600" y1="290" x2="600" y2="440"/>
+              <line x1="700" y1="290" x2="700" y2="440"/>
+            </g>
+            <rect x="0" y="282" width="800" height="12" fill="#D99B26"/>
+
+            <!-- DIFF 1: Wall Clock (Left: 8:00, Right: 10:15) -->
+            <g transform="translate(148, 130)">
+              <circle cx="0" cy="0" r="68" fill="#8B4513" stroke="#4A2508" stroke-width="5"/>
+              <circle cx="0" cy="0" r="56" fill="#FFFDF7" stroke="#D99B26" stroke-width="3"/>
+              <!-- Clock Ticks -->
+              <circle cx="0" cy="-44" r="4" fill="#231F20"/>
+              <circle cx="44" cy="0" r="4" fill="#231F20"/>
+              <circle cx="0" cy="44" r="4" fill="#231F20"/>
+              <circle cx="-44" cy="0" r="4" fill="#231F20"/>
+              ${isRight
+                ? `<line x1="0" y1="0" x2="-26" y2="-16" stroke="#B8332A" stroke-width="6" stroke-linecap="round"/>
+                   <line x1="0" y1="0" x2="38" y2="0" stroke="#231F20" stroke-width="5" stroke-linecap="round"/>`
+                : `<line x1="0" y1="0" x2="-28" y2="16" stroke="#B8332A" stroke-width="6" stroke-linecap="round"/>
+                   <line x1="0" y1="0" x2="0" y2="-40" stroke="#231F20" stroke-width="5" stroke-linecap="round"/>`
+              }
+              <circle cx="0" cy="0" r="6" fill="#D99B26"/>
+            </g>
+
+            <!-- DIFF 2: Nostalgic Wooden Menu Board (Price $28 vs $38) -->
+            <g transform="translate(310, 52)">
+              <rect x="0" y="0" width="215" height="155" rx="12" fill="#7C2D12" stroke="#431407" stroke-width="5"/>
+              <rect x="10" y="10" width="195" height="135" rx="8" fill="#FEF3C7"/>
+              <text x="107" y="46" text-anchor="middle" font-size="26" font-weight="900" fill="#B8332A">懷舊早餐精選</text>
+              <line x1="25" y1="58" x2="190" y2="58" stroke="#D99B26" stroke-width="3"/>
+              <text x="107" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#231F20">菠蘿油 ＋ 絲襪奶茶</text>
+              <text x="107" y="130" text-anchor="middle" font-size="30" font-weight="900" fill="#1B5E43">
+                ${isRight ? '特價 $38' : '特價 $28'}
+              </text>
+            </g>
+
+            <!-- Window on the Right -->
+            <g transform="translate(585, 50)">
+              <rect x="0" y="0" width="175" height="195" rx="10" fill="#BAE6FD" stroke="#78350F" stroke-width="7"/>
+              <circle cx="128" cy="48" r="24" fill="#FDE047"/>
+              <path d="M25,130 Q50,105 75,130 Q100,105 125,130 L125,150 L25,150 Z" fill="#FFFFFF"/>
+              <line x1="87" y1="0" x2="87" y2="195" stroke="#78350F" stroke-width="6"/>
+              <line x1="0" y1="98" x2="175" y2="98" stroke="#78350F" stroke-width="6"/>
+            </g>
+
+            <!-- Retro Booth Seat Backrest -->
+            <rect x="40" y="315" width="720" height="125" rx="22" fill="#B8332A" stroke="#7F1D1D" stroke-width="5"/>
+            <line x1="180" y1="315" x2="180" y2="440" stroke="#7F1D1D" stroke-width="4"/>
+            <line x1="330" y1="315" x2="330" y2="440" stroke="#7F1D1D" stroke-width="4"/>
+            <line x1="480" y1="315" x2="480" y2="440" stroke="#7F1D1D" stroke-width="4"/>
+            <line x1="630" y1="315" x2="630" y2="440" stroke="#7F1D1D" stroke-width="4"/>
+
+            <!-- Table Surface -->
+            <path d="M15,435 L785,435 L800,600 L0,600 Z" fill="#F5E6CC" stroke="#854D0E" stroke-width="6"/>
+            <rect x="0" y="575" width="800" height="25" fill="#9A3412"/>
+
+            <!-- DIFF 3: Classic Black & White Milk Tea Cup (Left: Classic Cow/Floral, Right: Red Dragon/Plain Stripe) -->
+            <g transform="translate(205, 415)">
+              <!-- Steam -->
+              <path d="M-15,-25 Q-25,-45 -10,-65" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+              <path d="M15,-25 Q5,-45 20,-65" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+              <!-- Saucer -->
+              <ellipse cx="0" cy="68" rx="75" ry="20" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <!-- Handle -->
+              <path d="M48,8 C78,8 78,48 45,48" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+              <path d="M48,8 C78,8 78,48 45,48" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <!-- Cup Body -->
+              <path d="M-50,-5 L50,-5 L40,56 C38,66 -38,66 -40,56 Z" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <!-- Milk Tea Liquid -->
+              <ellipse cx="0" cy="-5" rx="48" ry="11" fill="#C27838" stroke="#334155" stroke-width="3"/>
+              <!-- Cup Pattern Difference -->
+              ${isRight
+                ? `<rect x="-44" y="18" width="88" height="14" fill="#DC2626"/>
+                   <circle cx="0" cy="25" r="9" fill="#FACC15"/>`
+                : `<rect x="-44" y="18" width="88" height="14" fill="#1E293B"/>
+                   <path d="M-30,25 L-15,18 L0,25 L15,18 L30,25" fill="none" stroke="#FFFFFF" stroke-width="3"/>`
+              }
+            </g>
+
+            <!-- DIFF 4: Pineapple Bun with Butter (Left: Thick Yellow Butter Slab, Right: Missing Butter) -->
+            <g transform="translate(405, 435)">
+              <!-- Plate -->
+              <ellipse cx="0" cy="48" rx="88" ry="24" fill="#E0F2FE" stroke="#0369A1" stroke-width="4"/>
+              <!-- Bottom Bun -->
+              <path d="M-58,28 C-58,48 58,48 58,28 Z" fill="#D97706" stroke="#78350F" stroke-width="4"/>
+              <!-- Butter Slab (ONLY ON LEFT) -->
+              ${!isRight
+                ? `<rect x="-48" y="14" width="96" height="16" rx="4" fill="#FDE047" stroke="#CA8A04" stroke-width="3"/>`
+                : ``
+              }
+              <!-- Crispy Top Crust -->
+              <path d="M-62,18 C-62,-28 62,-28 62,18 Z" fill="#F59E0B" stroke="#78350F" stroke-width="4"/>
+              <!-- Criss-cross Pineapple Pattern -->
+              <path d="M-35,-8 L25,14 M-10,-15 L45,10 M-45,5 L0,16 M25,-10 L-35,14 M5,-15 L-50,8" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- DIFF 5: Plate of Egg Tarts (Left: 2 Egg Tarts, Right: 3 Egg Tarts) -->
+            <g transform="translate(600, 425)">
+              <!-- Plate -->
+              <ellipse cx="0" cy="54" rx="95" ry="26" fill="#FFFFFF" stroke="#475569" stroke-width="4"/>
+              <!-- Tart 1 (Back Left) -->
+              <g transform="translate(-34, 24)">
+                <polygon points="-32,0 32,0 24,22 -24,22" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+                <ellipse cx="0" cy="0" rx="32" ry="11" fill="#FACC15" stroke="#B45309" stroke-width="3"/>
+              </g>
+              <!-- Tart 2 (Front Right) -->
+              <g transform="translate(30, 34)">
+                <polygon points="-32,0 32,0 24,22 -24,22" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+                <ellipse cx="0" cy="0" rx="32" ry="11" fill="#FACC15" stroke="#B45309" stroke-width="3"/>
+              </g>
+              <!-- Tart 3 (Extra on Right Image!) -->
+              ${isRight ? `
+              <g transform="translate(8, 8)">
+                <polygon points="-30,0 30,0 22,20 -22,20" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+                <ellipse cx="0" cy="0" rx="30" ry="10" fill="#FACC15" stroke="#B45309" stroke-width="3"/>
+              </g>` : ``}
+            </g>
+          </svg>
+        `
+      },
+
+      // =========================================================================
+      // LEVEL 2: 午市套餐 (Lunch Set) - 8 Differences
+      // =========================================================================
+      {
+        id: 2,
+        title: "午市套餐",
+        subtitle: "熱騰騰叉燒湯意粉與懷舊凍檸茶",
+        differences: [
+          { id: 1, name: "吊扇扇葉顏色", x: 50.0, y: 10.5, r: 9.0 },
+          { id: 2, name: "日曆日期", x: 15.0, y: 27.0, r: 8.5 },
+          { id: 3, name: "霓虹招牌字色", x: 84.5, y: 24.0, r: 9.5 },
+          { id: 4, name: "檸檬片數量", x: 22.5, y: 63.0, r: 8.5 },
+          { id: 5, name: "飲管方向", x: 26.0, y: 49.0, r: 8.0 },
+          { id: 6, name: "湯碗荷包蛋", x: 50.0, y: 68.0, r: 9.0 },
+          { id: 7, name: "豉油樽蓋顏色", x: 73.0, y: 58.0, r: 7.5 },
+          { id: 8, name: "餐匙位置", x: 64.0, y: 83.0, r: 8.5 }
+        ],
+        renderSVG: (isRight) => `
+          <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Cream Wall & Retro Mosaic Tiles -->
+            <rect x="0" y="0" width="800" height="430" fill="#FAF0D7"/>
+            <rect x="0" y="295" width="800" height="135" fill="#1E40AF"/>
+            <g stroke="#93C5FD" stroke-width="2" opacity="0.5">
+              <line x1="0" y1="340" x2="800" y2="340"/>
+              <line x1="0" y1="385" x2="800" y2="385"/>
+              <line x1="160" y1="295" x2="160" y2="430"/>
+              <line x1="320" y1="295" x2="320" y2="430"/>
+              <line x1="480" y1="295" x2="480" y2="430"/>
+              <line x1="640" y1="295" x2="640" y2="430"/>
+            </g>
+
+            <!-- DIFF 1: Ceiling Fan (Left: Brown Blades, Right: Green Blades) -->
+            <g transform="translate(400, 42)">
+              <rect x="-8" y="-42" width="16" height="45" fill="#475569"/>
+              <ellipse cx="-85" cy="8" rx="75" ry="12" fill="${isRight ? '#15803D' : '#92400E'}" stroke="#1E293B" stroke-width="3"/>
+              <ellipse cx="85" cy="8" rx="75" ry="12" fill="${isRight ? '#15803D' : '#92400E'}" stroke="#1E293B" stroke-width="3"/>
+              <circle cx="0" cy="8" r="20" fill="#D97706" stroke="#1E293B" stroke-width="3"/>
+            </g>
+
+            <!-- DIFF 2: Traditional Tear-Off Calendar (Left: 18, Right: 28) -->
+            <g transform="translate(72, 95)">
+              <rect x="0" y="0" width="96" height="125" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <rect x="0" y="0" width="96" height="34" rx="6" fill="#DC2626"/>
+              <text x="48" y="24" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF">星期日</text>
+              <text x="48" y="96" text-anchor="middle" font-size="52" font-weight="900" fill="#DC2626">
+                ${isRight ? '28' : '18'}
+              </text>
+            </g>
+
+            <!-- DIFF 3: Neon Sign (Left: Red Text, Right: Green Text) -->
+            <g transform="translate(595, 92)">
+              <rect x="0" y="0" width="165" height="95" rx="16" fill="#1E1B4B" stroke="#F59E0B" stroke-width="5"/>
+              <text x="82" y="60" text-anchor="middle" font-size="38" font-weight="900" fill="${isRight ? '#4ADE80' : '#F87171'}">
+                冰室美食
+              </text>
+            </g>
+
+            <!-- Wooden Booth -->
+            <rect x="30" y="320" width="740" height="115" rx="20" fill="#9A3412" stroke="#431407" stroke-width="5"/>
+
+            <!-- Table -->
+            <path d="M10,430 L790,430 L800,600 L0,600 Z" fill="#FDE68A" stroke="#92400E" stroke-width="6"/>
+
+            <!-- DIFF 4 & 5: Iced Lemon Tea Glass -->
+            <g transform="translate(180, 390)">
+              <!-- DIFF 5: Straw Direction (Left: Tilted Left, Right: Tilted Right) -->
+              ${isRight
+                ? `<line x1="15" y1="30" x2="65" y2="-110" stroke="#EF4444" stroke-width="11" stroke-linecap="round"/>`
+                : `<line x1="-15" y1="30" x2="-65" y2="-110" stroke="#EF4444" stroke-width="11" stroke-linecap="round"/>`
+              }
+              <!-- Tall Glass -->
+              <polygon points="-45,-45 45,-45 36,95 -36,95" fill="#E0F2FE" fill-opacity="0.65" stroke="#0284C7" stroke-width="4"/>
+              <!-- Tea Liquid -->
+              <polygon points="-41,-15 41,-15 34,92 -34,92" fill="#B45309"/>
+              <!-- Ice Cubes -->
+              <rect x="-25" y="-5" width="22" height="22" rx="4" fill="#E0F2FE" opacity="0.85"/>
+              <rect x="5" y="12" width="22" height="22" rx="4" fill="#E0F2FE" opacity="0.85"/>
+              <!-- DIFF 4: Lemon Slices (Left: 2 Slices, Right: 4 Slices) -->
+              <circle cx="-16" cy="-12" r="18" fill="#FEF08A" stroke="#EAB308" stroke-width="4"/>
+              <circle cx="18" cy="-8" r="18" fill="#FEF08A" stroke="#EAB308" stroke-width="4"/>
+              ${isRight ? `
+                <circle cx="-12" cy="36" r="17" fill="#FEF08A" stroke="#EAB308" stroke-width="4"/>
+                <circle cx="16" cy="48" r="17" fill="#FEF08A" stroke="#EAB308" stroke-width="4"/>
+              ` : ``}
+            </g>
+
+            <!-- DIFF 6: Bowl of Macaroni Soup with Ham & Fried Egg -->
+            <g transform="translate(400, 425)">
+              <!-- Bowl -->
+              <path d="M-105,0 C-105,82 105,82 105,0 Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="5"/>
+              <path d="M-92,18 L92,18" stroke="#2563EB" stroke-width="5" stroke-dasharray="12 8"/>
+              <!-- Soup Surface -->
+              <ellipse cx="0" cy="0" rx="102" ry="26" fill="#FBBF24" stroke="#B45309" stroke-width="3"/>
+              <!-- Ham Slices -->
+              <rect x="-58" y="-12" width="42" height="20" rx="6" fill="#F472B6" stroke="#BE185D" stroke-width="2"/>
+              <rect x="20" y="-8" width="42" height="20" rx="6" fill="#F472B6" stroke="#BE185D" stroke-width="2"/>
+              <!-- Green Onion -->
+              <circle cx="-15" cy="10" r="5" fill="#16A34A"/>
+              <circle cx="12" cy="12" r="5" fill="#16A34A"/>
+              <!-- DIFF 6: Sunny-Side Up Egg (Present on Left, Missing on Right) -->
+              ${!isRight ? `
+                <ellipse cx="0" cy="-4" rx="34" ry="15" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                <circle cx="2" cy="-5" r="12" fill="#F97316"/>
+              ` : ``}
+            </g>
+
+            <!-- DIFF 7: Soy Sauce Bottle Cap Color (Left: Red Cap, Right: Yellow Cap) -->
+            <g transform="translate(585, 365)">
+              <path d="M-24,65 L-16,0 L16,0 L24,65 Z" fill="#451A03" stroke="#1C1917" stroke-width="3"/>
+              <rect x="-18" y="22" width="36" height="24" fill="#FEF3C7"/>
+              <text x="0" y="39" text-anchor="middle" font-size="14" font-weight="900" fill="#B8332A">豉油</text>
+              <rect x="-14" y="-16" width="28" height="16" rx="4" fill="${isRight ? '#FACC15' : '#DC2626'}" stroke="#1C1917" stroke-width="3"/>
+            </g>
+
+            <!-- DIFF 8: Spoon on Table (Left: Horizontal, Right: Diagonal) -->
+            <g transform="translate(510, 505) ${isRight ? 'rotate(-32)' : 'rotate(0)'}">
+              <rect x="-55" y="-5" width="75" height="10" rx="5" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+              <ellipse cx="38" cy="0" rx="24" ry="14" fill="#E2E8F0" stroke="#475569" stroke-width="3"/>
+            </g>
+          </svg>
+        `
+      },
+
+      // =========================================================================
+      // LEVEL 3: 下午茶點 (Afternoon Tea Snacks) - 10 Differences
+      // =========================================================================
+      {
+        id: 3,
+        title: "下午茶點",
+        subtitle: "三點三歎世界：西多士、紅豆冰與招財貓",
+        differences: [
+          { id: 1, name: "燈罩顏色", x: 25.0, y: 12.0, r: 8.5 },
+          { id: 2, name: "海報文字", x: 52.0, y: 22.0, r: 9.0 },
+          { id: 3, name: "招財貓舉手", x: 82.0, y: 31.0, r: 8.5 },
+          { id: 4, name: "卡座顏色", x: 12.0, y: 54.0, r: 8.5 },
+          { id: 5, name: "紅豆冰紅豆量", x: 24.0, y: 74.0, r: 8.5 },
+          { id: 6, name: "西多士糖漿", x: 50.0, y: 69.0, r: 9.0 },
+          { id: 7, name: "糖漿壺把手", x: 66.0, y: 55.0, r: 8.0 },
+          { id: 8, name: "叉子齒數", x: 37.5, y: 84.0, r: 7.5 },
+          { id: 9, name: "餐巾紙盒顏色", x: 80.5, y: 69.0, r: 8.5 },
+          { id: 10, name: "桌角硬幣", x: 64.0, y: 87.0, r: 7.5 }
+        ],
+        renderSVG: (isRight) => `
+          <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Warm Retro Wall -->
+            <rect x="0" y="0" width="800" height="430" fill="#FEF3C7"/>
+            <!-- Checkered Wall Band -->
+            <rect x="0" y="290" width="800" height="140" fill="#047857"/>
+
+            <!-- DIFF 1: Hanging Retro Lamp (Left: Orange Shade, Right: Teal Shade) -->
+            <g transform="translate(200, 0)">
+              <line x1="0" y1="0" x2="0" y2="55" stroke="#1E293B" stroke-width="6"/>
+              <path d="M-55,95 C-55,48 55,48 55,95 Z" fill="${isRight ? '#0D9488' : '#EA580C'}" stroke="#1E293B" stroke-width="4"/>
+              <ellipse cx="0" cy="95" rx="55" ry="12" fill="#FEF08A"/>
+            </g>
+
+            <!-- DIFF 2: Afternoon Tea Poster (Left: "三點三下午茶", Right: "特惠下午茶餐") -->
+            <g transform="translate(325, 58)">
+              <rect x="0" y="0" width="185" height="145" rx="10" fill="#FFFBEB" stroke="#B8332A" stroke-width="6"/>
+              <rect x="12" y="12" width="161" height="42" rx="6" fill="#B8332A"/>
+              <text x="92" y="41" text-anchor="middle" font-size="22" font-weight="900" fill="#FEF08A">
+                ${isRight ? '特惠下午茶餐' : '三點三下午茶'}
+              </text>
+              <text x="92" y="92" text-anchor="middle" font-size="24" font-weight="900" fill="#1B5E43">厚切西多士</text>
+              <text x="92" y="126" text-anchor="middle" font-size="22" font-weight="700" fill="#92400E">配 招牌紅豆冰</text>
+            </g>
+
+            <!-- DIFF 3: Lucky Cat Shelf (Left: Left Paw Up, Right: Right Paw Up) -->
+            <g transform="translate(655, 195)">
+              <rect x="-75" y="45" width="150" height="16" rx="6" fill="#78350F"/>
+              <!-- Cat Body -->
+              <ellipse cx="0" cy="12" rx="36" ry="38" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <circle cx="0" cy="-24" r="28" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <!-- Ears -->
+              <polygon points="-24,-42 -14,-62 -4,-46" fill="#FFFFFF" stroke="#334155" stroke-width="3"/>
+              <polygon points="24,-42 14,-62 4,-46" fill="#FFFFFF" stroke="#334155" stroke-width="3"/>
+              <!-- Bib & Bell -->
+              <path d="M-24,-2 Q0,14 24,-2" fill="none" stroke="#DC2626" stroke-width="8"/>
+              <circle cx="0" cy="6" r="7" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+              <!-- Eyes & Whiskers -->
+              <circle cx="-10" cy="-26" r="3" fill="#1E293B"/>
+              <circle cx="10" cy="-26" r="3" fill="#1E293B"/>
+              <!-- Raised Paw Difference -->
+              ${isRight
+                ? `<ellipse cx="36" cy="-28" rx="11" ry="22" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>`
+                : `<ellipse cx="-36" cy="-28" rx="11" ry="22" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>`
+              }
+            </g>
+
+            <!-- DIFF 4: Booth Seat Color (Left: Emerald Green, Right: Crimson Red) -->
+            <rect x="25" y="315" width="750" height="120" rx="20" fill="${isRight ? '#B8332A' : '#1B5E43'}" stroke="#1E293B" stroke-width="5"/>
+
+            <!-- Table -->
+            <path d="M10,430 L790,430 L800,600 L0,600 Z" fill="#F3E5AB" stroke="#78350F" stroke-width="6"/>
+
+            <!-- DIFF 5: Red Bean Ice (Left: Full Red Beans at Bottom, Right: Few Red Beans) -->
+            <g transform="translate(190, 415)">
+              <polygon points="-44,-40 44,-40 34,90 -34,90" fill="#FFFFFF" stroke="#334155" stroke-width="4"/>
+              <!-- Evaporated Milk Top -->
+              <polygon points="-42,-28 42,-28 38,25 -38,25" fill="#FEF9C3"/>
+              <!-- Red Bean Layer -->
+              <polygon points="-38,25 38,25 34,88 -34,88" fill="${isRight ? '#FDE68A' : '#7F1D1D'}"/>
+              <circle cx="-14" cy="68" r="7" fill="#7F1D1D"/>
+              <circle cx="12" cy="72" r="7" fill="#7F1D1D"/>
+              ${!isRight ? `
+                <circle cx="-16" cy="42" r="7" fill="#450A0A"/>
+                <circle cx="8" cy="45" r="7" fill="#450A0A"/>
+                <circle cx="0" cy="60" r="7" fill="#450A0A"/>
+              ` : ``}
+              <!-- Scoop of Ice Cream -->
+              <circle cx="0" cy="-42" r="26" fill="#FFFBEB" stroke="#D97706" stroke-width="3"/>
+            </g>
+
+            <!-- DIFF 6: French Toast (Left: Golden Syrup Drizzled, Right: Plain Toast without Syrup) -->
+            <g transform="translate(400, 430)">
+              <ellipse cx="0" cy="45" rx="95" ry="26" fill="#FFFFFF" stroke="#475569" stroke-width="4"/>
+              <rect x="-56" y="-8" width="112" height="44" rx="10" fill="#D97706" stroke="#78350F" stroke-width="4"/>
+              <rect x="-56" y="-18" width="112" height="32" rx="10" fill="#F59E0B" stroke="#78350F" stroke-width="4"/>
+              <!-- Syrup Drizzle (Left Only) -->
+              ${!isRight ? `
+                <path d="M-40,-10 C-20,5 20,5 40,-10 L35,24 L20,12 L0,28 L-18,12 L-35,24 Z" fill="#92400E"/>
+              ` : ``}
+              <!-- Butter Square -->
+              <rect x="-18" y="-24" width="36" height="14" rx="3" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/>
+            </g>
+
+            <!-- DIFF 7: Syrup Pitcher Handle (Left: Handle on Right, Right: Handle on Left) -->
+            <g transform="translate(530, 345)">
+              <path d="M-20,35 L-14,-10 L14,-10 L20,35 Z" fill="#B45309" stroke="#451A03" stroke-width="3"/>
+              ${isRight
+                ? `<path d="M-15,-4 C-34,-4 -34,24 -18,24" fill="none" stroke="#451A03" stroke-width="5"/>`
+                : `<path d="M15,-4 C34,-4 34,24 18,24" fill="none" stroke="#451A03" stroke-width="5"/>`
+              }
+            </g>
+
+            <!-- DIFF 8: Fork Prongs (Left: 3 Prongs, Right: 2 Prongs) -->
+            <g transform="translate(298, 505)">
+              <rect x="-5" y="0" width="10" height="48" rx="4" fill="#94A3B8" stroke="#334155" stroke-width="2"/>
+              <rect x="-14" y="-12" width="28" height="14" rx="3" fill="#94A3B8" stroke="#334155" stroke-width="2"/>
+              <line x1="-10" y1="-12" x2="-10" y2="-30" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <line x1="10" y1="-12" x2="10" y2="-30" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              ${!isRight ? `<line x1="0" y1="-12" x2="0" y2="-30" stroke="#334155" stroke-width="4" stroke-linecap="round"/>` : ``}
+            </g>
+
+            <!-- DIFF 9: Tissue Box Color (Left: Blue Box, Right: Pink/Red Box) -->
+            <g transform="translate(645, 420)">
+              <rect x="-48" y="-15" width="96" height="48" rx="8" fill="${isRight ? '#E11D48' : '#2563EB'}" stroke="#1E293B" stroke-width="4"/>
+              <path d="M-18,-15 L-28,-42 L10,-36 L18,-15 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+            </g>
+
+            <!-- DIFF 10: Gold Coin on Table (Left: Present, Right: Missing) -->
+            ${!isRight ? `
+              <g transform="translate(512, 525)">
+                <ellipse cx="0" cy="0" rx="18" ry="11" fill="#FACC15" stroke="#A16207" stroke-width="3"/>
+                <text x="0" y="4" text-anchor="middle" font-size="12" font-weight="900" fill="#854D0E">$5</text>
+              </g>
+            ` : ``}
+          </svg>
+        `
+      },
+
+      // =========================================================================
+      // LEVEL 4: 懷舊晚市 (Nostalgic Dinner Gathering) - 12 Differences
+      // =========================================================================
+      {
+        id: 4,
+        title: "懷舊晚市",
+        subtitle: "熱鬧晚飯小菜：乾炒牛河、熱水壺與懷舊收音機",
+        differences: [
+          { id: 1, name: "燈籠流蘇", x: 13.5, y: 24.0, r: 7.5 },
+          { id: 2, name: "鳥籠小鳥顏色", x: 32.0, y: 18.0, r: 8.0 },
+          { id: 3, name: "餐牌菜式名", x: 56.0, y: 21.0, r: 8.5 },
+          { id: 4, name: "掛畫山峰太陽", x: 82.0, y: 21.0, r: 8.5 },
+          { id: 5, name: "熱水壺花朵", x: 14.5, y: 56.0, r: 8.0 },
+          { id: 6, name: "水壺蓋顏色", x: 14.5, y: 41.0, r: 7.0 },
+          { id: 7, name: "收音機天線", x: 84.5, y: 45.0, r: 8.0 },
+          { id: 8, name: "收音機按鈕數", x: 84.5, y: 61.0, r: 7.5 },
+          { id: 9, name: "乾炒牛河蔥段", x: 46.0, y: 67.0, r: 8.5 },
+          { id: 10, name: "茶壺壺嘴方向", x: 66.5, y: 58.0, r: 8.0 },
+          { id: 11, name: "筷子擺放", x: 31.0, y: 82.0, r: 8.0 },
+          { id: 12, name: "牙籤筒", x: 64.0, y: 82.0, r: 7.5 }
+        ],
+        renderSVG: (isRight) => `
+          <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Warm Evening Wall -->
+            <rect x="0" y="0" width="800" height="430" fill="#FDE68A"/>
+            <rect x="0" y="295" width="800" height="135" fill="#115E59"/>
+
+            <!-- DIFF 1: Red Lantern & Tassel (Left: Long Gold Tassel, Right: No Tassel) -->
+            <g transform="translate(108, 75)">
+              <line x1="0" y1="-75" x2="0" y2="-35" stroke="#78350F" stroke-width="5"/>
+              <ellipse cx="0" cy="0" rx="38" ry="34" fill="#DC2626" stroke="#7F1D1D" stroke-width="4"/>
+              <rect x="-18" y="-38" width="36" height="8" fill="#FACC15"/>
+              <rect x="-18" y="30" width="36" height="8" fill="#FACC15"/>
+              ${!isRight ? `<line x1="0" y1="38" x2="0" y2="82" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>` : ``}
+            </g>
+
+            <!-- DIFF 2: Vintage Birdcage (Left: Yellow Bird, Right: Blue Bird) -->
+            <g transform="translate(256, 98)">
+              <path d="M-38,25 C-38,-35 38,-35 38,25 Z" fill="none" stroke="#92400E" stroke-width="4"/>
+              <rect x="-42" y="25" width="84" height="12" rx="4" fill="#78350F"/>
+              <line x1="-15" y1="-20" x2="-15" y2="25" stroke="#92400E" stroke-width="2"/>
+              <line x1="0" y1="-25" x2="0" y2="25" stroke="#92400E" stroke-width="2"/>
+              <line x1="15" y1="-20" x2="15" y2="25" stroke="#92400E" stroke-width="2"/>
+              <!-- Bird -->
+              <circle cx="0" cy="6" r="13" fill="${isRight ? '#38BDF8' : '#FACC15'}" stroke="#1E293B" stroke-width="2"/>
+              <polygon points="12,4 22,7 12,10" fill="#F97316"/>
+            </g>
+
+            <!-- DIFF 3: Evening Menu Plaque (Left: "乾炒牛河", Right: "星洲炒米") -->
+            <g transform="translate(362, 55)">
+              <rect x="0" y="0" width="175" height="145" rx="10" fill="#7F1D1D" stroke="#F59E0B" stroke-width="5"/>
+              <rect x="12" y="12" width="151" height="121" rx="6" fill="#FFFBEB"/>
+              <text x="87" y="45" text-anchor="middle" font-size="22" font-weight="900" fill="#B8332A">晚市鑊氣小炒</text>
+              <text x="87" y="88" text-anchor="middle" font-size="28" font-weight="900" fill="#1B5E43">
+                ${isRight ? '星洲炒米' : '乾炒牛河'}
+              </text>
+              <text x="87" y="122" text-anchor="middle" font-size="20" font-weight="700" fill="#57534E">例牌 $58</text>
+            </g>
+
+            <!-- DIFF 4: Framed Landscape Painting (Left: Red Sun, Right: No Sun) -->
+            <g transform="translate(580, 62)">
+              <rect x="0" y="0" width="155" height="125" rx="6" fill="#E0F2FE" stroke="#78350F" stroke-width="7"/>
+              <polygon points="15,115 55,48 95,115" fill="#15803D"/>
+              <polygon points="65,115 108,58 145,115" fill="#166534"/>
+              ${!isRight ? `<circle cx="115" cy="32" r="16" fill="#EF4444"/>` : ``}
+            </g>
+
+            <!-- Wooden Booth -->
+            <rect x="25" y="315" width="750" height="120" rx="20" fill="#9A3412" stroke="#431407" stroke-width="5"/>
+
+            <!-- Table -->
+            <path d="M10,430 L790,430 L800,600 L0,600 Z" fill="#FDE68A" stroke="#78350F" stroke-width="6"/>
+
+            <!-- DIFF 5 & 6: Nostalgic Red Floral Thermos Flask -->
+            <g transform="translate(115, 345)">
+              <!-- Handle -->
+              <path d="M32,-35 C62,-35 62,35 32,35" fill="none" stroke="#991B1B" stroke-width="10"/>
+              <!-- Body -->
+              <rect x="-34" y="-65" width="68" height="135" rx="14" fill="#DC2626" stroke="#7F1D1D" stroke-width="4"/>
+              <!-- DIFF 5: Flower Emblem (Left: Peony Flower, Right: Plain Band) -->
+              ${!isRight ? `
+                <circle cx="0" cy="0" r="20" fill="#F472B6" stroke="#FACC15" stroke-width="4"/>
+                <circle cx="0" cy="0" r="7" fill="#FACC15"/>
+              ` : `
+                <rect x="-32" y="-8" width="64" height="16" fill="#FACC15"/>
+              `}
+              <!-- DIFF 6: Thermos Cup Lid (Left: White Lid, Right: Blue Lid) -->
+              <path d="M-24,-65 L-18,-95 L18,-95 L24,-65 Z" fill="${isRight ? '#2563EB' : '#FFFFFF'}" stroke="#334155" stroke-width="4"/>
+            </g>
+
+            <!-- DIFF 7 & 8: Retro Transistor Radio -->
+            <g transform="translate(675, 355)">
+              <!-- DIFF 7: Antenna (Left: Extended Up, Right: Folded Flat) -->
+              ${isRight
+                ? `<line x1="-45" y1="-35" x2="45" y2="-35" stroke="#475569" stroke-width="6" stroke-linecap="round"/>`
+                : `<line x1="-35" y1="-35" x2="45" y2="-95" stroke="#475569" stroke-width="6" stroke-linecap="round"/>`
+              }
+              <!-- Radio Body -->
+              <rect x="-55" y="-35" width="110" height="75" rx="12" fill="#D97706" stroke="#78350F" stroke-width="4"/>
+              <rect x="-42" y="-22" width="52" height="48" rx="6" fill="#451A03"/>
+              <!-- DIFF 8: Control Knobs (Left: 2 Knobs, Right: 1 Knob) -->
+              <circle cx="32" cy="-10" r="11" fill="#FEF3C7" stroke="#78350F" stroke-width="3"/>
+              ${!isRight ? `<circle cx="32" cy="18" r="11" fill="#FEF3C7" stroke="#78350F" stroke-width="3"/>` : ``}
+            </g>
+
+            <!-- DIFF 9: Big Plate of Beef Chow Fun (乾炒牛河) -->
+            <g transform="translate(368, 430)">
+              <ellipse cx="0" cy="35" rx="115" ry="34" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="4"/>
+              <!-- Noodles Mound -->
+              <path d="M-88,28 C-80,-22 80,-22 88,28 Z" fill="#92400E" stroke="#451A03" stroke-width="3"/>
+              <path d="M-65,12 Q0,-8 65,12 M-55,22 Q0,4 55,22" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+              <!-- Beef Slices -->
+              <ellipse cx="-25" cy="4" rx="18" ry="9" fill="#7F1D1D"/>
+              <ellipse cx="28" cy="8" rx="18" ry="9" fill="#7F1D1D"/>
+              <!-- DIFF 9: Green Scallions (Left: Abundant Scallions, Right: None) -->
+              ${!isRight ? `
+                <rect x="-42" y="-6" width="18" height="6" rx="2" fill="#22C55E" transform="rotate(-15 -42 -6)"/>
+                <rect x="0" y="-10" width="18" height="6" rx="2" fill="#22C55E" transform="rotate(20 0 -10)"/>
+                <rect x="35" y="-4" width="18" height="6" rx="2" fill="#22C55E" transform="rotate(-10 35 -4)"/>
+              ` : ``}
+            </g>
+
+            <!-- DIFF 10: Ceramic Teapot (Left: Spout Left, Right: Spout Right) -->
+            <g transform="translate(532, 370)">
+              <ellipse cx="0" cy="12" rx="34" ry="28" fill="#15803D" stroke="#064E3B" stroke-width="4"/>
+              <circle cx="0" cy="-18" r="8" fill="#FACC15" stroke="#064E3B" stroke-width="3"/>
+              ${isRight
+                ? `<path d="M30,8 L54,-12 L58,-4 L34,20 Z" fill="#15803D" stroke="#064E3B" stroke-width="3"/>`
+                : `<path d="M-30,8 L-54,-12 L-58,-4 L-34,20 Z" fill="#15803D" stroke="#064E3B" stroke-width="3"/>`
+              }
+            </g>
+
+            <!-- DIFF 11: Pair of Chopsticks (Left: Red Chopsticks, Right: Ivory Chopsticks) -->
+            <g transform="translate(248, 505)">
+              <rect x="-48" y="-8" width="96" height="6" rx="3" fill="${isRight ? '#FEF9C3' : '#DC2626'}" stroke="#451A03" stroke-width="2"/>
+              <rect x="-48" y="4" width="96" height="6" rx="3" fill="${isRight ? '#FEF9C3' : '#DC2626'}" stroke="#451A03" stroke-width="2"/>
+            </g>
+
+            <!-- DIFF 12: Toothpick Holder (Left: Present, Right: Missing) -->
+            ${!isRight ? `
+              <g transform="translate(512, 495)">
+                <rect x="-14" y="-15" width="28" height="34" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="3"/>
+                <line x1="-5" y1="-15" x2="-8" y2="-28" stroke="#FDE047" stroke-width="3"/>
+                <line x1="4" y1="-15" x2="7" y2="-28" stroke="#FDE047" stroke-width="3"/>
+              </g>
+            ` : ``}
+          </svg>
+        `
+      }
+    ];
+
+    // -------------------- 3. GAME STATE & CONTROLLER --------------------
+    const LEVEL_TIME_SECONDS = 300; // 5 minutes per level
+
+    const state = {
+      currentLevelIdx: 0,
+      foundIds: new Set(),
+      timeLeft: LEVEL_TIME_SECONDS,
+      timerInterval: null,
+      hintsUsedTotal: 0,
+      totalFoundAllLevels: 0,
+      score: 0,
+      isPlaying: false
+    };
+
+    // DOM Elements
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const boardLeft = document.getElementById('board-left');
+    const boardRight = document.getElementById('board-right');
+
+    const hudLevelNum = document.getElementById('hud-level-num');
+    const hudLevelTitle = document.getElementById('hud-level-title');
+    const hudFound = document.getElementById('hud-found');
+    const hudTotal = document.getElementById('hud-total');
+    const hudScore = document.getElementById('hud-score');
+    const hudTimer = document.getElementById('hud-timer');
+    const timerBox = document.getElementById('timer-box');
+    const statusMessage = document.getElementById('status-message');
+    const foundTags = document.getElementById('found-tags');
+
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalEmoji = document.getElementById('modal-emoji');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalStats = document.getElementById('modal-stats');
+    const modalActions = document.getElementById('modal-actions');
+
+    // Format seconds into MM:SS
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // Update Timer HUD
+    function updateTimerDisplay() {
+      hudTimer.textContent = formatTime(state.timeLeft);
+      if (state.timeLeft <= 30) {
+        timerBox.classList.remove('bg-[#FEF3C7]', 'border-[#D97706]');
+        timerBox.classList.add('bg-[#FEE2E2]', 'border-[#DC2626]');
+        hudTimer.classList.remove('text-[#B45309]');
+        hudTimer.classList.add('text-[#DC2626]');
+      } else {
+        timerBox.classList.add('bg-[#FEF3C7]', 'border-[#D97706]');
+        timerBox.classList.remove('bg-[#FEE2E2]', 'border-[#DC2626]');
+        hudTimer.classList.add('text-[#B45309]');
+        hudTimer.classList.remove('text-[#DC2626]');
+      }
+    }
+
+    // Start Countdown Timer
+    function startTimer() {
+      clearInterval(state.timerInterval);
+      state.timeLeft = LEVEL_TIME_SECONDS;
+      updateTimerDisplay();
+
+      state.timerInterval = setInterval(() => {
+        if (!state.isPlaying) return;
+        state.timeLeft--;
+        updateTimerDisplay();
+
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          handleTimeUp();
+        }
+      }, 1000);
+    }
+
+    // Load a specific level
+    function loadLevel(idx) {
+      state.currentLevelIdx = idx;
+      state.foundIds.clear();
+      state.isPlaying = true;
+
+      const level = LEVELS[idx];
+
+      // Update HUD
+      hudLevelNum.textContent = level.id;
+      hudLevelTitle.textContent = level.title;
+      hudFound.textContent = '0';
+      hudTotal.textContent = level.differences.length;
+      if (hudScore) hudScore.textContent = state.score;
+      foundTags.innerHTML = '';
+      statusMessage.textContent = `【${level.title}】${level.subtitle} — 請找出 ${level.differences.length} 處不同！`;
+      statusMessage.className = "text-base sm:text-xl font-bold text-[#3F3B36] truncate";
+
+      // Render SVG Scenes
+      boardLeft.innerHTML = level.renderSVG(false);
+      boardRight.innerHTML = level.renderSVG(true);
+
+      modalOverlay.classList.add('hidden');
+      startTimer();
+      fitBoardsToViewport();
+    }
+
+    // Dynamically size both scene-wrappers so both 4:3 images fit 100% side-by-side without scrolling
+    function fitBoardsToViewport() {
+      const headerEl = gameScreen.querySelector('header');
+      const headerH = headerEl ? headerEl.offsetHeight : 110;
+      const availableH = Math.max(160, window.innerHeight - headerH - 54);
+      const availableColW = Math.max(180, (gameScreen.clientWidth - 40) / 2);
+
+      // Maintain 4:3 aspect ratio bounded by both available height and half-screen width
+      let targetW = Math.min(availableColW, availableH * (4 / 3));
+      let targetH = targetW * (3 / 4);
+
+      [boardLeft, boardRight].forEach(board => {
+        board.style.width = `${Math.floor(targetW)}px`;
+        board.style.height = `${Math.floor(targetH)}px`;
+        board.style.maxHeight = 'none';
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (!gameScreen.classList.contains('hidden')) {
+        fitBoardsToViewport();
+      }
+    });
+
+    // Draw Green Circle on BOTH boards when a difference is found
+    function markDifferenceFound(diff) {
+      [boardLeft, boardRight].forEach(board => {
+        // Remove any existing hint rings
+        board.querySelectorAll('.hint-ring').forEach(el => el.remove());
+
+        const ring = document.createElement('div');
+        ring.className = 'found-ring';
+        ring.style.left = `${diff.x}%`;
+        ring.style.top = `${diff.y}%`;
+        const diameterPct = diff.r * 2.1;
+        ring.style.width = `${diameterPct}%`;
+        ring.style.aspectRatio = '1 / 1';
+        board.appendChild(ring);
+      });
+
+      // Add Tag Badge (keep most recent tags visible in compact header)
+      const tag = document.createElement('span');
+      tag.className = 'bg-[#DCFCE7] text-[#166534] border border-[#16A34A] px-2 py-0.5 rounded-lg text-sm font-bold whitespace-nowrap';
+      tag.textContent = `✓ ${diff.name}`;
+      foundTags.prepend(tag);
+      while (foundTags.children.length > 4) {
+        foundTags.removeChild(foundTags.lastChild);
+      }
+    }
+
+    // Show gentle visual ripple when clicking on an identical area
+    function showMissRipple(board, pctX, pctY) {
+      const ripple = document.createElement('div');
+      ripple.className = 'miss-ring';
+      ripple.style.left = `${pctX}%`;
+      ripple.style.top = `${pctY}%`;
+      board.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 550);
+    }
+
+    // Handle click/tap on either Left or Right board
+    function handleBoardClick(event, board) {
+      if (!state.isPlaying) return;
+      sound.init();
+
+      const rect = board.getBoundingClientRect();
+      const clientX = event.clientX !== undefined ? event.clientX : (event.touches && event.touches[0].clientX);
+      const clientY = event.clientY !== undefined ? event.clientY : (event.touches && event.touches[0].clientY);
+
+      const pctX = ((clientX - rect.left) / rect.width) * 100;
+      const pctY = ((clientY - rect.top) / rect.height) * 100;
+
+      const level = LEVELS[state.currentLevelIdx];
+      let matchedDiff = null;
+      let minDist = Infinity;
+
+      // Generous elderly-friendly hit detection
+      for (const diff of level.differences) {
+        if (state.foundIds.has(diff.id)) continue;
+        const dx = pctX - diff.x;
+        // Adjust Y distance by 4:3 aspect ratio so hitboxes feel circular
+        const dy = (pctY - diff.y) * 0.75;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist <= diff.r * 1.25 && dist < minDist) {
+          minDist = dist;
+          matchedDiff = diff;
+        }
+      }
+
+      if (matchedDiff) {
+        state.foundIds.add(matchedDiff.id);
+        state.totalFoundAllLevels++;
+        state.score += 100;
+        if (hudScore) hudScore.textContent = state.score;
+        sound.playFound();
+        markDifferenceFound(matchedDiff);
+
+        const foundCount = state.foundIds.size;
+        const totalCount = level.differences.length;
+        hudFound.textContent = foundCount;
+
+        const remaining = totalCount - foundCount;
+        if (remaining > 0) {
+          statusMessage.textContent = `太棒了！找到了「${matchedDiff.name}」，還差 ${remaining} 處！`;
+          statusMessage.className = "text-base sm:text-xl font-black text-[#15803D] truncate";
+        } else {
+          // Level Completed!
+          clearInterval(state.timerInterval);
+          state.isPlaying = false;
+          setTimeout(() => handleLevelComplete(), 600);
+        }
+      } else {
+        sound.playMiss();
+        showMissRipple(board, pctX, pctY);
+        statusMessage.textContent = "這裏兩幅圖是一樣的喔，再仔細看看其他地方吧！";
+        statusMessage.className = "text-base sm:text-xl font-bold text-[#B45309] truncate";
+      }
+    }
+
+    // Hint Button: Gently pulse an unfound difference on both boards
+    function triggerHint() {
+      if (!state.isPlaying) return;
+      sound.init();
+
+      const level = LEVELS[state.currentLevelIdx];
+      const unfound = level.differences.filter(d => !state.foundIds.has(d.id));
+      if (unfound.length === 0) return;
+
+      const target = unfound[0];
+      state.hintsUsedTotal++;
+      sound.playHint();
+
+      [boardLeft, boardRight].forEach(board => {
+        board.querySelectorAll('.hint-ring').forEach(el => el.remove());
+        const hint = document.createElement('div');
+        hint.className = 'hint-ring';
+        hint.style.left = `${target.x}%`;
+        hint.style.top = `${target.y}%`;
+        const diameterPct = target.r * 2.3;
+        hint.style.width = `${diameterPct}%`;
+        hint.style.aspectRatio = '1 / 1';
+        board.appendChild(hint);
+      });
+
+      statusMessage.textContent = `💡 提示：請留意黃色虛線閃爍的位置（${target.name}）！`;
+      statusMessage.className = "text-base sm:text-xl font-black text-[#B45309] truncate";
+    }
+
+    // Level Complete Modal
+    function handleLevelComplete() {
+      sound.playLevelWin();
+      const level = LEVELS[state.currentLevelIdx];
+      const timeUsed = LEVEL_TIME_SECONDS - state.timeLeft;
+      const isLastLevel = state.currentLevelIdx === LEVELS.length - 1;
+
+      if (isLastLevel) {
+        // Grand Victory Modal after Level 4!
+        modalEmoji.textContent = '🏆';
+        modalTitle.textContent = '全數通關！眼力超群！';
+        modalDesc.textContent = '恭喜您完成了全部 4 關懷舊冰室找不同挑戰，真是老當益壯、明察秋毫！';
+        modalStats.innerHTML = `
+          <div>✅ 總共找出不同：<span class="text-[#15803D] font-black">35 / 35 處</span></div>
+          <div>⭐ 最終總積分：<span class="text-[#1D4ED8] font-black">${state.score} 分</span></div>
+          <div>💡 使用提示次數：<span class="text-[#B45309] font-black">${state.hintsUsedTotal} 次</span></div>
+        `;
+        modalActions.innerHTML = `
+          <button id="btn-play-again" class="hk-btn bg-[#1B5E43] hover:bg-[#144732] text-white text-2xl sm:text-3xl font-black px-10 py-4 rounded-2xl border-4 border-[#0F3928] shadow-lg">
+            🔄 再玩一次
+          </button>
+        `;
+        document.getElementById('btn-play-again').addEventListener('click', resetEntireGame);
+      } else {
+        // Proceed to Next Level Modal
+        const nextLevel = LEVELS[state.currentLevelIdx + 1];
+        modalEmoji.textContent = '🎉';
+        modalTitle.textContent = `第 ${level.id} 關完成！`;
+        modalDesc.textContent = `好眼力！您已成功找出「${level.title}」的全部 ${level.differences.length} 處不同！`;
+        modalStats.innerHTML = `
+          <div>⏱️ 本關用時：<span class="text-[#1B5E43] font-black">${formatTime(timeUsed)}</span></div>
+          <div>➡️ 下一關預告：<span class="text-[#B8332A] font-black">第 ${nextLevel.id} 關「${nextLevel.title}」（共 ${nextLevel.differences.length} 處）</span></div>
+        `;
+        modalActions.innerHTML = `
+          <button id="btn-next-level" class="hk-btn bg-[#1B5E43] hover:bg-[#144732] text-white text-2xl sm:text-3xl font-black px-10 py-4 rounded-2xl border-4 border-[#0F3928] shadow-lg">
+            ▶ 進入第 ${nextLevel.id} 關
+          </button>
+        `;
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+          loadLevel(state.currentLevelIdx + 1);
+        });
+      }
+
+      modalOverlay.classList.remove('hidden');
+    }
+
+    // Time Up Modal (Gentle retry)
+    function handleTimeUp() {
+      state.isPlaying = false;
+      const level = LEVELS[state.currentLevelIdx];
+      modalEmoji.textContent = '⏰';
+      modalTitle.textContent = '時間到啦！';
+      modalDesc.textContent = `差一點點就完成了！您已經找到了 ${state.foundIds.size} / ${level.differences.length} 處不同，隨時可以再試一次！`;
+      modalStats.innerHTML = `
+        <div>📌 關卡：第 ${level.id} 關「${level.title}」</div>
+        <div>💡 小貼士：善用上方「提示」按鈕可以更快過關喔！</div>
+      `;
+      modalActions.innerHTML = `
+        <button id="btn-retry-level" class="hk-btn bg-[#D97706] hover:bg-[#B45309] text-white text-2xl sm:text-3xl font-black px-8 py-4 rounded-2xl border-4 border-[#92400E] shadow-lg">
+          🔄 重新挑戰本關
+        </button>
+        <button id="btn-restart-all" class="hk-btn bg-[#64748B] hover:bg-[#475569] text-white text-2xl font-bold px-6 py-4 rounded-2xl border-4 border-[#334155]">
+          返回首頁
+        </button>
+      `;
+      document.getElementById('btn-retry-level').addEventListener('click', () => {
+        loadLevel(state.currentLevelIdx);
+      });
+      document.getElementById('btn-restart-all').addEventListener('click', returnToStartScreen);
+
+      modalOverlay.classList.remove('hidden');
+    }
+
+    function resetEntireGame() {
+      state.hintsUsedTotal = 0;
+      state.totalFoundAllLevels = 0;
+      state.score = 0;
+      loadLevel(0);
+    }
+
+    function returnToStartScreen() {
+      clearInterval(state.timerInterval);
+      state.isPlaying = false;
+      modalOverlay.classList.add('hidden');
+      gameScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    }
+
+    // -------------------- 4. EVENT LISTENERS --------------------
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      sound.init();
+      sound.playFound();
+      startScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      resetEntireGame();
+    });
+
+    boardLeft.addEventListener('click', (e) => handleBoardClick(e, boardLeft));
+    boardRight.addEventListener('click', (e) => handleBoardClick(e, boardRight));
+
+    document.getElementById('btn-hint').addEventListener('click', triggerHint);
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      const icon = document.getElementById('sound-icon');
+      const text = document.getElementById('sound-text');
+      if (sound.enabled) {
+        icon.textContent = '🔊';
+        text.textContent = '音效開';
+        sound.playFound();
+      } else {
+        icon.textContent = '🔇';
+        text.textContent = '靜音';
+      }
+    });
+
+    document.getElementById('btn-home').addEventListener('click', returnToStartScreen);
+  </script>
+</body>
+</html>

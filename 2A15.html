@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>懷舊香港地名大挑戰 - 猜猜香港好去處</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 專為長者設計的高對比、大字體與懷舊柔和配色 */
+    :root {
+      --bg-cream: #FAF6F0;
+      --card-white: #FFFFFF;
+      --text-ink: #1E293B;
+      --accent-gold: #B45309;
+      --accent-gold-dark: #92400E;
+      --correct-green: #15803D;
+      --wrong-red: #B91C1C;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-ink);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* 懷舊相框質感 */
+    .vintage-frame {
+      background: #FFFDF9;
+      border: 6px solid #D6C7B2;
+      box-shadow: 0 10px 25px rgba(30, 41, 59, 0.14), inset 0 0 24px rgba(180, 83, 9, 0.08);
+    }
+
+    /* 大按鈕立體觸感 */
+    .btn-elder {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+      box-shadow: 0 5px 0 rgba(30, 41, 59, 0.2);
+    }
+    .btn-elder:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(30, 41, 59, 0.2);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #D97706 0%, #B45309 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 0 #78350F;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #E08515 0%, #C25E0C 100%);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #78350F;
+    }
+
+    /* 選項按鈕樣式 */
+    .option-btn {
+      background-color: #FFFFFF;
+      border: 3px solid #CBD5E1;
+      color: #1E293B;
+      box-shadow: 0 4px 0 #CBD5E1;
+      transition: all 0.18s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #B45309;
+      background-color: #FFFBEB;
+      transform: translateY(-2px);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #CBD5E1;
+    }
+    .option-correct {
+      background-color: #DCFCE7 !important;
+      border-color: #15803D !important;
+      color: #14532D !important;
+      box-shadow: 0 4px 0 #15803D !important;
+    }
+    .option-wrong {
+      background-color: #FEE2E2 !important;
+      border-color: #B91C1C !important;
+      color: #7F1D1D !important;
+      box-shadow: 0 4px 0 #B91C1C !important;
+    }
+    .option-dimmed {
+      opacity: 0.55;
+    }
+
+    /* 進度條平滑過渡 */
+    #timer-bar {
+      transition: width 0.25s linear, background-color 0.3s ease;
+    }
+
+    /* 淡入動畫 */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 頂部導覽與輔助工具列 -->
+  <header class="w-full bg-[#3E2723] text-[#FAF6F0] py-3 px-4 shadow-md">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl" aria-hidden="true">🏮</span>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-200">懷舊香港地名大挑戰</h1>
+          <p class="text-sm sm:text-base text-amber-100/90 hidden sm:block">細味香江歲月・齊齊認出香港好去處</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 音效開關 -->
+        <button id="btn-sound" type="button" onclick="toggleSound()"
+          class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-amber-800/80 hover:bg-amber-700 border-2 border-amber-300/60 text-base sm:text-lg font-bold flex items-center gap-2 cursor-pointer"
+          aria-label="切換音效">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">音效：開</span>
+        </button>
+
+        <!-- 返回主頁按鈕（遊戲中顯示） -->
+        <button id="btn-home" type="button" onclick="confirmReturnHome()"
+          class="hidden px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-stone-700 hover:bg-stone-600 border-2 border-stone-400/60 text-base sm:text-lg font-bold cursor-pointer">
+          🏠 主頁
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-grow w-full max-w-4xl mx-auto px-4 py-6 flex flex-col justify-center">
+
+    <!-- ==================== 1. 開始畫面 (START SCREEN) ==================== -->
+    <section id="screen-start" class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-amber-800/25 animate-fade-up">
+      <div class="text-center mb-6">
+        <div class="inline-block px-5 py-1.5 rounded-full bg-amber-100 text-amber-900 font-bold text-lg sm:text-xl mb-3 border border-amber-300">
+          🇭🇰 專為老友記設計的懷舊益智遊戲
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-stone-900 leading-tight mb-3">
+          猜猜香港好去處
+        </h2>
+        <p class="text-xl sm:text-2xl text-stone-700 font-medium">
+          睇相片、認地標，重溫昔日與今日的香港情懷！
+        </p>
+      </div>
+
+      <!-- 遊戲玩法說明卡片 -->
+      <div class="bg-[#FAF6F0] rounded-2xl p-5 sm:p-7 border-2 border-amber-900/20 mb-8">
+        <h3 class="text-2xl sm:text-3xl font-bold text-amber-900 mb-4 flex items-center gap-2">
+          <span>📋</span> 遊戲玩法好簡單：
+        </h3>
+        <ul class="space-y-4 text-xl sm:text-2xl text-stone-800 font-medium leading-relaxed">
+          <li class="flex items-start gap-3">
+            <span class="bg-amber-700 text-white font-bold rounded-full w-9 h-9 flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span><strong>細看香港相片：</strong>每題會展示一張香港經典或懷舊舊照，仲可以按「放大圖片」睇清楚啲。</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="bg-amber-700 text-white font-bold rounded-full w-9 h-9 flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span><strong>四選一揀答案：</strong>喺四個地名選項入面，撳出相片所屬嘅正確地方。</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="bg-amber-700 text-white font-bold rounded-full w-9 h-9 flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span><strong>每題 30 秒・共 5 關：</strong>每關有 <strong>3 題</strong>，答完 3 題就過關！如果唔夠時間睇，隨時可以按「暫停計時」。</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="text-center">
+        <button type="button" onclick="startGame()"
+          class="btn-primary w-full sm:w-auto sm:min-w-[320px] py-5 px-10 rounded-2xl text-2xl sm:text-3xl font-black tracking-wider cursor-pointer">
+          ▶ 開始遊戲
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 遊戲主畫面 (GAMEPLAY SCREEN) ==================== -->
+    <section id="screen-game" class="hidden space-y-5 animate-fade-up">
+
+      <!-- 狀態資訊欄：關卡、題數、分數 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-2 border-stone-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 sm:gap-5">
+          <div class="bg-amber-100 border-2 border-amber-400 px-4 py-2 rounded-xl">
+            <span class="text-lg sm:text-xl font-black text-amber-950" id="hud-level">第 1 / 5 關</span>
+          </div>
+          <div class="bg-stone-100 border-2 border-stone-300 px-4 py-2 rounded-xl">
+            <span class="text-lg sm:text-xl font-bold text-stone-800" id="hud-question">第 1 / 3 題</span>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 border-2 border-emerald-500 px-4 py-2 rounded-xl">
+          <span class="text-lg sm:text-xl font-black text-emerald-900">得分：<span id="hud-score">0</span> 分</span>
+        </div>
+      </div>
+
+      <!-- 30秒倒數計時器與暫停按鈕 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border-2 border-stone-200">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-2.5">
+          <div class="flex items-center gap-2 text-xl sm:text-2xl font-black text-stone-800">
+            <span>⏱️</span>
+            <span>剩餘時間：<span id="timer-text" class="text-amber-700 text-2xl sm:text-3xl">30</span> 秒</span>
+          </div>
+
+          <button id="btn-pause" type="button" onclick="togglePause()"
+            class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-500 text-amber-950 font-bold text-lg sm:text-xl cursor-pointer">
+            ⏸️ 暫停計時
+          </button>
+        </div>
+
+        <!-- 視覺化倒數條 -->
+        <div class="w-full h-5 bg-stone-200 rounded-full overflow-hidden border border-stone-300">
+          <div id="timer-bar" class="h-full bg-emerald-600 rounded-full" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- 相片展示區 -->
+      <div class="vintage-frame rounded-3xl p-3 sm:p-5 relative">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span id="photo-era-badge" class="inline-block px-3.5 py-1 rounded-lg bg-amber-800 text-amber-50 text-base sm:text-lg font-bold">
+            📷 經典地標
+          </span>
+          <button type="button" onclick="openZoomModal()"
+            class="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-base sm:text-lg font-bold flex items-center gap-1.5 cursor-pointer shadow">
+            🔍 放大相片睇清楚
+          </button>
+        </div>
+
+        <div class="relative w-full h-64 sm:h-80 md:h-96 bg-stone-200 rounded-2xl overflow-hidden flex items-center justify-center">
+          <!-- 相片載入中提示 -->
+          <div id="photo-loading" class="hidden absolute inset-0 bg-amber-50/90 flex flex-col items-center justify-center text-amber-900 z-10 pointer-events-none">
+            <span class="text-3xl mb-1 animate-bounce">📷</span>
+            <span class="text-xl font-bold">正在載入珍貴香港相片...</span>
+          </div>
+
+          <img id="question-image" src="" alt="香港地方相片"
+            class="w-full h-full object-cover transition-opacity duration-300" />
+
+          <!-- 相片右下角真實影像提示徽章 -->
+          <span id="photo-source-badge" class="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-stone-900/75 text-amber-100 text-sm sm:text-base font-bold backdrop-blur-xs pointer-events-none">
+            🖼️ 真實影像
+          </span>
+
+          <!-- 暫停遮罩 -->
+          <div id="pause-overlay" class="hidden absolute inset-0 bg-stone-900/85 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 text-center">
+            <p class="text-3xl sm:text-4xl font-black mb-3">⏸️ 計時已暫停</p>
+            <p class="text-xl sm:text-2xl text-amber-200 mb-6">慢慢抖一抖，準備好就繼續啦！</p>
+            <button type="button" onclick="togglePause()"
+              class="btn-primary px-8 py-4 rounded-2xl text-2xl font-black cursor-pointer">
+              ▶ 繼續遊戲
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 問題與四個大選項 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-lg border-2 border-stone-200">
+        <h2 id="question-prompt" class="text-2xl sm:text-3xl font-black text-stone-900 mb-5 text-center">
+          請問相片中是香港哪個地方？
+        </h2>
+
+        <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 由 JS 動態生成 4 個大按鈕 -->
+        </div>
+
+        <!-- 答題結果與懷舊小故事回饋區 -->
+        <div id="feedback-box" class="hidden mt-6 p-5 sm:p-6 rounded-2xl border-4 animate-fade-up">
+          <div class="flex items-center gap-3 mb-2">
+            <span id="feedback-icon" class="text-3xl sm:text-4xl">✅</span>
+            <h3 id="feedback-title" class="text-2xl sm:text-3xl font-black">答啱喇！好犀利！</h3>
+          </div>
+          <p id="feedback-story" class="text-xl sm:text-2xl text-stone-800 leading-relaxed font-medium mb-5">
+            <!-- 懷舊故事介紹 -->
+          </p>
+          <div class="text-center sm:text-right">
+            <button id="btn-next" type="button" onclick="nextStep()"
+              class="btn-primary w-full sm:w-auto px-8 py-4 rounded-2xl text-2xl font-black cursor-pointer">
+              下一題 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 過關畫面 (LEVEL COMPLETE SCREEN) ==================== -->
+    <section id="screen-level-up" class="hidden bg-white rounded-3xl p-7 sm:p-12 shadow-xl border-4 border-amber-500 text-center animate-fade-up">
+      <div class="text-6xl sm:text-7xl mb-4">🎉</div>
+      <h2 id="levelup-title" class="text-3xl sm:text-5xl font-black text-amber-900 mb-3">
+        恭喜完成第 1 關！
+      </h2>
+      <p id="levelup-subtitle" class="text-xl sm:text-2xl text-stone-700 font-bold mb-6">
+        你已經認出好多香港好去處喇！繼續挑戰下一關吧！
+      </p>
+
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 max-w-md mx-auto mb-8">
+        <p class="text-xl sm:text-2xl font-bold text-stone-800">
+          目前總分：<span id="levelup-score" class="text-3xl font-black text-emerald-700">0</span> 分
+        </p>
+        <p id="levelup-next-theme" class="text-lg sm:text-xl text-amber-900 font-bold mt-2">
+          下一關主題：懷舊舊區風情
+        </p>
+      </div>
+
+      <button type="button" onclick="proceedToNextLevel()"
+        class="btn-primary w-full sm:w-auto sm:min-w-[300px] py-5 px-10 rounded-2xl text-2xl sm:text-3xl font-black cursor-pointer">
+        進入下一關 ➔
+      </button>
+    </section>
+
+    <!-- ==================== 4. 全部通關結束畫面 (VICTORY / END SCREEN) ==================== -->
+    <section id="screen-end" class="hidden bg-white rounded-3xl p-7 sm:p-12 shadow-xl border-4 border-emerald-600 text-center animate-fade-up">
+      <div class="text-6xl sm:text-7xl mb-4">🏆</div>
+      <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-xl sm:text-2xl mb-3 border border-emerald-400">
+        全部 5 關挑戰完成！
+      </div>
+      <h2 id="end-rank-title" class="text-3xl sm:text-5xl font-black text-stone-900 mb-3">
+        榮獲稱號：香港通老街坊
+      </h2>
+      <p id="end-message" class="text-xl sm:text-2xl text-stone-700 font-medium mb-8">
+        你對香港嘅歷史同地標瞭如指掌，真係令人佩服！
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto mb-8">
+        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5">
+          <p class="text-lg sm:text-xl text-stone-600 font-bold">最終總得分</p>
+          <p class="text-4xl sm:text-5xl font-black text-amber-800 mt-1"><span id="end-score">0</span> 分</p>
+        </div>
+        <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5">
+          <p class="text-lg sm:text-xl text-stone-600 font-bold">答對題數</p>
+          <p class="text-4xl sm:text-5xl font-black text-emerald-800 mt-1"><span id="end-correct">0</span> / 15 題</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="startGame()"
+        class="btn-primary w-full sm:w-auto sm:min-w-[320px] py-5 px-10 rounded-2xl text-2xl sm:text-3xl font-black cursor-pointer">
+        🔄 再玩一次
+      </button>
+    </section>
+
+  </main>
+
+  <!-- 圖片放大檢視視窗 (Zoom Modal) -->
+  <div id="zoom-modal" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4" onclick="closeZoomModal()">
+    <div class="max-w-5xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <div class="w-full flex justify-between items-center mb-3 text-white">
+        <span id="zoom-caption" class="text-xl sm:text-2xl font-bold text-amber-200">🔍 放大相片檢視</span>
+        <button type="button" onclick="closeZoomModal()"
+          class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xl font-black cursor-pointer">
+          ✕ 關閉放大
+        </button>
+      </div>
+      <img id="zoom-image" src="" alt="放大香港相片" class="max-h-[78vh] w-auto max-w-full rounded-2xl border-4 border-amber-200 shadow-2xl object-contain bg-stone-900" />
+    </div>
+  </div>
+
+  <!-- 確認返回主頁自訂對話框（取代 confirm()） -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border-4 border-amber-700 shadow-2xl text-center">
+      <h3 class="text-2xl sm:text-3xl font-black text-stone-900 mb-3">確定要返回主頁嗎？</h3>
+      <p class="text-xl text-stone-700 mb-6">返回主頁後，今次遊戲嘅分數同進度將會重新計算。</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button type="button" onclick="closeConfirmModal()"
+          class="flex-1 py-3.5 px-5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-xl font-bold cursor-pointer">
+          繼續玩落去
+        </button>
+        <button type="button" onclick="returnToStartScreen()"
+          class="flex-1 py-3.5 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xl font-bold cursor-pointer">
+          返回主頁
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="w-full text-center py-4 px-4 text-stone-600 text-base sm:text-lg font-medium">
+    懷舊香港地名大挑戰 ・ 祝各位老友記身心康泰、笑口常開 🌼
+  </footer>
+
+  <script>
+    /**
+     * 遊戲題庫資料：共 5 關，每關 3 題（合共 15 題）
+     * 整合 15 張真實與珍貴歷史香港相片，並保留離線 SVG 懷舊明信片備援
+     */
+    const GAME_LEVELS = [
+      {
+        level: 1,
+        theme: "經典維港與地標",
+        questions: [
+          {
+            era: "📷 經典維港渡輪",
+            isHistoric: false,
+            image: "https://cdn.i-scmp.com/sites/default/files/images/methode/2018/06/16/7f72dbac-6e2d-11e8-b1d3-9161aa45bf67_1280x720_123318.JPG",
+            fallbackTitle: "維港渡輪經典照",
+            prompt: "請問相片中穿梭維多利亞港的經典交通工具是什麼？",
+            options: ["天星小輪", "油蔴地小輪汽車渡輪", "鴨靈號帆船", "水上巴士"],
+            answerIndex: 0,
+            story: "天星小輪自 1898 年起服務香港市民，白綠相間的船身與木製長椅，承載住幾代香港人過海返工、拍拖同睇夜景的集體回憶！"
+          },
+          {
+            era: "📷 百年紅磚地標",
+            isHistoric: false,
+            image: "https://www.discoverhongkong.com/content/dam/dhk/data/poi/media/c/clock-tower/clock-tower-01.jpg",
+            fallbackTitle: "紅磚花崗岩鐘樓",
+            prompt: "這座位於尖沙咀海旁的紅磚花崗岩建築叫什麼名字？",
+            options: ["尖沙咀鐘樓", "舊最高法院大樓", "前水警總部", "香港海事博物館"],
+            answerIndex: 0,
+            story: "尖沙咀鐘樓建於 1915 年，原是九廣鐵路舊尖沙咀火車總站的一部分。雖然車站已搬遷，但鐘樓依然屹立維港海旁報時。"
+          },
+          {
+            era: "🎞️ 珍貴懷舊照片",
+            isHistoric: true,
+            image: "https://www.thepeak.com.hk/sites/peak/files/inline-images/pic_552a.gif",
+            fallbackTitle: "昔日登山纜車舊照",
+            prompt: "這張歷史舊照中沿著陡峭山坡攀登太平山頂的交通工具是什麼？",
+            options: ["山頂纜車", "昂坪360纜車", "海洋公園登山纜車", "香港電車"],
+            answerIndex: 0,
+            story: "山頂纜車於 1888 年啟用，是亞洲最早的纜索鐵路。以前搭纜車上山時，望住窗外高樓好似斜晒咁，係細個郊遊最難忘的體驗！"
+          }
+        ]
+      },
+      {
+        level: 2,
+        theme: "舊日情懷與歷史記憶",
+        questions: [
+          {
+            era: "🎞️ 1960年代舊照",
+            isHistoric: true,
+            image: "https://www.airporthistory.org/uploads/1/2/1/4/121407428/editor/airporthistory-org-hkg-1960s-terminal-ext-small-bar_1.jpg?1574731572",
+            fallbackTitle: "1960年代啟德機場客運大樓",
+            prompt: "這張 1960 年代舊照展示的客運大樓，屬於香港哪個著名舊機場？",
+            options: ["啟德機場", "赤鱲角機場", "石崗機場", "啟德郵輪碼頭"],
+            answerIndex: 0,
+            story: "啟德機場由 1925 年運作至 1998 年。以前企喺九龍城天台或者行過太子道，成日都會見到巨型客機喺頭頂低飛掠過，引擎聲震耳欲聾！"
+          },
+          {
+            era: "🎞️ 1989年珍貴航拍",
+            isHistoric: true,
+            image: "https://upload.wikimedia.org/wikipedia/commons/a/a7/Kowloon_Walled_City_-_1989_Aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+            fallbackTitle: "1989年九龍寨城航拍舊照",
+            prompt: "這張 1989 年航拍舊照顯示的密集建築群，是香港哪個傳奇地方？",
+            options: ["九龍城寨", "衙前圍村", "調景嶺平房區", "華富邨"],
+            answerIndex: 0,
+            story: "九龍城寨當年樓宇緊密相連、巷弄縱橫，入面有牙醫診所、魚蛋工場同家庭式工廠，後來改建成今日風景優美的九龍寨城公園。"
+          },
+          {
+            era: "📷 百年歷史建築",
+            isHistoric: false,
+            image: "https://www.discoverhongkong.com/content/dam/dhk/data/poi/media/y/yau-ma-tei-fruit-market/yau-ma-tei-fruit-market-1200x630.jpg",
+            fallbackTitle: "磚石牌樓果欄老建築",
+            prompt: "這個擁有百年歷史、專營生果批發的磚石老建築群是哪裡？",
+            options: ["油麻地果欄", "西環副食品批發市場", "長沙灣蔬菜批發市場", "上環大笪地"],
+            answerIndex: 0,
+            story: "油麻地果欄建於 1913 年，保留了戰前磚石建築特色與老字號招牌。每晚凌晨時分燈火通明、木箱疊起，充滿濃厚的地道人情味。"
+          }
+        ]
+      },
+      {
+        level: 3,
+        theme: "老街市集與廟宇香火",
+        questions: [
+          {
+            era: "🎞️ 珍貴歷史舊照",
+            isHistoric: true,
+            image: "https://hpcbristol.net/image-library/large/na16-018.jpg",
+            fallbackTitle: "昔日中環街市歷史舊照",
+            prompt: "這張歷史舊照中位於皇后大道中與德輔道中之間的著名街市是哪裡？",
+            options: ["中環街市", "上環西港城", "灣仔舊街市", "北角春秧街街市"],
+            answerIndex: 0,
+            story: "中環街市建於 1939 年，以簡潔實用的包浩斯風格設計。以前街坊最鍾意嚟買新鮮餸菜，活化後依然保留咗水磨石大樓梯等經典設計。"
+          },
+          {
+            era: "📷 百年古廟塔香",
+            isHistoric: false,
+            image: "https://ovolohotels.com/ovolo/central/wp-content/uploads/sites/3/2020/04/manmotemple.jpg",
+            fallbackTitle: "掛滿大型塔香的古廟",
+            prompt: "這座位於上環荷李活道、廟內掛滿大型塔香的古廟叫什麼？",
+            options: ["上環文武廟", "黃大仙祠", "沙田車公廟", "大坑蓮花宮"],
+            answerIndex: 0,
+            story: "上環文武廟建於 1847 年，供奉文昌帝與關聖帝君。以前家長會帶仔女嚟拜文昌祈求讀書聰明，廟內塔香煙霧繚繞，係香港法定古蹟。"
+          },
+          {
+            era: "🎞️ 1960年代銅鑼灣",
+            isHistoric: true,
+            image: "https://zolimacitymag.com/wp-content/uploads/2024/07/HongKong-Tramways_1960_victoria-park_Cosmos_zolima_citymag.webp",
+            fallbackTitle: "1960年代雙層電車舊照",
+            prompt: "這張 1960 年代維多利亞公園旁的舊照中，會發出「叮叮」聲的交通工具是？",
+            options: ["香港電車（叮叮）", "九龍巴士", "中華巴士", "輕便鐵路"],
+            answerIndex: 0,
+            story: "香港電車自 1904 年通車，係全球現存唯一全數採用雙層電車的車隊。坐喺上層車頭吹住微風慢慢遊港島，係最寫意的享受！"
+          }
+        ]
+      },
+      {
+        level: 4,
+        theme: "屋邨歲月與避風塘",
+        questions: [
+          {
+            era: "📷 經典公屋地標",
+            isHistoric: false,
+            image: "https://upload.wikimedia.org/wikipedia/commons/4/43/Choi_Hung_Estate_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+            fallbackTitle: "七彩外牆公共屋邨",
+            prompt: "這座以外牆漆上七彩顏色而聞名的早期公共屋邨是哪一條邨？",
+            options: ["彩虹邨", "華富邨", "蘇屋邨", "模範邨"],
+            answerIndex: 0,
+            story: "彩虹邨於 1962 年起分期落成，當年更榮獲香港建築師學會銀牌獎。七彩繽紛的外牆寓意雨過天青，係幾代香港人安居樂業的溫馨家園。"
+          },
+          {
+            era: "📷 漁港避風塘風光",
+            isHistoric: false,
+            image: "https://cdn2.i-scmp.com/sites/default/files/styles/940w/public/images/methode/2017/06/28/0c309244-5b30-11e7-98d7-232f56a99798_image_hires_202359.JPG?itok=cdoG8iWs",
+            fallbackTitle: "停泊漁船的避風塘",
+            prompt: "相片中停泊大量漁船與舢舨的港島南區著名避風塘是哪裡？",
+            options: ["香港仔避風塘", "銅鑼灣避風塘", "觀塘避風塘", "長洲避風塘"],
+            answerIndex: 0,
+            story: "香港仔避風塘昔日聚集大批水上人家，街渡穿梭往來，仲有著名的珍寶海鮮舫，以前一家大細去食海鮮、坐街渡遊船河非常熱鬧。"
+          },
+          {
+            era: "📷 經典倒金字塔",
+            isHistoric: false,
+            image: "https://www.lcsd.gov.hk/en/hkc/common/images/HKC%20Photos/LowRES_Top%20Banner%20(1b)/IMG_0814(1b).jpg",
+            fallbackTitle: "倒金字塔形體育館",
+            prompt: "這座外形像「倒轉金字塔」、位於紅磡的著名表演場館叫什麼？",
+            options: ["紅磡香港體育館（紅館）", "伊利沙伯體育館", "香港大球場", "亞洲國際博覽館"],
+            answerIndex: 0,
+            story: "紅磡香港體育館（俗稱紅館）於 1983 年開幕，許冠傑、徐小鳳、梅豔芳、譚詠麟等巨星都喺度開過無數場經典演唱會，陪伴大家度過無數美好夜晚！"
+          }
+        ]
+      },
+      {
+        level: 5,
+        theme: "經典名勝與基建奇蹟",
+        questions: [
+          {
+            era: "📷 歷史古蹟大宅",
+            isHistoric: false,
+            image: "https://www.heritage.gov.hk/filemanager/heritage/en/content_142/hpm-photo-02.jpg",
+            fallbackTitle: "紅牆綠瓦中式大宅",
+            prompt: "這座位於大坑道、充滿中式宮殿色彩的歷史大宅叫什麼名字？",
+            options: ["虎豹別墅（萬金油花園）", "景賢里", "荔園遊樂場", "宋城"],
+            answerIndex: 0,
+            story: "虎豹別墅由胡文虎先生於 1935 年興建，昔日的萬金油花園有十殿閻羅浮雕同白塔，以前假日一家大小去虎豹別墅影相遊玩係熱門節目！"
+          },
+          {
+            era: "📷 昂坪莊嚴大佛",
+            isHistoric: false,
+            image: "https://www.discoverhongkong.com/content/dam/dhk/data/poi/media/t/the-big-buddha/the-big-buddha-01.jpg",
+            fallbackTitle: "昂坪戶外青銅大佛",
+            prompt: "這座坐落於大嶼山昂坪木魚峰上的青銅坐佛叫什麼名字？",
+            options: ["大嶼山天壇大佛", "慈山寺觀音像", "沙田萬佛寺", "屯門青山禪院"],
+            answerIndex: 0,
+            story: "天壇大佛於 1993 年開光，連基座高 34 米，需登上 268 級石階參拜。以前未有昂坪纜車時，大家都要喺梅窩或東涌搭大嶼山巴士蜿蜒上山。"
+          },
+          {
+            era: "📷 世界級懸索大橋",
+            isHistoric: false,
+            image: "https://upload.wikimedia.org/wikipedia/commons/4/46/Tsing_Ma_Bridge_2.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+            fallbackTitle: "連接青衣與馬灣的吊橋",
+            prompt: "這座連接青衣與馬灣、通往大嶼山及機場的雙層懸索大橋是哪一座？",
+            options: ["青馬大橋", "汲水門大橋", "汀九橋", "昂船洲大橋"],
+            answerIndex: 0,
+            story: "青馬大橋於 1997 年通車，主跨長 1,377 米，上層行車、下層行駛機場快線與東涌線列車，係香港現代基建的驕傲地標！"
+          }
+        ]
+      }
+    ];
+
+    // 遊戲狀態變數
+    let currentLevelIdx = 0;      // 0 ~ 4 (對應第 1 ~ 5 關)
+    let currentQuestionIdx = 0;   // 0 ~ 2 (對應每關第 1 ~ 3 題)
+    let score = 0;
+    let totalCorrect = 0;
+    let timeLeft = 30;
+    let timerInterval = null;
+    let isPaused = false;
+    let isAnswered = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // 初始化 Web Audio API 溫和音效（無需外部音檔）
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          // 悅耳上升雙音
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.12); // E5
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'wrong') {
+          // 柔和低音提示
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.setValueAtTime(277.18, now + 0.15);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'levelup') {
+          // 歡快三和弦過關音效
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          osc.frequency.setValueAtTime(783.99, now + 0.24);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now);
+          osc.stop(now + 0.56);
+        } else if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {
+        // 忽略音訊限制錯誤
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = soundEnabled ? '音效：開' : '音效：關';
+      if (soundEnabled) playTone('click');
+    }
+
+    // 畫面切換輔助函式
+    function showScreen(screenId) {
+      const screens = ['screen-start', 'screen-game', 'screen-level-up', 'screen-end'];
+      screens.forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+
+      const btnHome = document.getElementById('btn-home');
+      if (screenId === 'screen-start') {
+        btnHome.classList.add('hidden');
+      } else {
+        btnHome.classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 生成離線懷舊明信片 SVG 備援圖片（確保萬一外部圖片載入失敗也不會破圖）
+    function createFallbackPostcard(title, era) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+          <defs>
+            <linearGradient id="sepia" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F5E6D3" />
+              <stop offset="50%" stop-color="#E6CCB2" />
+              <stop offset="100%" stop-color="#DDB892" />
+            </linearGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#sepia)" />
+          <rect x="24" y="24" width="752" height="452" rx="18" fill="none" stroke="#7F5539" stroke-width="4" stroke-dasharray="10 6" />
+          <text x="400" y="135" text-anchor="middle" font-family="sans-serif" font-size="26" font-weight="bold" fill="#7F5539">${era}</text>
+          <text x="400" y="245" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="900" fill="#3E2723">${title}</text>
+          <text x="400" y="315" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#5C4033">懷舊香江珍貴影像明信片</text>
+          <text x="400" y="385" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#7F5539">（請根據題目提示與時代背景選出正確地名）</text>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // 開始新遊戲（重設關卡、分數與進度）
+    function startGame() {
+      playTone('click');
+      currentLevelIdx = 0;
+      currentQuestionIdx = 0;
+      score = 0;
+      totalCorrect = 0;
+      isPaused = false;
+      isAnswered = false;
+      showScreen('screen-game');
+      loadQuestion();
+    }
+
+    // 預先載入下一題相片，令長者切換題目時無需等待
+    function preloadNextImage() {
+      let nextL = currentLevelIdx;
+      let nextQ = currentQuestionIdx + 1;
+      if (nextQ >= GAME_LEVELS[nextL].questions.length) {
+        nextL++;
+        nextQ = 0;
+      }
+      if (nextL < GAME_LEVELS.length) {
+        const preImg = new Image();
+        preImg.src = GAME_LEVELS[nextL].questions[nextQ].image;
+      }
+    }
+
+    // 載入當前題目
+    function loadQuestion() {
+      clearInterval(timerInterval);
+      isAnswered = false;
+      isPaused = false;
+      timeLeft = 30;
+
+      const levelObj = GAME_LEVELS[currentLevelIdx];
+      const qObj = levelObj.questions[currentQuestionIdx];
+
+      // 更新頂部進度列
+      document.getElementById('hud-level').textContent = `第 ${levelObj.level} / 5 關`;
+      document.getElementById('hud-question').textContent = `第 ${currentQuestionIdx + 1} / 3 題`;
+      document.getElementById('hud-score').textContent = score;
+
+      // 重設暫停狀態
+      document.getElementById('pause-overlay').classList.add('hidden');
+      const btnPause = document.getElementById('btn-pause');
+      btnPause.textContent = '⏸️ 暫停計時';
+      btnPause.disabled = false;
+      btnPause.classList.remove('opacity-50');
+
+      // 更新相片與時代標籤
+      document.getElementById('photo-era-badge').textContent = qObj.era;
+      const sourceBadge = document.getElementById('photo-source-badge');
+      sourceBadge.textContent = qObj.isHistoric ? '🎞️ 珍貴歷史照片' : '📷 實景地標相片';
+
+      const imgEl = document.getElementById('question-image');
+      const loadingEl = document.getElementById('photo-loading');
+      imgEl.style.opacity = '0.25';
+      loadingEl.classList.remove('hidden');
+
+      imgEl.onload = function() {
+        loadingEl.classList.add('hidden');
+        this.style.opacity = '1';
+      };
+      imgEl.onerror = function() {
+        this.onerror = null;
+        loadingEl.classList.add('hidden');
+        this.src = createFallbackPostcard(qObj.fallbackTitle, qObj.era);
+        sourceBadge.textContent = '🎨 懷舊明信片插畫';
+        this.style.opacity = '1';
+      };
+      imgEl.src = qObj.image;
+
+      // 預載下一題圖片
+      preloadNextImage();
+
+      // 更新問題文字
+      document.getElementById('question-prompt').textContent = qObj.prompt;
+
+      // 隱藏回饋區
+      document.getElementById('feedback-box').classList.add('hidden');
+
+      // 建立 4 個大選項按鈕
+      const optionsGrid = document.getElementById('options-grid');
+      optionsGrid.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+
+      qObj.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn w-full p-4 sm:p-5 rounded-2xl text-left flex items-center gap-4 cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-800 text-white font-black text-2xl flex items-center justify-center shrink-0">
+            ${labels[idx]}
+          </span>
+          <span class="text-2xl sm:text-3xl font-bold leading-snug">${optText}</span>
+        `;
+        btn.onclick = () => selectAnswer(idx);
+        optionsGrid.appendChild(btn);
+      });
+
+      updateTimerUI();
+      startTimer();
+    }
+
+    // 啟動 30 秒倒數計時器
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (isPaused || isAnswered) return;
+        timeLeft--;
+        updateTimerUI();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          handleTimeOut();
+        }
+      }, 1000);
+    }
+
+    // 更新計時器畫面
+    function updateTimerUI() {
+      const timerText = document.getElementById('timer-text');
+      const timerBar = document.getElementById('timer-bar');
+      timerText.textContent = timeLeft;
+
+      const pct = Math.max(0, (timeLeft / 30) * 100);
+      timerBar.style.width = pct + '%';
+
+      if (timeLeft > 15) {
+        timerBar.className = 'h-full bg-emerald-600 rounded-full';
+        timerText.className = 'text-emerald-700 text-2xl sm:text-3xl font-black';
+      } else if (timeLeft > 7) {
+        timerBar.className = 'h-full bg-amber-500 rounded-full';
+        timerText.className = 'text-amber-700 text-2xl sm:text-3xl font-black';
+      } else {
+        timerBar.className = 'h-full bg-red-600 rounded-full';
+        timerText.className = 'text-red-700 text-2xl sm:text-3xl font-black';
+      }
+    }
+
+    // 暫停 / 繼續計時
+    function togglePause() {
+      if (isAnswered) return;
+      playTone('click');
+      isPaused = !isPaused;
+      const overlay = document.getElementById('pause-overlay');
+      const btnPause = document.getElementById('btn-pause');
+
+      if (isPaused) {
+        overlay.classList.remove('hidden');
+        btnPause.textContent = '▶ 繼續計時';
+      } else {
+        overlay.classList.add('hidden');
+        btnPause.textContent = '⏸️ 暫停計時';
+      }
+    }
+
+    // 玩家選擇答案
+    function selectAnswer(selectedIdx) {
+      if (isAnswered || isPaused) return;
+      isAnswered = true;
+      clearInterval(timerInterval);
+
+      const qObj = GAME_LEVELS[currentLevelIdx].questions[currentQuestionIdx];
+      const isCorrect = selectedIdx === qObj.answerIndex;
+      const optionButtons = document.querySelectorAll('#options-grid button');
+
+      // 停用所有按鈕並標示正誤顏色
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('cursor-pointer');
+        if (idx === qObj.answerIndex) {
+          btn.classList.add('option-correct');
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.add('option-wrong');
+        } else {
+          btn.classList.add('option-dimmed');
+        }
+      });
+
+      // 停用暫停按鈕
+      const btnPause = document.getElementById('btn-pause');
+      btnPause.disabled = true;
+      btnPause.classList.add('opacity-50');
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackStory = document.getElementById('feedback-story');
+
+      if (isCorrect) {
+        playTone('correct');
+        // 基礎分 100 分 + 剩餘時間獎勵（每剩 3 秒加 5 分，鼓勵而不給壓力）
+        const timeBonus = Math.floor(timeLeft / 3) * 5;
+        const earned = 100 + timeBonus;
+        score += earned;
+        totalCorrect++;
+        document.getElementById('hud-score').textContent = score;
+
+        feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-4 bg-emerald-50 border-emerald-600 animate-fade-up';
+        feedbackIcon.textContent = '🎉';
+        feedbackTitle.textContent = `答啱喇！加 ${earned} 分！`;
+        feedbackTitle.className = 'text-2xl sm:text-3xl font-black text-emerald-900';
+      } else {
+        playTone('wrong');
+        const correctName = qObj.options[qObj.answerIndex];
+        feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-4 bg-amber-50 border-amber-600 animate-fade-up';
+        feedbackIcon.textContent = '💡';
+        feedbackTitle.textContent = `差少少！正確答案係「${correctName}」`;
+        feedbackTitle.className = 'text-2xl sm:text-3xl font-black text-amber-950';
+      }
+
+      feedbackStory.textContent = qObj.story;
+      updateNextButtonText();
+      feedbackBox.classList.remove('hidden');
+      feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 30秒時間到處理（溫和提示，不扣分）
+    function handleTimeOut() {
+      if (isAnswered) return;
+      isAnswered = true;
+      playTone('wrong');
+
+      const qObj = GAME_LEVELS[currentLevelIdx].questions[currentQuestionIdx];
+      const optionButtons = document.querySelectorAll('#options-grid button');
+
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('cursor-pointer');
+        if (idx === qObj.answerIndex) {
+          btn.classList.add('option-correct');
+        } else {
+          btn.classList.add('option-dimmed');
+        }
+      });
+
+      const btnPause = document.getElementById('btn-pause');
+      btnPause.disabled = true;
+      btnPause.classList.add('opacity-50');
+
+      const correctName = qObj.options[qObj.answerIndex];
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.className = 'mt-6 p-5 sm:p-6 rounded-2xl border-4 bg-amber-50 border-amber-600 animate-fade-up';
+      document.getElementById('feedback-icon').textContent = '⏰';
+      const feedbackTitle = document.getElementById('feedback-title');
+      feedbackTitle.textContent = `時間到喇！正確答案係「${correctName}」`;
+      feedbackTitle.className = 'text-2xl sm:text-3xl font-black text-amber-950';
+      document.getElementById('feedback-story').textContent = qObj.story;
+
+      updateNextButtonText();
+      feedbackBox.classList.remove('hidden');
+      feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateNextButtonText() {
+      const btnNext = document.getElementById('btn-next');
+      if (currentQuestionIdx < 2) {
+        btnNext.textContent = '下一題 ➔';
+      } else if (currentLevelIdx < 4) {
+        btnNext.textContent = `完成第 ${currentLevelIdx + 1} 關 ➔`;
+      } else {
+        btnNext.textContent = '查看最終成績 🏆';
+      }
+    }
+
+    // 前往下一題、過關畫面或結算畫面
+    function nextStep() {
+      playTone('click');
+      if (currentQuestionIdx < 2) {
+        currentQuestionIdx++;
+        loadQuestion();
+      } else if (currentLevelIdx < 4) {
+        // 顯示過關畫面
+        playTone('levelup');
+        const completedLevel = currentLevelIdx + 1;
+        const nextLevelObj = GAME_LEVELS[currentLevelIdx + 1];
+        document.getElementById('levelup-title').textContent = `恭喜完成第 ${completedLevel} 關！`;
+        document.getElementById('levelup-score').textContent = score;
+        document.getElementById('levelup-next-theme').textContent = `下一關（第 ${nextLevelObj.level} 關）主題：${nextLevelObj.theme}`;
+        showScreen('screen-level-up');
+      } else {
+        // 顯示全部 5 關結束畫面
+        showFinalResults();
+      }
+    }
+
+    function proceedToNextLevel() {
+      playTone('click');
+      currentLevelIdx++;
+      currentQuestionIdx = 0;
+      showScreen('screen-game');
+      loadQuestion();
+    }
+
+    function showFinalResults() {
+      playTone('levelup');
+      document.getElementById('end-score').textContent = score;
+      document.getElementById('end-correct').textContent = totalCorrect;
+
+      let rankTitle = '';
+      let message = '';
+      if (totalCorrect >= 13) {
+        rankTitle = '榮獲稱號：殿堂級香港通老街坊 🌟';
+        message = '你對香港歷史同各區地標瞭如指掌，真係「活字典」呀！';
+      } else if (totalCorrect >= 9) {
+        rankTitle = '榮獲稱號：香江懷舊達人 🏮';
+        message = '成績非常出色！好多經典同懷舊地方都難唔到你！';
+      } else {
+        rankTitle = '榮獲稱號：樂活香江探索家 🌼';
+        message = '玩得開心最緊要！一齊重溫咁多珍貴嘅香港舊相片，好有意思！';
+      }
+
+      document.getElementById('end-rank-title').textContent = rankTitle;
+      document.getElementById('end-message').textContent = message;
+      showScreen('screen-end');
+    }
+
+    // 放大圖片檢視功能
+    function openZoomModal() {
+      playTone('click');
+      const qObj = GAME_LEVELS[currentLevelIdx].questions[currentQuestionIdx];
+      const currentSrc = document.getElementById('question-image').src;
+      document.getElementById('zoom-caption').textContent = `🔍 放大相片檢視（${qObj.era}）`;
+      document.getElementById('zoom-image').src = currentSrc;
+      document.getElementById('zoom-modal').classList.remove('hidden');
+    }
+
+    function closeZoomModal() {
+      document.getElementById('zoom-modal').classList.add('hidden');
+    }
+
+    // 自訂返回主頁確認對話框（不使用 confirm()）
+    function confirmReturnHome() {
+      playTone('click');
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function returnToStartScreen() {
+      clearInterval(timerInterval);
+      closeConfirmModal();
+      showScreen('screen-start');
+    }
+  </script>
+</body>
+</html>

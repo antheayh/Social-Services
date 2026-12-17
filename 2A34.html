@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>香港情懷問答遊戲</title>
+  <!-- Load Google Fonts for clear Traditional Chinese typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom accessible styling for elderly users */
+    :root {
+      --bg-cream: #FDFBF7;
+      --card-white: #FFFFFF;
+      --text-primary: #1E293B;
+      --text-secondary: #475569;
+      --accent-jade: #0F766E;
+      --accent-jade-hover: #115E59;
+      --accent-amber: #B45309;
+      --accent-amber-bg: #FEF3C7;
+      --correct-green: #15803D;
+      --correct-bg: #DCFCE7;
+      --border-subtle: #CBD5E1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Gentle transitions without jarring animations */
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Large, tactile, unmistakable buttons */
+    .big-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .big-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .big-btn:focus-visible {
+      outline: 4px solid #0284C7;
+      outline-offset: 3px;
+    }
+
+    /* Option button states */
+    .option-btn {
+      background-color: #FFFFFF;
+      border: 3px solid #CBD5E1;
+      box-shadow: 0 4px 0 #CBD5E1;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #0F766E;
+      background-color: #F0FDFA;
+      box-shadow: 0 4px 0 #0F766E;
+    }
+
+    .option-btn.correct-choice {
+      background-color: #DCFCE7 !important;
+      border-color: #15803D !important;
+      box-shadow: 0 4px 0 #15803D !important;
+      color: #14532D !important;
+    }
+
+    .option-btn.gentle-wrong {
+      background-color: #FEF3C7 !important;
+      border-color: #D97706 !important;
+      box-shadow: 0 4px 0 #D97706 !important;
+      color: #78350F !important;
+    }
+
+    .option-btn.dimmed-option {
+      opacity: 0.6;
+      background-color: #F8FAFC;
+    }
+
+    /* Primary action button */
+    .primary-btn {
+      background-color: #0F766E;
+      color: #FFFFFF;
+      border: 3px solid #115E59;
+      box-shadow: 0 6px 0 #115E59;
+    }
+
+    .primary-btn:hover {
+      background-color: #115E59;
+    }
+
+    .primary-btn:active {
+      box-shadow: 0 2px 0 #115E59;
+      transform: translateY(4px);
+    }
+
+    /* Secondary / Read Aloud button */
+    .audio-btn {
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border: 2px solid #93C5FD;
+      box-shadow: 0 3px 0 #93C5FD;
+    }
+
+    .audio-btn:hover {
+      background-color: #DBEAFE;
+      border-color: #3B82F6;
+    }
+
+    .audio-btn.speaking {
+      background-color: #DBEAFE;
+      border-color: #2563EB;
+      animation: pulseBorder 1.5s infinite;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-4 sm:p-6 md:p-8">
+
+  <!-- Top Utility Bar: Game Title & Sound Toggle -->
+  <header class="w-full max-w-3xl flex items-center justify-between gap-3 pb-4 border-b-2 border-slate-200">
+    <div class="flex items-center gap-3">
+      <!-- Simple HK Bauhinia / Lantern SVG Emblem -->
+      <div class="w-12 h-12 rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 3" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-wide text-slate-900">香港情懷問答</h1>
+        <p class="text-base sm:text-lg font-medium text-slate-600">輕鬆益智・細味香江</p>
+      </div>
+    </div>
+
+    <!-- Sound Effects Toggle Button -->
+    <button id="soundToggleBtn" type="button" onclick="toggleSound()"
+      class="big-btn flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border-2 border-slate-300 text-slate-800 font-bold text-lg sm:text-xl shadow-sm hover:border-teal-700"
+      aria-label="開關音效">
+      <span id="soundIcon" class="text-2xl" aria-hidden="true">🔔</span>
+      <span id="soundText">音效：開</span>
+    </button>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="w-full max-w-3xl flex-1 flex flex-col justify-center my-6">
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <section id="startScreen" class="fade-in bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-10 shadow-sm">
+      <div class="text-center mb-8">
+        <span class="inline-block px-5 py-2 rounded-full bg-teal-50 text-teal-800 border-2 border-teal-200 font-bold text-xl sm:text-2xl mb-4">
+          歡迎老友記一齊玩！
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-black text-slate-900 leading-snug mb-3">
+          香港常識及懷舊問答遊戲
+        </h2>
+        <p class="text-xl sm:text-2xl text-slate-600 font-medium">
+          考考記性，重溫香港昔日好時光
+        </p>
+      </div>
+
+      <!-- Clear, Elderly-Friendly Instructions Box -->
+      <div class="bg-amber-50/70 rounded-2xl border-2 border-amber-200 p-6 sm:p-8 mb-8">
+        <h3 class="text-2xl sm:text-3xl font-black text-amber-900 mb-5 flex items-center gap-3">
+          <span class="text-3xl" aria-hidden="true">📋</span>
+          <span>簡單玩法說明</span>
+        </h3>
+        <ul class="space-y-4 text-xl sm:text-2xl text-slate-800 font-medium">
+          <li class="flex items-start gap-4">
+            <span class="w-9 h-9 rounded-full bg-teal-700 text-white font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span>共有 <strong>5 個關卡</strong>，每關 <strong>3 題</strong>（合共 15 題）。</span>
+          </li>
+          <li class="flex items-start gap-4">
+            <span class="w-9 h-9 rounded-full bg-teal-700 text-white font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span><strong>沒有時間限制</strong>，您可以慢慢睇、慢慢諗。</span>
+          </li>
+          <li class="flex items-start gap-4">
+            <span class="w-9 h-9 rounded-full bg-teal-700 text-white font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span>點選您認為正確的答案，仲可以按「<strong>朗讀題目</strong>」聽廣東話讀題。</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Huge Start Button -->
+      <button type="button" onclick="startGame()"
+        class="big-btn primary-btn w-full py-6 px-8 rounded-3xl text-3xl sm:text-4xl font-black tracking-wider flex items-center justify-center gap-4">
+        <span>開始遊戲</span>
+        <span aria-hidden="true">➔</span>
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAMEPLAY SCREEN ==================== -->
+    <section id="gameScreen" class="hidden fade-in">
+      <!-- Progress & Score Header Card -->
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 mb-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span id="levelBadge" class="px-4 py-1.5 rounded-xl bg-teal-700 text-white font-black text-xl sm:text-2xl">
+              第 1 關
+            </span>
+            <span id="levelThemeText" class="font-bold text-xl sm:text-2xl text-teal-900">
+              香港地標與交通
+            </span>
+          </div>
+          <div class="px-4 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-300 text-amber-950 font-black text-xl sm:text-2xl">
+            得分：<span id="scoreDisplay">0</span> 分
+          </div>
+        </div>
+
+        <!-- Visual Step Progress Indicator -->
+        <div class="flex items-center justify-between text-lg sm:text-xl font-bold text-slate-600 mb-2">
+          <span id="questionCounterText">本關進度：第 1 題 / 共 3 題</span>
+          <span id="overallCounterText">總進度：1 / 15</span>
+        </div>
+        <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressBarFill" class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: 6.66%;"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm">
+        <!-- Read Aloud Button Row -->
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <span class="text-lg sm:text-xl font-bold text-slate-500">請選擇一個答案：</span>
+          <button id="readAloudBtn" type="button" onclick="speakCurrentQuestion()"
+            class="big-btn audio-btn px-5 py-3 rounded-2xl font-bold text-xl sm:text-2xl flex items-center gap-2.5">
+            <span class="text-2xl" aria-hidden="true">🔊</span>
+            <span id="readAloudLabel">朗讀題目</span>
+          </button>
+        </div>
+
+        <!-- Question Text -->
+        <h2 id="questionText" class="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 leading-relaxed mb-8">
+          題目載入中...
+        </h2>
+
+        <!-- Single-Column Spacious Answer Options -->
+        <div id="optionsContainer" class="flex flex-col gap-5" role="group" aria-label="答案選項">
+          <!-- Options injected dynamically -->
+        </div>
+
+        <!-- Gentle Feedback & Cultural Fact Box (Shown after answering) -->
+        <div id="feedbackBox" class="hidden mt-8 rounded-2xl border-2 p-6 fade-in">
+          <div class="flex items-center gap-3 mb-3">
+            <span id="feedbackIcon" class="text-3xl sm:text-4xl" aria-hidden="true">🌟</span>
+            <h3 id="feedbackTitle" class="text-2xl sm:text-3xl font-black">答對了！好犀利！</h3>
+          </div>
+          <p id="feedbackFact" class="text-xl sm:text-2xl leading-relaxed font-medium mb-6">
+            香港小知識說明...
+          </p>
+          <button id="nextBtn" type="button" onclick="handleNextStep()"
+            class="big-btn primary-btn w-full py-5 px-6 rounded-2xl text-2xl sm:text-3xl font-black flex items-center justify-center gap-3">
+            <span id="nextBtnText">下一題</span>
+            <span aria-hidden="true">➔</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. LEVEL TRANSITION SCREEN ==================== -->
+    <section id="levelCompleteScreen" class="hidden fade-in bg-white rounded-3xl border-2 border-slate-200 p-8 sm:p-10 text-center shadow-sm">
+      <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-teal-100 border-4 border-teal-600 flex items-center justify-center text-5xl" aria-hidden="true">
+        🎉
+      </div>
+      <p id="completedLevelLabel" class="text-2xl font-bold text-teal-700 mb-2">
+        第一關完成！
+      </p>
+      <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">
+        做得非常好，繼續加油！
+      </h2>
+      <p id="levelTransitionSummary" class="text-xl sm:text-2xl text-slate-700 font-medium mb-8 leading-relaxed">
+        您目前已經答對了 <strong class="text-teal-800">3</strong> 題。<br>
+        準備好進入下一關嗎？
+      </p>
+
+      <div class="bg-amber-50 rounded-2xl border-2 border-amber-200 p-5 mb-8">
+        <p class="text-lg sm:text-xl text-amber-900 font-bold mb-1">下一關主題</p>
+        <p id="nextLevelThemePreview" class="text-2xl sm:text-3xl font-black text-slate-900">
+          第二關：地道美食與茶樓文化
+        </p>
+      </div>
+
+      <button type="button" onclick="proceedToNextLevel()"
+        class="big-btn primary-btn w-full py-6 px-8 rounded-3xl text-3xl sm:text-4xl font-black flex items-center justify-center gap-3">
+        <span>進入下一關</span>
+        <span aria-hidden="true">➔</span>
+      </button>
+    </section>
+
+    <!-- ==================== 4. FINAL VICTORY / END SCREEN ==================== -->
+    <section id="endScreen" class="hidden fade-in bg-white rounded-3xl border-2 border-slate-200 p-8 sm:p-10 text-center shadow-sm">
+      <div class="w-28 h-28 mx-auto mb-6 rounded-full bg-amber-100 border-4 border-amber-500 flex items-center justify-center text-6xl" aria-hidden="true">
+        🏆
+      </div>
+      <span class="inline-block px-5 py-2 rounded-full bg-teal-100 text-teal-900 font-black text-xl sm:text-2xl mb-4">
+        全數 5 關完成！
+      </span>
+      <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">
+        太棒了！多謝您的參與！
+      </h2>
+
+      <!-- Final Score Card -->
+      <div class="bg-slate-50 rounded-3xl border-2 border-slate-200 p-6 sm:p-8 my-6">
+        <p class="text-xl sm:text-2xl text-slate-600 font-bold mb-2">您的總成績</p>
+        <p class="text-4xl sm:text-5xl font-black text-teal-800 mb-3">
+          答對 <span id="finalCorrectCount">15</span> / 15 題
+        </p>
+        <p class="text-2xl sm:text-3xl font-bold text-amber-800 mb-4">
+          總得分：<span id="finalScoreValue">150</span> 分
+        </p>
+        <div class="inline-block px-6 py-3 rounded-2xl bg-amber-100 border-2 border-amber-300">
+          <span class="text-xl sm:text-2xl font-black text-amber-950">
+            榮譽稱號：<span id="honorTitleText">金牌香港通老街坊</span>
+          </span>
+        </div>
+      </div>
+
+      <p id="closingEncouragement" class="text-xl sm:text-2xl text-slate-700 font-medium mb-8 leading-relaxed">
+        您對香港的歷史、文化同生活點滴都瞭如指掌，記性一流！
+      </p>
+
+      <!-- Play Again Button -->
+      <button type="button" onclick="resetAndPlayAgain()"
+        class="big-btn primary-btn w-full py-6 px-8 rounded-3xl text-3xl sm:text-4xl font-black flex items-center justify-center gap-4">
+        <span aria-hidden="true">🔄</span>
+        <span>再玩一次</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Calm Footer -->
+  <footer class="w-full max-w-3xl text-center pt-4 border-t-2 border-slate-200 text-slate-500 text-base sm:text-lg font-medium">
+    慢慢玩，最緊要開心・祝您身體健康，笑口常開
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * HONG KONG ELDERLY-FRIENDLY QUIZ DATA (5 Levels x 3 Questions = 15 Questions)
+     * Written in warm, clear Traditional Chinese (繁體中文 / 港式地道用語)
+     * ============================================================================
+     */
+    const QUIZ_LEVELS = [
+      {
+        levelNumber: 1,
+        levelName: "第一關",
+        themeTitle: "香港地標與交通",
+        questions: [
+          {
+            question: "在香港島行走、車身細長、行駛時會發出「叮叮」聲響的交通工具是什麼？",
+            options: ["A. 電車（叮叮車）", "B. 山頂纜車", "C. 天星小輪"],
+            correctIndex: 0,
+            fact: "香港電車自 1904 年開始投入服務，是香港歷史最悠久的交通工具之一，因為開行時會響起「叮叮」聲，街坊都親切叫它做「叮叮」。"
+          },
+          {
+            question: "接載乘客往返中環、灣仔與尖沙咀之間，擁有超過百年歷史的渡海交通工具是什麼？",
+            options: ["A. 噴射飛航", "B. 天星小輪", "C. 鴨靈號帆船"],
+            correctIndex: 1,
+            fact: "天星小輪自 1888 年起服務維多利亞港兩岸，綠白相間的船身和木製長椅充滿濃濃的香港情懷，更曾被譽為人生必遊景點之一。"
+          },
+          {
+            question: "乘搭哪一種經典交通工具，可以沿著陡峭山坡直達太平山頂欣賞維港景色？",
+            options: ["A. 昂坪纜車", "B. 雙層巴士", "C. 山頂纜車"],
+            correctIndex: 2,
+            fact: "山頂纜車於 1888 年通車，是全亞洲最早的纜車索道系統。坐纜車上山時，窗外的高樓大廈看起來好像斜了一樣，非常有趣！"
+          }
+        ]
+      },
+      {
+        levelNumber: 2,
+        levelName: "第二關",
+        themeTitle: "地道美食與茶樓文化",
+        questions: [
+          {
+            question: "香港人去茶樓飲茶時常說的「一盅兩件」，其中的「一盅」是指什麼？",
+            options: ["A. 一碗白飯", "B. 一壺或一盅熱茶", "C. 一碗老火湯"],
+            correctIndex: 1,
+            fact: "舊式茶樓習慣用「焗盅」泡茶（例如普洱、香片、壽眉），再配上兩籠點心（例如蝦餃、燒賣、叉燒包），這就是最地道寫意的「一盅兩件」。"
+          },
+          {
+            question: "在冰室或茶餐廳點一份「菠蘿油」，新鮮出爐的菠蘿包中間通常會夾著什麼？",
+            options: ["A. 一片厚切的冰凍牛油", "B. 一片新鮮菠蘿", "C. 一塊午餐肉"],
+            correctIndex: 0,
+            fact: "菠蘿包雖然沒有菠蘿，但金黃酥脆的外皮像極了菠蘿。趁熱切開夾入一片冰涼牛油，一冷一熱、外脆內軟，是茶餐廳的經典美味。"
+          },
+          {
+            question: "港式茶餐廳著名的「絲襪奶茶」，為什麼會有「絲襪」這個名字？",
+            options: ["A. 用真正的絲襪沖茶", "B. 濾茶的白布袋被茶葉染成茶色，看起來像絲襪", "C. 奶茶杯上印有絲襪圖案"],
+            correctIndex: 1,
+            fact: "師傅沖茶時用細密的棉紗布袋過濾茶渣，令茶湯更加幼滑；布袋用久了被紅茶染成深啡色，遠看就像女性的絲襪，因此得名。"
+          }
+        ]
+      },
+      {
+        levelNumber: 3,
+        levelName: "第三關",
+        themeTitle: "懷舊生活與老香港",
+        questions: [
+          {
+            question: "香港人以前回鄉探親或搬屋時最常用、堅固耐用又輕便的經典塑膠編織袋是什麼顏色？",
+            options: ["A. 紅、白、藍三色", "B. 黑、白、灰三色", "C. 綠、黃、橙三色"],
+            correctIndex: 0,
+            fact: "「紅白藍膠袋」源於 1960 年代香港，原本是用作建築帆布，後來製成輕巧耐重的手提袋，成為香港人刻苦耐勞、靈活變通的精神象徵。"
+          },
+          {
+            question: "以前天氣炎熱或覺得「熱氣」時，街坊最喜歡去涼茶舖飲一碗什麼涼茶來清熱下火？",
+            options: ["A. 凍檸檬茶", "B. 廿四味或五花茶", "C. 紅豆冰"],
+            correctIndex: 1,
+            fact: "香港涼茶文化歷史悠久，廿四味清熱解毒，五花茶清甜潤喉，以前涼茶舖還常常擺放一台黑白電視機，成為街坊聚腳聊天的好地方。"
+          },
+          {
+            question: "在 1950 至 1970 年代興建的早期公共屋邨（例如美荷樓），街坊鄰里之間最令人懷念的是什麼？",
+            options: ["A. 每家每戶都有私人泳池", "B. 走廊開門見面、守望相助的濃厚人情味", "C. 全部都有高速升降機"],
+            correctIndex: 1,
+            fact: "昔日屋邨走廊相連，大家常打開木門通風，小孩在走廊玩耍，鄰居之間互相照應、分享湯水，那份真摯的街坊人情味最令人回味。"
+          }
+        ]
+      },
+      {
+        levelNumber: 4,
+        levelName: "第四關",
+        themeTitle: "香港節日與傳統習俗",
+        questions: [
+          {
+            question: "每年農曆四月初八佛誕期間，長洲都會舉行哪一項熱鬧非凡的傳統慶典？",
+            options: ["A. 長洲太平清醮（飄色巡遊與搶包山）", "B. 大坑舞火龍", "C. 維港煙花匯演"],
+            correctIndex: 0,
+            fact: "長洲太平清醮是國家級非物質文化遺產，當中的飄色會景巡遊、平安包及搶包山比賽，每年都吸引大批市民和遊客前往觀賞。"
+          },
+          {
+            question: "每年中秋節前後，銅鑼灣大坑一帶都會舉行哪一項百年傳統習俗，祈求合境平安？",
+            options: ["A. 賽龍舟", "B. 大坑舞火龍", "C. 放天燈"],
+            correctIndex: 1,
+            fact: "大坑舞火龍已有百多年歷史，一條長達數十米的珍珠草龍身插滿過萬枝線香，在夜色中由健兒舞動穿梭大街小巷，場面十分壯觀！"
+          },
+          {
+            question: "農曆新年期間，香港長輩派給晚輩或未婚親友的紅封包，廣東話通常叫作什麼？",
+            options: ["A. 利是", "B. 小費", "C. 禮券"],
+            correctIndex: 0,
+            fact: "「利是」又寫作「利事」，寓意「利市大吉、事事順利」。派利是講求心意與祝福，祝願大家新一年身體健康、萬事勝意。"
+          }
+        ]
+      },
+      {
+        levelNumber: 5,
+        levelName: "第五關",
+        themeTitle: "廣東話俗語與智慧",
+        questions: [
+          {
+            question: "廣東話俗語「飲頭啖湯」，通常用來形容什麼意思？",
+            options: ["A. 煲湯一定要第一個飲", "B. 搶先一步獲得最先的好處或機會", "C. 飲湯之前要先飲水"],
+            correctIndex: 1,
+            fact: "老火湯剛煲好時，最上面的一層「頭啖湯」最濃郁鮮甜。後來人們便用「飲頭啖湯」來比喻最先嘗試並取得好成果的人。"
+          },
+          {
+            question: "俗語話「隔離飯香」，這句話提醒我們什麼道理？",
+            options: ["A. 鄰居煮的飯一定比較好食", "B. 人往往覺得別人的東西比自己的好，其實應該懂得珍惜眼前所擁有的", "C. 吃飯時要聞一聞香味"],
+            correctIndex: 1,
+            fact: "「隔離飯香」生動地描寫人總是羨慕別人的心理，其實自家煮的飯菜同樣溫暖可口，知足常樂才是最有福氣。"
+          },
+          {
+            question: "廣東話常說「家有一老，如有一寶」，這句話讚美長者有什麼寶貴之處？",
+            options: ["A. 長者人生經驗豐富、智慧深厚，是家庭的無價之寶", "B. 長者有很多古董珠寶", "C. 長者喜歡尋寶"],
+            correctIndex: 0,
+            fact: "長輩經歷過風雨，累積了無數人生智慧與處世經驗，他們的關愛與提點，正是家庭中最溫暖、最珍貴的寶藏！"
+          }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * GAME STATE & AUDIO MANAGEMENT
+     * ============================================================================
+     */
+    let currentLevelIndex = 0;      // 0 to 4
+    let currentQuestionIndex = 0;   // 0 to 2
+    let totalCorrectCount = 0;      // 0 to 15
+    let totalScore = 0;             // 10 points per correct answer
+    let hasAnsweredCurrent = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // DOM Element References
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+    const endScreen = document.getElementById('endScreen');
+
+    const levelBadge = document.getElementById('levelBadge');
+    const levelThemeText = document.getElementById('levelThemeText');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const questionCounterText = document.getElementById('questionCounterText');
+    const overallCounterText = document.getElementById('overallCounterText');
+    const progressBarFill = document.getElementById('progressBarFill');
+
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackFact = document.getElementById('feedbackFact');
+    const nextBtnText = document.getElementById('nextBtnText');
+
+    const readAloudBtn = document.getElementById('readAloudBtn');
+    const readAloudLabel = document.getElementById('readAloudLabel');
+
+    /**
+     * Gentle Web Audio API Sound Effects (Pleasant chimes, no harsh buzzers)
+     */
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playGentleTone(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          // Soft wooden/bell tap
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'correct') {
+          // Warm uplifting two-note chime (C5 -> E5 -> G5)
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);        // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.12); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.24); // G5
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now);
+          osc.stop(now + 0.56);
+        } else if (type === 'gentle') {
+          // Soft warm low chime (not harsh!)
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(392.00, now);        // G4
+          osc.frequency.setValueAtTime(440.00, now + 0.15); // A4
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        } else if (type === 'celebrate') {
+          // Gentle celebratory arpeggio
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.14, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.45);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.12);
+            o.stop(now + idx * 0.12 + 0.46);
+          });
+        }
+      } catch (e) {
+        // Ignore audio errors silently
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const iconEl = document.getElementById('soundIcon');
+      const textEl = document.getElementById('soundText');
+      if (soundEnabled) {
+        iconEl.textContent = '🔔';
+        textEl.textContent = '音效：開';
+        playGentleTone('click');
+      } else {
+        iconEl.textContent = '🔕';
+        textEl.textContent = '音效：關';
+        stopSpeaking();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * CANTONESE TEXT-TO-SPEECH (朗讀題目功能) FOR ELDERLY ACCESSIBILITY
+     * ============================================================================
+     */
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      readAloudBtn.classList.remove('speaking');
+      readAloudLabel.textContent = '朗讀題目';
+    }
+
+    function speakCurrentQuestion() {
+      if (!('speechSynthesis' in window)) {
+        readAloudLabel.textContent = '瀏覽器不支援語音';
+        return;
+      }
+
+      // If already speaking, stop it
+      if (window.speechSynthesis.speaking) {
+        stopSpeaking();
+        return;
+      }
+
+      const levelData = QUIZ_LEVELS[currentLevelIndex];
+      const qData = levelData.questions[currentQuestionIndex];
+
+      // Build calm, natural Cantonese reading text
+      const textToRead = `${qData.question}。選項包括：${qData.options.join('；')}。`;
+      const utterance = new SpeechSynthesisUtterance(textToRead);
+
+      // Prefer Cantonese (zh-HK), fallback to Traditional Chinese
+      const voices = window.speechSynthesis.getVoices();
+      const hkVoice = voices.find(v => v.lang === 'zh-HK' || v.lang.includes('HK') || v.name.includes('Cantonese'));
+      if (hkVoice) {
+        utterance.voice = hkVoice;
+      }
+      utterance.lang = 'zh-HK';
+      utterance.rate = 0.85; // Slightly slower, clearer pace for seniors
+      utterance.pitch = 1.0;
+
+      utterance.onstart = () => {
+        readAloudBtn.classList.add('speaking');
+        readAloudLabel.textContent = '正在朗讀...';
+      };
+
+      utterance.onend = () => {
+        readAloudBtn.classList.remove('speaking');
+        readAloudLabel.textContent = '朗讀題目';
+      };
+
+      utterance.onerror = () => {
+        readAloudBtn.classList.remove('speaking');
+        readAloudLabel.textContent = '朗讀題目';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Ensure voices are loaded on browsers that load them asynchronously
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    /**
+     * ============================================================================
+     * GAME FLOW & SCREEN NAVIGATION
+     * ============================================================================
+     */
+    function showOnlyScreen(screenEl) {
+      [startScreen, gameScreen, levelCompleteScreen, endScreen].forEach(el => {
+        el.classList.add('hidden');
+      });
+      screenEl.classList.remove('hidden');
+      // Smoothly scroll to top so elderly users always see the top of the card
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startGame() {
+      playGentleTone('click');
+      currentLevelIndex = 0;
+      currentQuestionIndex = 0;
+      totalCorrectCount = 0;
+      totalScore = 0;
+      hasAnsweredCurrent = false;
+
+      renderCurrentQuestion();
+      showOnlyScreen(gameScreen);
+    }
+
+    function renderCurrentQuestion() {
+      stopSpeaking();
+      hasAnsweredCurrent = false;
+      feedbackBox.classList.add('hidden');
+
+      const levelData = QUIZ_LEVELS[currentLevelIndex];
+      const qData = levelData.questions[currentQuestionIndex];
+      const overallNum = currentLevelIndex * 3 + currentQuestionIndex + 1;
+
+      // Update Header & Progress
+      levelBadge.textContent = levelData.levelName;
+      levelThemeText.textContent = levelData.themeTitle;
+      scoreDisplay.textContent = totalScore;
+      questionCounterText.textContent = `本關進度：第 ${currentQuestionIndex + 1} 題 / 共 3 題`;
+      overallCounterText.textContent = `總進度：${overallNum} / 15`;
+
+      const progressPercent = (overallNum / 15) * 100;
+      progressBarFill.style.width = `${progressPercent}%`;
+
+      // Update Question Text
+      questionText.textContent = qData.question;
+
+      // Render Large Option Buttons
+      optionsContainer.innerHTML = '';
+      qData.options.forEach((optionStr, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'big-btn option-btn w-full text-left p-5 sm:p-6 rounded-2xl text-2xl sm:text-3xl font-bold text-slate-900 flex items-center justify-between gap-4';
+        btn.innerHTML = `
+          <span class="leading-snug">${optionStr}</span>
+          <span class="status-badge text-2xl sm:text-3xl shrink-0" aria-hidden="true"></span>
+        `;
+        btn.onclick = () => selectAnswer(idx);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedIndex) {
+      if (hasAnsweredCurrent) return;
+      hasAnsweredCurrent = true;
+      stopSpeaking();
+
+      const levelData = QUIZ_LEVELS[currentLevelIndex];
+      const qData = levelData.questions[currentQuestionIndex];
+      const isCorrect = selectedIndex === qData.correctIndex;
+
+      const optionButtons = optionsContainer.querySelectorAll('button');
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        const badge = btn.querySelector('.status-badge');
+
+        if (idx === qData.correctIndex) {
+          btn.classList.add('correct-choice');
+          badge.textContent = '✅';
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.classList.add('gentle-wrong');
+          badge.textContent = '💡';
+        } else {
+          btn.classList.add('dimmed-option');
+        }
+      });
+
+      // Update score & show warm, encouraging feedback
+      if (isCorrect) {
+        totalCorrectCount += 1;
+        totalScore += 10;
+        scoreDisplay.textContent = totalScore;
+        playGentleTone('correct');
+
+        feedbackBox.className = 'mt-8 rounded-2xl border-2 border-green-400 bg-green-50 p-6 fade-in';
+        feedbackIcon.textContent = '🌟';
+        feedbackTitle.textContent = '答對了！好犀利！';
+        feedbackTitle.className = 'text-2xl sm:text-3xl font-black text-green-900';
+      } else {
+        playGentleTone('gentle');
+
+        feedbackBox.className = 'mt-8 rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 fade-in';
+        feedbackIcon.textContent = '😊';
+        feedbackTitle.textContent = `差少少！正確答案係「${qData.options[qData.correctIndex]}」`;
+        feedbackTitle.className = 'text-2xl sm:text-3xl font-black text-amber-950';
+      }
+
+      feedbackFact.innerHTML = `<strong class="text-teal-900">【香港小知識】</strong>${qData.fact}`;
+      feedbackFact.className = 'text-xl sm:text-2xl leading-relaxed font-medium text-slate-800 mb-6';
+
+      // Set appropriate label on Next button
+      const isLastQuestionOfLevel = currentQuestionIndex === levelData.questions.length - 1;
+      const isFinalQuestionOfGame = currentLevelIndex === QUIZ_LEVELS.length - 1 && isLastQuestionOfLevel;
+
+      if (isFinalQuestionOfGame) {
+        nextBtnText.textContent = '查看總成績';
+      } else if (isLastQuestionOfLevel) {
+        nextBtnText.textContent = `完成${levelData.levelName}`;
+      } else {
+        nextBtnText.textContent = '下一題';
+      }
+
+      feedbackBox.classList.remove('hidden');
+
+      // Gently scroll feedback into view on smaller screens
+      setTimeout(() => {
+        feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
+
+    function handleNextStep() {
+      playGentleTone('click');
+      const levelData = QUIZ_LEVELS[currentLevelIndex];
+
+      // Check if there are more questions in current level
+      if (currentQuestionIndex < levelData.questions.length - 1) {
+        currentQuestionIndex += 1;
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      // Level finished: Check if there is a next level
+      if (currentLevelIndex < QUIZ_LEVELS.length - 1) {
+        showLevelCompleteScreen();
+      } else {
+        showEndScreen();
+      }
+    }
+
+    function showLevelCompleteScreen() {
+      stopSpeaking();
+      playGentleTone('celebrate');
+
+      const completedLevel = QUIZ_LEVELS[currentLevelIndex];
+      const nextLevel = QUIZ_LEVELS[currentLevelIndex + 1];
+
+      document.getElementById('completedLevelLabel').textContent =
+        `${completedLevel.levelName}（${completedLevel.themeTitle}）完成！`;
+      document.getElementById('levelTransitionSummary').innerHTML =
+        `您目前已經答對了 <strong class="text-teal-800 text-3xl">${totalCorrectCount}</strong> 題（累積 ${totalScore} 分）。<br>休息一陣，準備好隨時進入下一關！`;
+      document.getElementById('nextLevelThemePreview').textContent =
+        `${nextLevel.levelName}：${nextLevel.themeTitle}`;
+
+      showOnlyScreen(levelCompleteScreen);
+    }
+
+    function proceedToNextLevel() {
+      playGentleTone('click');
+      currentLevelIndex += 1;
+      currentQuestionIndex = 0;
+      renderCurrentQuestion();
+      showOnlyScreen(gameScreen);
+    }
+
+    function showEndScreen() {
+      stopSpeaking();
+      playGentleTone('celebrate');
+
+      document.getElementById('finalCorrectCount').textContent = totalCorrectCount;
+      document.getElementById('finalScoreValue').textContent = totalScore;
+
+      const honorTitleEl = document.getElementById('honorTitleText');
+      const closingEl = document.getElementById('closingEncouragement');
+
+      if (totalCorrectCount >= 13) {
+        honorTitleEl.textContent = '金牌香港通老街坊';
+        closingEl.textContent = '您對香港嘅歷史、美食同文化瞭如指掌，記性真係一級棒！';
+      } else if (totalCorrectCount >= 9) {
+        honorTitleEl.textContent = '資深香江知音人';
+        closingEl.textContent = '成績相當出色！好多老香港嘅生活點滴您都記得一清二楚！';
+      } else {
+        honorTitleEl.textContent = '快樂香江好街坊';
+        closingEl.textContent = '最緊要玩得開心、動動腦筋！歡迎隨時再玩一次重溫香港情懷！';
+      }
+
+      showOnlyScreen(endScreen);
+    }
+
+    function resetAndPlayAgain() {
+      playGentleTone('click');
+      stopSpeaking();
+      currentLevelIndex = 0;
+      currentQuestionIndex = 0;
+      totalCorrectCount = 0;
+      totalScore = 0;
+      hasAnsweredCurrent = false;
+      showOnlyScreen(startScreen);
+    }
+  </script>
+</body>
+</html>

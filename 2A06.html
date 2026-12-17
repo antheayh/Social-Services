@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太極養生</title>
+    <!-- 引入 Tailwind CSS 以便快速設計響應式佈局 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入適合繁體中文的 Google 字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 全局樣式設定：大字體、高對比、平靜的背景 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #e6f7eb 0%, #c3e6cb 100%);
+            color: #1a4d2e;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* 遊戲主容器 */
+        #game-container {
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            max-height: 900px;
+            background-color: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 640px) {
+            #game-container {
+                height: 90vh;
+                border-radius: 24px;
+            }
+        }
+
+        /* 隱藏區塊的類別 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* 按鈕樣式：極大、圓角、高對比 */
+        .btn-large {
+            display: inline-block;
+            background-color: #2b7a4b;
+            color: #ffffff;
+            font-size: 32px;
+            font-weight: 700;
+            padding: 20px 40px;
+            border-radius: 9999px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 8px 15px rgba(43, 122, 75, 0.3);
+            border: none;
+            width: 80%;
+            max-width: 300px;
+            margin: 10px auto;
+        }
+        .btn-large:active {
+            transform: scale(0.95);
+            background-color: #1e5c38;
+        }
+        .btn-large:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 第一關：呼吸圓圈動畫 */
+        #breathe-circle {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, #86efac 0%, #22c55e 100%);
+            border-radius: 50%;
+            margin: 0 auto;
+            transition: transform 5s ease-in-out, background 5s ease-in-out;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.4);
+        }
+        /* 吸氣放大 */
+        #breathe-circle.expand {
+            transform: scale(1.8);
+            background: radial-gradient(circle, #bbf7d0 0%, #4ade80 100%);
+        }
+        /* 呼氣縮小 */
+        #breathe-circle.contract {
+            transform: scale(0.9);
+            background: radial-gradient(circle, #86efac 0%, #16a34a 100%);
+        }
+
+        /* 第二關：雲手軌跡動畫 */
+        .cloud-track {
+            width: 80%;
+            height: 20px;
+            background-color: #d1d5db;
+            border-radius: 9999px;
+            margin: 40px auto;
+            position: relative;
+        }
+        #cloud-orb {
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #93c5fd 0%, #3b82f6 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: -30px;
+            left: 0%;
+            transition: left 5s ease-in-out;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 36px;
+        }
+
+        /* 字體大小工具類別 */
+        .text-huge { font-size: 48px; }
+        .text-xlarge { font-size: 36px; }
+        .text-large { font-size: 28px; line-height: 1.5; }
+        .text-medium { font-size: 24px; line-height: 1.5; }
+
+        /* 進度條 */
+        .progress-bar-container {
+            width: 90%;
+            height: 16px;
+            background-color: #e5e7eb;
+            border-radius: 8px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #10b981;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+        
+        /* 提示文字動畫 */
+        .fade-in {
+            animation: fadeIn 1s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- ================= 開始畫面 ================= -->
+        <div id="screen-start" class="flex flex-col items-center justify-center h-full p-8 text-center fade-in">
+            <h1 class="text-huge font-bold mb-4 text-[#1a4d2e]">太極養生</h1>
+            <p class="text-large text-gray-700 mb-12">放鬆身心，強健體魄<br>每天三分鐘，健康伴一生</p>
+            
+            <div class="mb-8">
+                <!-- 裝飾用圖形 -->
+                <svg width="120" height="120" viewBox="0 0 100 100" class="mx-auto opacity-80">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="#2b7a4b" stroke-width="4"/>
+                    <path d="M50 5 A45 45 0 0 1 50 95 A22.5 22.5 0 0 0 50 50 A22.5 22.5 0 0 1 50 5 Z" fill="#2b7a4b"/>
+                    <circle cx="50" cy="27.5" r="6" fill="white"/>
+                    <circle cx="50" cy="72.5" r="6" fill="#2b7a4b"/>
+                </svg>
+            </div>
+
+            <button class="btn-large w-full mt-4" onclick="showScreen('screen-instructions')">開始 (Start)</button>
+        </div>
+
+        <!-- ================= 說明畫面 ================= -->
+        <div id="screen-instructions" class="hidden flex flex-col h-full p-8 fade-in">
+            <h2 class="text-xlarge font-bold mb-6 text-center text-[#1a4d2e]">遊戲說明</h2>
+            
+            <div class="flex-1 overflow-y-auto mb-6">
+                <div class="bg-white bg-opacity-60 p-6 rounded-2xl mb-4 shadow-sm border border-green-100">
+                    <h3 class="text-large font-bold mb-2">第一關：呼吸調息</h3>
+                    <p class="text-medium text-gray-700">跟隨畫面中的圓圈，當圓圈<b>變大</b>時，點擊「吸氣」；當圓圈<b>變小</b>時，點擊「呼氣」。</p>
+                </div>
+                
+                <div class="bg-white bg-opacity-60 p-6 rounded-2xl shadow-sm border border-blue-100">
+                    <h3 class="text-large font-bold mb-2">第二關：太極雲手</h3>
+                    <p class="text-medium text-gray-700">看著圓球慢慢移動，當球<b>向左移</b>時，點擊「左撥」；當球<b>向右移</b>時，點擊「右撥」。</p>
+                </div>
+                <p class="text-medium text-center mt-6 text-gray-600">請保持放鬆，慢慢來。</p>
+            </div>
+
+            <button class="btn-large mx-auto" onclick="startLevel1()">明白，開始</button>
+        </div>
+
+        <!-- ================= 第一關：呼吸調息 ================= -->
+        <div id="screen-level1" class="hidden flex flex-col h-full fade-in">
+            <!-- 頂部進度 -->
+            <div class="pt-6 px-4 text-center">
+                <h2 class="text-xlarge font-bold text-[#1a4d2e]">第一關：呼吸調息</h2>
+                <div class="progress-bar-container">
+                    <div id="l1-progress" class="progress-bar-fill"></div>
+                </div>
+                <p id="l1-status" class="text-large font-bold h-10 mt-2 text-green-700">準備...</p>
+            </div>
+
+            <!-- 動畫區域 -->
+            <div class="flex-1 flex justify-center items-center relative">
+                <div id="breathe-circle" class="contract"></div>
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="pb-10 px-4 flex justify-between gap-4">
+                <button id="btn-inhale" class="btn-large flex-1 !m-0 bg-green-600" onclick="handleBreatheClick('inhale')">吸氣</button>
+                <button id="btn-exhale" class="btn-large flex-1 !m-0 bg-green-600" onclick="handleBreatheClick('exhale')">呼氣</button>
+            </div>
+        </div>
+
+        <!-- ================= 第二關：太極雲手 ================= -->
+        <div id="screen-level2" class="hidden flex flex-col h-full fade-in">
+            <!-- 頂部進度 -->
+            <div class="pt-6 px-4 text-center">
+                <h2 class="text-xlarge font-bold text-[#1a4d2e]">第二關：太極雲手</h2>
+                <div class="progress-bar-container">
+                    <div id="l2-progress" class="progress-bar-fill" style="background-color: #3b82f6;"></div>
+                </div>
+                <p id="l2-status" class="text-large font-bold h-10 mt-2 text-blue-700">準備...</p>
+            </div>
+
+            <!-- 動畫區域 -->
+            <div class="flex-1 flex flex-col justify-center items-center relative">
+                <p class="text-large text-gray-500 mb-8">目光跟隨圓球</p>
+                <div class="cloud-track">
+                    <div id="cloud-orb">↔</div>
+                </div>
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="pb-10 px-4 flex justify-between gap-4">
+                <button id="btn-left" class="btn-large flex-1 !m-0 bg-blue-600" onclick="handleCloudClick('left')">⬅ 左撥</button>
+                <button id="btn-right" class="btn-large flex-1 !m-0 bg-blue-600" onclick="handleCloudClick('right')">右撥 ➡</button>
+            </div>
+        </div>
+
+        <!-- ================= 完成畫面 ================= -->
+        <div id="screen-end" class="hidden flex flex-col items-center justify-center h-full p-8 text-center fade-in">
+            <h1 class="text-huge font-bold mb-6 text-[#1a4d2e]">恭喜完成！</h1>
+            
+            <div class="bg-green-100 p-8 rounded-3xl mb-10 w-full max-w-sm">
+                <p class="text-large text-gray-800 mb-4">您的心境非常平和。</p>
+                <p class="text-medium text-gray-700">總得分/進度：</p>
+                <p class="text-huge font-bold text-green-700 mt-2" id="final-score">100%</p>
+            </div>
+            
+            <button class="btn-large w-full mt-4" onclick="resetGame()">再玩一次</button>
+        </div>
+
+    </div>
+
+    <script>
+        // ================= 全局變數 =================
+        let score = 0;
+        let totalSteps = 6; // 每關的回合數，6回合 * 10秒 = 60秒
+        
+        // 第一關變數
+        let l1Interval;
+        let l1CurrentPhase = 'none'; // 'inhale' 或 'exhale'
+        let l1Step = 0;
+        let l1PhaseTimeout;
+
+        // 第二關變數
+        let l2Interval;
+        let l2CurrentPhase = 'none'; // 'left' 或 'right'
+        let l2Step = 0;
+
+        // ================= 畫面切換控制 =================
+        function showScreen(screenId) {
+            // 隱藏所有畫面
+            document.querySelectorAll('#game-container > div').forEach(el => el.classList.add('hidden'));
+            // 顯示目標畫面
+            const target = document.getElementById(screenId);
+            if(target) {
+                target.classList.remove('hidden');
+                // 重新觸發動畫
+                target.style.animation = 'none';
+                target.offsetHeight; /* trigger reflow */
+                target.style.animation = null; 
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            showScreen('screen-start');
+        }
+
+        // ================= 第一關：呼吸調息邏輯 =================
+        function startLevel1() {
+            showScreen('screen-level1');
+            l1Step = 0;
+            score = 0;
+            updateProgress('l1-progress', 0);
+            document.getElementById('l1-status').innerText = '即將開始...';
+            document.getElementById('btn-inhale').disabled = true;
+            document.getElementById('btn-exhale').disabled = true;
+
+            // 延遲2秒後開始
+            setTimeout(() => {
+                runBreatheCycle();
+            }, 2000);
+        }
+
+        function runBreatheCycle() {
+            if (l1Step >= totalSteps) {
+                // 第一關結束，稍微延遲進入第二關
+                document.getElementById('l1-status').innerText = '做得好！準備進入下一關...';
+                setTimeout(startLevel2, 3000);
+                return;
+            }
+
+            // 啟用按鈕
+            document.getElementById('btn-inhale').disabled = false;
+            document.getElementById('btn-exhale').disabled = false;
+
+            const circle = document.getElementById('breathe-circle');
+            const statusText = document.getElementById('l1-status');
+            
+            // 判斷當前是吸氣還是呼氣 (偶數步吸氣，奇數步呼氣)
+            const isExpanding = (l1Step % 2 === 0);
+            
+            if (isExpanding) {
+                l1CurrentPhase = 'inhale';
+                statusText.innerText = '慢慢吸氣...';
+                circle.classList.remove('contract');
+                circle.classList.add('expand');
+            } else {
+                l1CurrentPhase = 'exhale';
+                statusText.innerText = '慢慢呼氣...';
+                circle.classList.remove('expand');
+                circle.classList.add('contract');
+            }
+
+            // 5秒後進入下一步
+            l1PhaseTimeout = setTimeout(() => {
+                l1Step++;
+                updateProgress('l1-progress', (l1Step / totalSteps) * 100);
+                runBreatheCycle();
+            }, 5000);
+        }
+
+        function handleBreatheClick(action) {
+            const statusText = document.getElementById('l1-status');
+            if (action === l1CurrentPhase) {
+                // 正確
+                score++;
+                statusText.innerText = '很好，保持節奏。';
+                statusText.style.color = '#15803d'; // 綠色
+            } else {
+                // 錯誤，溫和提示
+                statusText.innerText = '請跟隨畫面指示喔~';
+                statusText.style.color = '#b45309'; // 橘色
+            }
+            
+            // 點擊後暫時禁用按鈕避免連點
+            document.getElementById('btn-inhale').disabled = true;
+            document.getElementById('btn-exhale').disabled = true;
+        }
+
+        // ================= 第二關：太極雲手邏輯 =================
+        function startLevel2() {
+            showScreen('screen-level2');
+            l2Step = 0;
+            updateProgress('l2-progress', 0);
+            document.getElementById('l2-status').innerText = '即將開始...';
+            document.getElementById('btn-left').disabled = true;
+            document.getElementById('btn-right').disabled = true;
+
+            const orb = document.getElementById('cloud-orb');
+            orb.style.left = '50%'; // 初始置中
+            orb.style.transform = 'translateX(-50%)';
+
+            // 延遲2秒後開始
+            setTimeout(() => {
+                runCloudCycle();
+            }, 2000);
+        }
+
+        function runCloudCycle() {
+            if (l2Step >= totalSteps) {
+                // 遊戲結束
+                document.getElementById('l2-status').innerText = '太棒了！練習完成。';
+                setTimeout(showEndScreen, 3000);
+                return;
+            }
+
+            document.getElementById('btn-left').disabled = false;
+            document.getElementById('btn-right').disabled = false;
+
+            const orb = document.getElementById('cloud-orb');
+            const statusText = document.getElementById('l2-status');
+            
+            // 判斷移動方向 (偶數步向左，奇數步向右)
+            const isMovingLeft = (l2Step % 2 === 0);
+            
+            if (isMovingLeft) {
+                l2CurrentPhase = 'left';
+                statusText.innerText = '雙手向左撥...';
+                orb.style.left = '0%';
+                orb.innerText = '←';
+            } else {
+                l2CurrentPhase = 'right';
+                statusText.innerText = '雙手向右撥...';
+                orb.style.left = '100%';
+                orb.innerText = '→';
+            }
+
+            // 5秒後進入下一步
+            setTimeout(() => {
+                l2Step++;
+                updateProgress('l2-progress', (l2Step / totalSteps) * 100);
+                runCloudCycle();
+            }, 5000);
+        }
+
+        function handleCloudClick(action) {
+            const statusText = document.getElementById('l2-status');
+            if (action === l2CurrentPhase) {
+                score++;
+                statusText.innerText = '非常好，動作流暢。';
+                statusText.style.color = '#1d4ed8'; // 藍色
+            } else {
+                statusText.innerText = '請注意移動方向喔~';
+                statusText.style.color = '#b45309'; // 橘色
+            }
+            
+            // 點擊後暫時禁用按鈕
+            document.getElementById('btn-left').disabled = true;
+            document.getElementById('btn-right').disabled = true;
+        }
+
+        // ================= 共用功能 =================
+        function updateProgress(elementId, percentage) {
+            const bar = document.getElementById(elementId);
+            if (bar) {
+                bar.style.width = percentage + '%';
+            }
+        }
+
+        function showEndScreen() {
+            showScreen('screen-end');
+            // 計算總分百分比 (總共12步: 6步呼吸 + 6步雲手)
+            const totalPossible = totalSteps * 2;
+            const percentage = Math.round((score / totalPossible) * 100);
+            
+            let message = "完美！";
+            if (percentage < 50) message = "不錯，繼續保持練習。";
+            else if (percentage < 80) message = "很好！身心舒暢。";
+
+            document.getElementById('final-score').innerText = `${percentage}% - ${message}`;
+        }
+    </script>
+</body>
+</html>
